@@ -20,3 +20,4 @@ Index of architecture decision records in `docs/adr/`. Create one with `sg memor
 | 0014 | [Locale from profile, cookie and Accept-Language, without a URL prefix](../../docs/adr/0014-i18n-locale-without-url-prefix.md) | proposed |
 | 0015 | [Nightly automation through internal API routes, age-encrypted backups, manual activation](../../docs/adr/0015-nightly-automation.md) | proposed |
 | 0016 | [Burden thresholds frozen from terciles of real overtime](../../docs/adr/0016-burden-thresholds.md) | proposed |
+| 0017 | [Spanish text in the PHI guard: keep the English analyzer, add Spanish titles, propose es_core_news_sm](../../docs/adr/0017-spanish-text-in-the-phi-guard.md) | proposed |
