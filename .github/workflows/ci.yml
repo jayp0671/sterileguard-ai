@@ -76,6 +76,34 @@ jobs:
       - run: pnpm --filter @sg/web build
       - run: docker build -f apps/api/Dockerfile --build-arg GIT_SHA=${{ github.sha }} -t sg-api:ci .
 
+  i18n:
+    # SG-27: message files agree (keys, ICU placeholders, source hashes, no new hard-coded
+    # strings), then the xx pseudo-locale and Spanish are built and every public page is checked
+    # for sideways scrolling at 375 and 1280 px. Screenshots are uploaded as an artifact.
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_APP_ENV: development
+      E2E_BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - run: uv run sg i18n check
+      - run: uv run sg i18n pseudo
+      - run: pnpm --filter @sg/web build
+      - run: pnpm --filter @sg/web exec playwright install --with-deps chromium
+      - name: Start next
+        run: |
+          pnpm --filter @sg/web exec next start -p 3000 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/trust && exit 0; sleep 1; done
+          cat next.log; exit 1
+      - run: pnpm --filter @sg/web exec playwright test --project=chromium e2e/i18n-overflow.spec.ts
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: i18n-overflow-screenshots
+          path: apps/web/test-results/i18n-screenshots/
+          if-no-files-found: warn
+
   ml-notebooks:
     # SG-13: the course notebooks must run top to bottom. A small simulated fixture (300 days,
     # fixed seed) is generated, a quick untuned run is trained on it, then both notebooks run.

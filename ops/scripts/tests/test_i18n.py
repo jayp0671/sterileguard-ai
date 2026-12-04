@@ -40,6 +40,11 @@ def test_pseudo_keeps_placeholders_and_pads() -> None:
     assert "ò" in out or "é" in out or "à" in out
 
 
+def test_pseudo_padding_wraps_like_words() -> None:
+    out = i18n.pseudo_text("x" * 100)
+    assert max(len(w) for w in out.split(" ")[1:]) <= 7
+
+
 def test_literals_find_jsx_text_and_attributes() -> None:
     src = '<p>Plan tomorrow</p><Input placeholder="Search" /><span>{x}</span><b>%</b>'
     assert i18n.literals(src) == ["Plan tomorrow", "Search"]
