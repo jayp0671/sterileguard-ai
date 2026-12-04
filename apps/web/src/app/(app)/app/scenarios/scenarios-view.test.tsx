@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { expectNoSeriousAxeViolations } from "@/test/axe";
 import { API, server } from "@/test/msw";
 import { Providers } from "@/test/render";
 import { ScenariosView } from "./scenarios-view";
@@ -171,6 +172,13 @@ beforeEach(() => {
 });
 
 describe("ScenariosView", () => {
+  it("has no serious axe violations", async () => {
+    setup();
+    const { container } = renderView(["supervisor"]);
+    await screen.findByRole("region", { name: /Recommended minimum change/ });
+    await expectNoSeriousAxeViolations(container);
+  });
+
   it("shows the recommendation with the disclaimer", async () => {
     setup();
     renderView(["supervisor"]);

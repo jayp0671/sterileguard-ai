@@ -34,7 +34,8 @@ export function BriefingCard({
   forecastId: string;
 }) {
   const q = useBriefing(departmentId, forecastId);
-  if (q.isPending) return <Skeleton className="h-28" aria-label="Loading the summary" />;
+  if (q.isPending)
+    return <Skeleton className="h-28" role="status" aria-label="Loading the summary" />;
   if (q.isError || !q.data) return null; // the page works without it
   return <BriefingView briefing={q.data} />;
 }

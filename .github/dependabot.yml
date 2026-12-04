@@ -14,15 +14,10 @@ updates:
       # Next.js majors need an ADR (SG-28); minors and patches are grouped above.
       - dependency-name: next
         update-types: ["version-update:semver-major"]
-  - package-ecosystem: uv
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    groups:
-      python-minor-patch:
-        update-types: [minor, patch]
+  # No uv entry: Dependabot's uv updater cannot fetch the spaCy model wheel (a GitHub release
+  # URL in uv.lock) and fails every run, leaving a failed check on main that blocks Render's
+  # checksPass deploys. Python advisories are covered by pip-audit in security.yml (weekly and on
+  # every PR); upgrade Python packages with `uv lock --upgrade-package <name>`.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -36,3 +31,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      # The API pins Python 3.12 (pyproject, uv.lock, CI). A new Python is a planned upgrade
+      # with its own ticket, not a weekly bump; patch images still come through.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
