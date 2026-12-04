@@ -2,7 +2,8 @@
 
 import { ApiError } from "@sg/contracts";
 import { Download, KeyRound, Mail, Search, UserMinus } from "lucide-react";
-import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ReauthDialog } from "@/components/auth/reauth-dialog";
 import { EmptyState, ErrorState, PageHeader } from "@/components/states";
@@ -50,25 +51,43 @@ import {
   useMembers,
   useSaveSettings,
 } from "@/hooks/use-admin";
+import { useFormats } from "@/lib/use-formats";
 
 const ROLES: Role[] = ["technician", "supervisor", "data_steward", "dept_admin"];
-const ROLE_LABEL: Record<string, string> = {
-  technician: "Technician",
-  supervisor: "Supervisor",
-  data_steward: "Data steward",
-  dept_admin: "Dept admin",
-  platform_admin: "Platform admin",
-};
-const when = (iso: string | null | undefined) =>
-  iso
-    ? new Date(iso).toLocaleString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : "Never";
+const ALL_ROLES = [...ROLES, "platform_admin"];
+const ENTITIES = [
+  "memberships",
+  "invites",
+  "departments",
+  "shift_plans",
+  "shift_actuals",
+  "forecasts",
+  "scenarios",
+  "import_jobs",
+  "datasets",
+  "admin_actions",
+  "policy_acceptances",
+  "model_versions",
+];
+
+/** Translated role, entity and action names, and timestamps in the department time zone. */
+function useAdminText() {
+  const t = useTranslations("admin");
+  const tr = useTranslations("roles");
+  const { dateTime } = useFormats();
+  return useMemo(
+    () => ({
+      role: (r: string) => (ALL_ROLES.includes(r) ? tr(r) : r),
+      entity: (e: string | undefined) =>
+        e ? (ENTITIES.includes(e) ? t(`entity.${e}`) : e.replaceAll("_", " ")) : "",
+      action: (a: string | undefined) =>
+        a ? (["insert", "update", "delete"].includes(a) ? t(`auditVerb.${a}`) : a) : "",
+      when: (iso: string | null | undefined) => (iso ? dateTime(iso) : t("never")),
+    }),
+    [t, tr, dateTime],
+  );
+}
+
 const errText = (err: unknown, fallback: string) =>
   err instanceof ApiError ? (err.detail ?? err.title) : fallback;
 
@@ -82,6 +101,9 @@ type Pending =
   | { kind: "mfa"; member: Member };
 
 export function UsersAdmin({ departmentId }: { departmentId: string }) {
+  const t = useTranslations("admin");
+  const tc = useTranslations("common");
+  const x = useAdminText();
   const members = useMembers(departmentId);
   const invites = useInvites(departmentId);
   const m = useAdminMutations(departmentId);
@@ -93,18 +115,16 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
     try {
       if (p.kind === "roles") {
         await m.setRoles.mutateAsync({ userId: p.member.user_id, roles: p.roles, token });
-        toast.success("Roles updated");
+        toast.success(t("users.rolesUpdated"));
       } else if (p.kind === "remove") {
         await m.remove.mutateAsync({ userId: p.member.user_id, token });
-        toast.success("Member removed from the department");
+        toast.success(t("users.removed"));
       } else {
         const out = await m.resetMfa.mutateAsync({ userId: p.member.user_id, token });
-        toast.success(
-          `Two-factor reset: ${out?.factors_removed ?? 0} factor(s) removed. They enroll again at next sign-in.`,
-        );
+        toast.success(t("users.mfaReset", { count: out?.factors_removed ?? 0 }));
       }
     } catch (err) {
-      toast.error(errText(err, "The change failed"));
+      toast.error(errText(err, t("changeFailed")));
     } finally {
       setPending(null);
     }
@@ -113,30 +133,30 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Admin"
-        title="Users and invites"
-        description="Who can sign in to this department, and with which role. Role changes, removals and two-factor resets ask for a fresh code."
+        eyebrow={t("eyebrow")}
+        title={t("users.title")}
+        description={t("users.description")}
         actions={
           <Button className="min-h-11" onClick={() => setInviteOpen(true)}>
-            <Mail aria-hidden /> Invite
+            <Mail aria-hidden /> {t("users.invite")}
           </Button>
         }
       />
       {members.isPending ? (
         <Skeleton className="h-48" aria-busy="true" />
       ) : members.isError ? (
-        <ErrorState title="Members could not be loaded" onRetry={() => members.refetch()} />
+        <ErrorState title={t("users.loadFailed")} onRetry={() => members.refetch()} />
       ) : (
         <Table>
-          <TableCaption className="sr-only">Department members</TableCaption>
+          <TableCaption className="sr-only">{t("users.caption")}</TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Roles</TableHead>
-              <TableHead>Last sign-in</TableHead>
-              <TableHead className="text-right">2FA factors</TableHead>
-              <TableHead>Actions</TableHead>
+              <TableHead>{t("users.name")}</TableHead>
+              <TableHead>{t("users.email")}</TableHead>
+              <TableHead>{t("users.roles")}</TableHead>
+              <TableHead>{t("users.lastSignIn")}</TableHead>
+              <TableHead className="text-end">{t("users.factors")}</TableHead>
+              <TableHead>{t("actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -144,11 +164,11 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
               <TableRow key={mem.user_id}>
                 <TableCell>{mem.display_name ?? "—"}</TableCell>
                 <TableCell className="font-mono text-13">{mem.email ?? "—"}</TableCell>
-                <TableCell>{mem.roles.map((r) => ROLE_LABEL[r] ?? r).join(", ")}</TableCell>
-                <TableCell className="whitespace-nowrap">{when(mem.last_sign_in_at)}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">
+                <TableCell>{mem.roles.map((r) => x.role(r)).join(", ")}</TableCell>
+                <TableCell className="whitespace-nowrap">{x.when(mem.last_sign_in_at)}</TableCell>
+                <TableCell className="text-end font-mono tabular-nums">
                   {mem.mfa_factors === 0 ? (
-                    <StatusPill status="warning" label="None" />
+                    <StatusPill status="warning" label={t("users.none")} />
                   ) : (
                     mem.mfa_factors
                   )}
@@ -165,21 +185,21 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
                         })
                       }
                     >
-                      Change role
+                      {t("users.changeRole")}
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => setPending({ kind: "mfa", member: mem })}
-                      aria-label={`Reset two-factor for ${mem.email ?? mem.user_id}`}
+                      aria-label={t("users.resetFor", { who: mem.email ?? mem.user_id })}
                     >
-                      <KeyRound aria-hidden /> Reset 2FA
+                      <KeyRound aria-hidden /> {t("users.reset2fa")}
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
                       onClick={() => setPending({ kind: "remove", member: mem })}
-                      aria-label={`Remove ${mem.email ?? mem.user_id}`}
+                      aria-label={t("users.removeWho", { who: mem.email ?? mem.user_id })}
                     >
                       <UserMinus aria-hidden />
                     </Button>
@@ -193,36 +213,36 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
 
       <section aria-labelledby="invites" className="flex flex-col gap-3">
         <h2 id="invites" className="engraved">
-          Invites
+          {t("invites.title")}
         </h2>
         {invites.data?.length ? (
           <Table>
-            <TableCaption className="sr-only">Invites, newest first</TableCaption>
+            <TableCaption className="sr-only">{t("invites.caption")}</TableCaption>
             <TableHeader>
               <TableRow>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Sent</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>{t("users.email")}</TableHead>
+                <TableHead>{t("invites.role")}</TableHead>
+                <TableHead>{t("invites.status")}</TableHead>
+                <TableHead>{t("invites.sent")}</TableHead>
+                <TableHead>{t("actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {invites.data.map((inv) => {
                 const open = !inv.accepted_at && !inv.revoked_at;
                 const status = inv.accepted_at
-                  ? "Accepted"
+                  ? t("invites.accepted")
                   : inv.revoked_at
-                    ? "Revoked"
+                    ? t("invites.revoked")
                     : new Date(inv.expires_at) < new Date()
-                      ? "Expired"
-                      : "Pending";
+                      ? t("invites.expired")
+                      : t("invites.pending");
                 return (
                   <TableRow key={inv.id}>
                     <TableCell className="font-mono text-13">{inv.email}</TableCell>
-                    <TableCell>{ROLE_LABEL[inv.role] ?? inv.role}</TableCell>
+                    <TableCell>{x.role(inv.role)}</TableCell>
                     <TableCell>{status}</TableCell>
-                    <TableCell className="whitespace-nowrap">{when(inv.created_at)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{x.when(inv.created_at)}</TableCell>
                     <TableCell>
                       {open ? (
                         <div className="flex gap-1">
@@ -231,22 +251,22 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
                             variant="outline"
                             onClick={() =>
                               m.resend.mutate(inv.id, {
-                                onSuccess: () => toast.success("Invite sent again"),
+                                onSuccess: () => toast.success(t("invites.resent")),
                               })
                             }
                           >
-                            Resend
+                            {t("invites.resend")}
                           </Button>
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={() =>
                               m.revoke.mutate(inv.id, {
-                                onSuccess: () => toast.success("Invite revoked"),
+                                onSuccess: () => toast.success(t("invites.revokedToast")),
                               })
                             }
                           >
-                            Revoke
+                            {t("invites.revoke")}
                           </Button>
                         </div>
                       ) : null}
@@ -257,7 +277,7 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
             </TableBody>
           </Table>
         ) : (
-          <p className="text-sm text-muted-foreground">No invites yet.</p>
+          <p className="text-sm text-muted-foreground">{t("invites.empty")}</p>
         )}
       </section>
 
@@ -270,13 +290,13 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Change role</DialogTitle>
+            <DialogTitle>{t("users.changeRole")}</DialogTitle>
             <DialogDescription>
               {editing?.member.email ?? editing?.member.user_id}
             </DialogDescription>
           </DialogHeader>
           <fieldset className="flex flex-col gap-2">
-            <legend className="sr-only">Roles</legend>
+            <legend className="sr-only">{t("users.roles")}</legend>
             {ROLES.map((r) => (
               <label key={r} className="flex items-center gap-2 text-sm">
                 <input
@@ -296,13 +316,13 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
                     )
                   }
                 />
-                {ROLE_LABEL[r]}
+                {x.role(r)}
               </label>
             ))}
           </fieldset>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>
-              Back
+              {tc("back")}
             </Button>
             <Button
               disabled={!editing?.roles.length}
@@ -312,7 +332,7 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
                 setEditing(null);
               }}
             >
-              Continue
+              {t("continue")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -323,10 +343,10 @@ export function UsersAdmin({ departmentId }: { departmentId: string }) {
         onOpenChange={(o) => !o && setPending(null)}
         action={
           pending?.kind === "mfa"
-            ? "reset this member's two-factor authentication"
+            ? t("users.reauthMfa")
             : pending?.kind === "remove"
-              ? "remove this member"
-              : "change this member's roles"
+              ? t("users.reauthRemove")
+              : t("users.reauthRoles")
         }
         onVerified={(token) => pending && run(pending, token)}
       />
@@ -343,6 +363,8 @@ function InviteDialog({
   onOpenChange: (o: boolean) => void;
   onInvite: (email: string, role: Role) => Promise<unknown>;
 }) {
+  const t = useTranslations("admin");
+  const x = useAdminText();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("technician");
   const [busy, setBusy] = useState(false);
@@ -350,10 +372,8 @@ function InviteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Invite someone</DialogTitle>
-          <DialogDescription>
-            They get an email to set a password and two-factor authentication.
-          </DialogDescription>
+          <DialogTitle>{t("invites.dialogTitle")}</DialogTitle>
+          <DialogDescription>{t("invites.dialogDescription")}</DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-3"
@@ -362,18 +382,18 @@ function InviteDialog({
             setBusy(true);
             try {
               await onInvite(email.trim(), role);
-              toast.success("Invite sent");
+              toast.success(t("invites.sentToast"));
               setEmail("");
               onOpenChange(false);
             } catch (err) {
-              toast.error(errText(err, "The invite could not be sent"));
+              toast.error(errText(err, t("invites.failed")));
             } finally {
               setBusy(false);
             }
           }}
         >
           <div className="flex flex-col gap-1">
-            <Label htmlFor="invite-email">Work email</Label>
+            <Label htmlFor="invite-email">{t("invites.workEmail")}</Label>
             <Input
               id="invite-email"
               type="email"
@@ -383,7 +403,7 @@ function InviteDialog({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="invite-role">Role</Label>
+            <Label htmlFor="invite-role">{t("invites.role")}</Label>
             <select
               id="invite-role"
               className="min-h-11 rounded-md border bg-background px-2"
@@ -392,14 +412,14 @@ function InviteDialog({
             >
               {ROLES.map((r) => (
                 <option key={r} value={r}>
-                  {ROLE_LABEL[r]}
+                  {x.role(r)}
                 </option>
               ))}
             </select>
           </div>
           <DialogFooter>
             <Button type="submit" disabled={busy}>
-              Send invite
+              {t("invites.send")}
             </Button>
           </DialogFooter>
         </form>
@@ -412,39 +432,29 @@ function InviteDialog({
 // Department settings
 // ---------------------------------------------------------------------------------------------
 
-const WINDOW_LABEL: Record<string, string> = {
-  morning: "Morning shift",
-  aft_11: "Afternoon, 11:00 start",
-  aft_13: "Afternoon, 13:00 start",
-  aft_15: "Afternoon, 15:00 start",
-};
+const WINDOWS = ["morning", "aft_11", "aft_13", "aft_15"];
 
+/** Labels are messages admin.settings.field.<key>. */
 const NUMBER_FIELDS: {
   key: keyof DepartmentSettings;
-  label: string;
   min: number;
   max: number;
   step?: number;
 }[] = [
-  { key: "outside_support_default", label: "Outside support staff (default)", min: 0, max: 20 },
-  { key: "washers", label: "Washers", min: 0, max: 10 },
-  { key: "sterilizers", label: "Sterilizers", min: 0, max: 10 },
-  { key: "mf_cases_default", label: "Maxillofacial cases (default)", min: 0, max: 80 },
-  { key: "ot_available_default", label: "Staff willing to stay (default)", min: 0, max: 20 },
-  {
-    key: "student_clinic_sessions_default",
-    label: "Student clinic sessions (default)",
-    min: 0,
-    max: 40,
-  },
-  { key: "retention_days_drafts", label: "Keep unsubmitted drafts (days)", min: 7, max: 365 },
+  { key: "outside_support_default", min: 0, max: 20 },
+  { key: "washers", min: 0, max: 10 },
+  { key: "sterilizers", min: 0, max: 10 },
+  { key: "mf_cases_default", min: 0, max: 80 },
+  { key: "ot_available_default", min: 0, max: 20 },
+  { key: "student_clinic_sessions_default", min: 0, max: 40 },
+  { key: "retention_days_drafts", min: 7, max: 365 },
 ];
 
 export function SettingsAdmin({ departmentId }: { departmentId: string }) {
+  const t = useTranslations("admin");
   const q = useDeptSettings(departmentId);
   if (q.isPending) return <Skeleton className="h-96" aria-busy="true" />;
-  if (q.isError)
-    return <ErrorState title="Settings could not be loaded" onRetry={() => q.refetch()} />;
+  if (q.isError) return <ErrorState title={t("settings.loadFailed")} onRetry={() => q.refetch()} />;
   return <SettingsForm departmentId={departmentId} initial={q.data} />;
 }
 
@@ -455,6 +465,7 @@ export function SettingsForm({
   departmentId: string;
   initial: DepartmentSettings;
 }) {
+  const t = useTranslations("admin");
   const save = useSaveSettings(departmentId);
   const [form, setForm] = useState<DepartmentSettings>(initial);
   const setWindow = (i: number, patch: Partial<DepartmentSettings["shift_windows"][number]>) =>
@@ -469,26 +480,28 @@ export function SettingsForm({
         e.preventDefault();
         try {
           await save.mutateAsync(form);
-          toast.success("Settings saved. The change is in the audit log.");
+          toast.success(t("settings.saved"));
         } catch (err) {
-          toast.error(errText(err, "Settings were not saved"));
+          toast.error(errText(err, t("settings.failed")));
         }
       }}
     >
       <PageHeader
-        eyebrow="Admin"
-        title="Department settings"
-        description="Defaults used to pre-fill tomorrow's plan and to fill gaps in imported files."
+        eyebrow={t("eyebrow")}
+        title={t("settings.title")}
+        description={t("settings.description")}
       />
       <fieldset className="flex flex-col gap-3">
-        <legend className="engraved mb-2">Shift windows</legend>
+        <legend className="engraved mb-2">{t("settings.windows")}</legend>
         {form.shift_windows.map((w, i) => (
           <div
             key={w.key}
             className="grid grid-cols-1 gap-2 rounded-lg border p-3 sm:grid-cols-4 sm:items-end"
           >
-            <p className="font-medium">{WINDOW_LABEL[w.key] ?? w.key}</p>
-            <Field id={`${w.key}-start`} label="Start">
+            <p className="font-medium">
+              {WINDOWS.includes(w.key) ? t(`settings.window.${w.key}`) : w.key}
+            </p>
+            <Field id={`${w.key}-start`} label={t("settings.start")}>
               <Input
                 id={`${w.key}-start`}
                 type="time"
@@ -496,7 +509,7 @@ export function SettingsForm({
                 onChange={(e) => setWindow(i, { start: e.target.value })}
               />
             </Field>
-            <Field id={`${w.key}-end`} label="End">
+            <Field id={`${w.key}-end`} label={t("settings.end")}>
               <Input
                 id={`${w.key}-end`}
                 type="time"
@@ -504,7 +517,7 @@ export function SettingsForm({
                 onChange={(e) => setWindow(i, { end: e.target.value })}
               />
             </Field>
-            <Field id={`${w.key}-staff`} label="Default staff">
+            <Field id={`${w.key}-staff`} label={t("settings.defaultStaff")}>
               <Input
                 id={`${w.key}-staff`}
                 type="number"
@@ -518,9 +531,9 @@ export function SettingsForm({
         ))}
       </fieldset>
       <fieldset className="grid gap-3 sm:grid-cols-2">
-        <legend className="engraved mb-2">Capacity and defaults</legend>
+        <legend className="engraved mb-2">{t("settings.capacity")}</legend>
         {NUMBER_FIELDS.map((f) => (
-          <Field key={f.key} id={f.key} label={f.label}>
+          <Field key={f.key} id={f.key} label={t(`settings.field.${f.key}`)}>
             <Input
               id={f.key}
               type="number"
@@ -531,7 +544,7 @@ export function SettingsForm({
             />
           </Field>
         ))}
-        <Field id="outside_support_until" label="Outside support until">
+        <Field id="outside_support_until" label={t("settings.field.outside_support_until")}>
           <Input
             id="outside_support_until"
             type="time"
@@ -539,7 +552,7 @@ export function SettingsForm({
             onChange={(e) => setForm((cur) => ({ ...cur, outside_support_until: e.target.value }))}
           />
         </Field>
-        <Field id="alert_threshold_hours" label="Alert above (overtime hours, blank for none)">
+        <Field id="alert_threshold_hours" label={t("settings.field.alert_threshold_hours")}>
           <Input
             id="alert_threshold_hours"
             type="number"
@@ -558,7 +571,7 @@ export function SettingsForm({
       </fieldset>
       <div>
         <Button type="submit" className="min-h-11" disabled={save.isPending}>
-          Save settings
+          {t("settings.save")}
         </Button>
       </div>
     </form>
@@ -579,6 +592,8 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 // ---------------------------------------------------------------------------------------------
 
 export function AuditAdmin({ departmentId }: { departmentId: string }) {
+  const t = useTranslations("admin");
+  const x = useAdminText();
   const [draft, setDraft] = useState<AuditFilters>({});
   const [filters, setFilters] = useState<AuditFilters>({});
   const [cursors, setCursors] = useState<(number | null)[]>([null]);
@@ -595,9 +610,9 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
       a.download = "audit-log.csv";
       a.click();
       URL.revokeObjectURL(url);
-      toast.success("Exported. The export itself is recorded in the audit log.");
+      toast.success(t("audit.exported"));
     } catch (err) {
-      toast.error(errText(err, "Export failed"));
+      toast.error(errText(err, t("audit.exportFailed")));
     }
   }
 
@@ -607,12 +622,12 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Admin"
-        title="Audit log"
-        description="Every data change, export and admin action in this department, newest first. Rows cannot be edited or deleted."
+        eyebrow={t("eyebrow")}
+        title={t("audit.title")}
+        description={t("audit.description")}
         actions={
           <Button variant="outline" className="min-h-11" onClick={() => setReauth(true)}>
-            <Download aria-hidden /> Export CSV
+            <Download aria-hidden /> {t("audit.export")}
           </Button>
         }
       />
@@ -624,7 +639,7 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
           setCursors([null]);
         }}
       >
-        <Field id="audit-from" label="From">
+        <Field id="audit-from" label={t("audit.from")}>
           <Input
             id="audit-from"
             type="date"
@@ -632,7 +647,7 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
             onChange={(e) => setDraft({ ...draft, from: e.target.value })}
           />
         </Field>
-        <Field id="audit-to" label="To">
+        <Field id="audit-to" label={t("audit.to")}>
           <Input
             id="audit-to"
             type="date"
@@ -640,7 +655,7 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
             onChange={(e) => setDraft({ ...draft, to: e.target.value })}
           />
         </Field>
-        <Field id="audit-action" label="Action">
+        <Field id="audit-action" label={t("audit.action")}>
           <select
             id="audit-action"
             className="min-h-11 rounded-md border bg-background px-2"
@@ -652,50 +667,37 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
               })
             }
           >
-            <option value="">Any</option>
-            <option value="insert">Created</option>
-            <option value="update">Changed</option>
-            <option value="delete">Deleted</option>
+            <option value="">{t("audit.any")}</option>
+            <option value="insert">{t("auditAction.insert")}</option>
+            <option value="update">{t("auditAction.update")}</option>
+            <option value="delete">{t("auditAction.delete")}</option>
           </select>
         </Field>
-        <Field id="audit-entity" label="What">
+        <Field id="audit-entity" label={t("audit.what")}>
           <select
             id="audit-entity"
             className="min-h-11 rounded-md border bg-background px-2"
             value={draft.entity ?? ""}
             onChange={(e) => setDraft({ ...draft, entity: e.target.value || undefined })}
           >
-            <option value="">Anything</option>
-            {[
-              "memberships",
-              "invites",
-              "departments",
-              "shift_plans",
-              "shift_actuals",
-              "forecasts",
-              "scenarios",
-              "import_jobs",
-              "datasets",
-              "admin_actions",
-              "policy_acceptances",
-              "model_versions",
-            ].map((e) => (
+            <option value="">{t("audit.anything")}</option>
+            {ENTITIES.map((e) => (
               <option key={e} value={e}>
-                {e.replaceAll("_", " ")}
+                {x.entity(e)}
               </option>
             ))}
           </select>
         </Field>
         <div className="flex gap-2">
-          <Field id="audit-actor" label="Actor ID">
+          <Field id="audit-actor" label={t("audit.actorId")}>
             <Input
               id="audit-actor"
               value={draft.actor ?? ""}
-              placeholder="user id"
+              placeholder={t("audit.userId")}
               onChange={(e) => setDraft({ ...draft, actor: e.target.value.trim() || undefined })}
             />
           </Field>
-          <Button type="submit" className="min-h-11 self-end" aria-label="Apply filters">
+          <Button type="submit" className="min-h-11 self-end" aria-label={t("audit.apply")}>
             <Search aria-hidden />
           </Button>
         </div>
@@ -704,36 +706,36 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
       {q.isPending ? (
         <Skeleton className="h-64" aria-busy="true" />
       ) : q.isError ? (
-        <ErrorState title="The audit log could not be loaded" onRetry={() => q.refetch()} />
+        <ErrorState title={t("audit.loadFailed")} onRetry={() => q.refetch()} />
       ) : q.data.items.length === 0 ? (
-        <EmptyState title="Nothing matches these filters" />
+        <EmptyState title={t("audit.empty")} />
       ) : (
         <>
           <Table>
-            <TableCaption className="sr-only">Audit log rows</TableCaption>
+            <TableCaption className="sr-only">{t("audit.caption")}</TableCaption>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-right">#</TableHead>
-                <TableHead>When</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>What</TableHead>
-                <TableHead>Actor</TableHead>
-                <TableHead>Changed fields</TableHead>
+                <TableHead className="text-end">#</TableHead>
+                <TableHead>{t("audit.when")}</TableHead>
+                <TableHead>{t("audit.action")}</TableHead>
+                <TableHead>{t("audit.what")}</TableHead>
+                <TableHead>{t("audit.actor")}</TableHead>
+                <TableHead>{t("audit.changedFields")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {q.data.items.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="text-right font-mono tabular-nums">{r.id}</TableCell>
-                  <TableCell className="whitespace-nowrap">{when(r.occurred_at)}</TableCell>
-                  <TableCell className="capitalize">{r.action}</TableCell>
-                  <TableCell>{r.entity.replaceAll("_", " ")}</TableCell>
+                  <TableCell className="text-end font-mono tabular-nums">{r.id}</TableCell>
+                  <TableCell className="whitespace-nowrap">{x.when(r.occurred_at)}</TableCell>
+                  <TableCell>{x.action(r.action)}</TableCell>
+                  <TableCell>{x.entity(r.entity)}</TableCell>
                   <TableCell className="font-mono text-13">
-                    {r.actor_id ? r.actor_id.slice(0, 8) : "system"}
+                    {r.actor_id ? r.actor_id.slice(0, 8) : t("audit.system")}
                   </TableCell>
                   <TableCell>
                     <Button size="sm" variant="ghost" onClick={() => setOpen(r)}>
-                      {diffKeys(r.before, r.after).slice(0, 3).join(", ") || "view"}
+                      {diffKeys(r.before, r.after).slice(0, 3).join(", ") || t("audit.view")}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -746,14 +748,14 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
               disabled={cursors.length <= 1}
               onClick={() => setCursors((c) => c.slice(0, -1))}
             >
-              Newer
+              {t("audit.newer")}
             </Button>
             <Button
               variant="outline"
               disabled={!q.data.next_cursor}
               onClick={() => setCursors((c) => [...c, q.data.next_cursor ?? null])}
             >
-              Older
+              {t("audit.older")}
             </Button>
           </div>
         </>
@@ -763,11 +765,14 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
           <SheetHeader>
             <SheetTitle>
-              {open?.entity.replaceAll("_", " ")} · {open?.action}
+              {x.entity(open?.entity)} · {x.action(open?.action)}
             </SheetTitle>
             <SheetDescription>
-              {when(open?.occurred_at)} · actor {open?.actor_id ?? "system"} · request{" "}
-              {open?.request_id ?? "—"}
+              {t("audit.detail", {
+                when: x.when(open?.occurred_at),
+                actor: open?.actor_id ?? t("audit.system"),
+                request: open?.request_id ?? "—",
+              })}
             </SheetDescription>
           </SheetHeader>
           {open ? <AuditDiff row={open} /> : null}
@@ -776,7 +781,7 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
       <ReauthDialog
         open={reauth}
         onOpenChange={setReauth}
-        action="export the audit log"
+        action={t("audit.reauth")}
         onVerified={doExport}
       />
     </div>
@@ -784,17 +789,18 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
 }
 
 export function AuditDiff({ row }: { row: AuditRow }) {
+  const t = useTranslations("admin");
   const keys = diffKeys(row.before, row.after);
   const show = (v: unknown) => (v === undefined ? "—" : JSON.stringify(v));
   return (
     <div className="flex flex-col gap-2 px-4 pb-6">
       <Table>
-        <TableCaption className="sr-only">Before and after values</TableCaption>
+        <TableCaption className="sr-only">{t("diff.caption")}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>Field</TableHead>
-            <TableHead>Before</TableHead>
-            <TableHead>After</TableHead>
+            <TableHead>{t("diff.field")}</TableHead>
+            <TableHead>{t("diff.before")}</TableHead>
+            <TableHead>{t("diff.after")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -811,9 +817,7 @@ export function AuditDiff({ row }: { row: AuditRow }) {
           ))}
         </TableBody>
       </Table>
-      {keys.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No field changed.</p>
-      ) : null}
+      {keys.length === 0 ? <p className="text-sm text-muted-foreground">{t("diff.none")}</p> : null}
     </div>
   );
 }

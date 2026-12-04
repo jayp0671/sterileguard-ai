@@ -2,6 +2,7 @@
 
 import { ApiError } from "@sg/contracts";
 import { Lock, Minus, Plus, RotateCcw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ErrorState, PageHeader } from "@/components/states";
@@ -17,17 +18,20 @@ import {
   type PlanField,
   type PlanValues,
   planFields,
+  useFieldText,
 } from "@/lib/plan-fields";
 import { cn } from "@/lib/utils";
 
 export const AUTOSAVE_MS = 10_000;
 const FIELDS = planFields();
 
+type PlanT = (key: string, values?: Record<string, string | number>) => string;
+
 /** Plain-language source for a suggested value (from PlanOut.sources). */
-export function describeSource(source: string | undefined): string | null {
+export function describeSource(source: string | undefined, t: PlanT): string | null {
   if (!source || source === "saved" || source === "none") return null;
-  if (source === "default") return "Department default";
-  if (source.startsWith("settings:")) return `Department setting (${source.slice(9)})`;
+  if (source === "default") return t("sourceDefault");
+  if (source.startsWith("settings:")) return t("sourceSetting", { name: source.slice(9) });
   if (source.startsWith("history:")) {
     const text = source.slice(8);
     return text.charAt(0).toUpperCase() + text.slice(1);
@@ -36,6 +40,7 @@ export function describeSource(source: string | undefined): string | null {
 }
 
 function SuggestedTag({ source }: { source: string }) {
+  const t = useTranslations("plan");
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -43,7 +48,7 @@ function SuggestedTag({ source }: { source: string }) {
           type="button"
           className="rounded-sm border border-status-info-border bg-status-info-bg px-1.5 text-xs text-status-info"
         >
-          Suggested
+          {t("suggested")}
         </button>
       </TooltipTrigger>
       <TooltipContent>{source}</TooltipContent>
@@ -64,6 +69,10 @@ function FieldControl({
   readOnly: boolean;
   onChange: (v: PlanValues[string]) => void;
 }) {
+  const t = useTranslations("plan");
+  const ft = useFieldText();
+  const label = ft.label(field.name, field.label);
+  const unit = ft.unit(field.name, field.unit);
   const id = `plan-${field.name}`;
   const errId = `${id}-error`;
   const describedBy = error ? errId : undefined;
@@ -78,7 +87,7 @@ function FieldControl({
           disabled={readOnly}
           onChange={(e) => onChange(e.target.checked)}
         />
-        {field.label}
+        {label}
       </label>
     );
   }
@@ -95,7 +104,7 @@ function FieldControl({
       >
         {(field.options ?? []).map((o) => (
           <option key={o} value={o}>
-            {o.replace("_", " ")}
+            {ft.option(field.name, o)}
           </option>
         ))}
       </select>
@@ -114,7 +123,7 @@ function FieldControl({
           variant="outline"
           size="icon"
           className="size-11"
-          aria-label={`Decrease ${field.label}`}
+          aria-label={t("decrease", { label })}
           onClick={() => step(-1)}
         >
           <Minus />
@@ -139,13 +148,13 @@ function FieldControl({
           variant="outline"
           size="icon"
           className="size-11"
-          aria-label={`Increase ${field.label}`}
+          aria-label={t("increase", { label })}
           onClick={() => step(1)}
         >
           <Plus />
         </Button>
       )}
-      {field.unit ? <span className="ms-1 text-13 text-muted-foreground">{field.unit}</span> : null}
+      {unit ? <span className="ms-1 text-13 text-muted-foreground">{unit}</span> : null}
     </div>
   );
 }
@@ -169,6 +178,9 @@ export function PlanForm({
   canEdit: boolean;
   initialDate?: string;
 }) {
+  const t = useTranslations("plan");
+  const ft = useFieldText();
+  const fieldLabel = useCallback((f: PlanField) => ft.label(f.name, f.label), [ft]);
   const [date, setDate] = useState(initialDate);
   const plan = usePlan(departmentId, date);
   const save = useSavePlan();
@@ -196,8 +208,11 @@ export function PlanForm({
   );
 
   const errors = useMemo(
-    () => ({ ...serverErrors(save.error), ...(dirty ? fieldErrors(values) : {}) }),
-    [values, dirty, save.error],
+    () => ({
+      ...serverErrors(save.error),
+      ...(dirty ? fieldErrors(values, ft.validate, fieldLabel) : {}),
+    }),
+    [values, dirty, save.error, ft.validate, fieldLabel],
   );
 
   const persist = useCallback(
@@ -209,7 +224,7 @@ export function PlanForm({
         {
           onSuccess: () => {
             setDirty(false);
-            toast.success(status === "final" ? "Plan finalized" : "Draft saved");
+            toast.success(status === "final" ? t("finalized") : t("draftSaved"));
           },
           onError: (err) => {
             if (err instanceof ApiError && err.status === 409) setConflict(true);
@@ -243,13 +258,19 @@ export function PlanForm({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={p?.status === "final" ? "Final plan" : p?.suggested ? "Suggested plan" : "Draft"}
-        title={canEdit ? "Plan tomorrow" : "Tomorrow's plan"}
-        description="Inputs known before 7:00 AM. The forecast uses only these."
+        eyebrow={
+          p?.status === "final"
+            ? t("eyebrowFinal")
+            : p?.suggested
+              ? t("eyebrowSuggested")
+              : t("eyebrowDraft")
+        }
+        title={canEdit ? t("titleEdit") : t("titleView")}
+        description={t("description")}
         actions={
           <div className="flex items-end gap-2">
             <label className="flex flex-col gap-1 text-13">
-              <span className="engraved">Date</span>
+              <span className="engraved">{t("date")}</span>
               <Input
                 type="date"
                 className="h-11"
@@ -259,7 +280,7 @@ export function PlanForm({
             </label>
             {canEdit ? (
               <Button className="h-11" onClick={finalize} disabled={save.isPending || !p}>
-                Finalize plan
+                {t("finalize")}
               </Button>
             ) : null}
           </div>
@@ -267,8 +288,7 @@ export function PlanForm({
       />
       {readOnly ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Lock className="size-4" aria-hidden /> Read only. Supervisors and department admins edit
-          the plan.
+          <Lock className="size-4" aria-hidden /> {t("readOnly")}
         </p>
       ) : null}
       {conflict ? (
@@ -276,13 +296,13 @@ export function PlanForm({
           role="alert"
           className="flex flex-wrap items-center gap-3 rounded-lg border border-status-warning-border bg-status-warning-bg p-3 text-sm text-status-warning"
         >
-          This plan changed somewhere else, or the same save was sent twice with different data.
+          {t("conflict")}
           <Button
             variant="outline"
             className="h-11"
             onClick={() => void plan.refetch().then((r) => reset(r.data))}
           >
-            <RotateCcw /> Reload the latest plan
+            <RotateCcw /> {t("reload")}
           </Button>
         </div>
       ) : null}
@@ -294,15 +314,15 @@ export function PlanForm({
         </div>
       ) : plan.isError ? (
         <ErrorState
-          title="Could not load the plan"
-          detail={plan.error instanceof ApiError ? plan.error.detail : "Check your connection."}
+          title={t("loadFailed")}
+          detail={plan.error instanceof ApiError ? plan.error.detail : t("checkConnection")}
           requestId={plan.error instanceof ApiError ? plan.error.requestId : undefined}
           onRetry={() => void plan.refetch()}
         />
       ) : (
         <form
           className="grid gap-4 md:grid-cols-2"
-          aria-label="Plan inputs"
+          aria-label={t("inputs")}
           onSubmit={(e) => {
             e.preventDefault();
             finalize();
@@ -310,15 +330,15 @@ export function PlanForm({
         >
           {GROUPS.map((g) => (
             <fieldset key={g.key} className="flex flex-col gap-3 rounded-lg border bg-card p-4">
-              <legend className="engraved px-1">{g.label}</legend>
+              <legend className="engraved px-1">{t(`groups.${g.key}`)}</legend>
               {FIELDS.filter((f) => f.group === g.key).map((f) => {
-                const source = describeSource(p?.sources?.[f.name]);
+                const source = describeSource(p?.sources?.[f.name], t);
                 return (
                   <div key={f.name} className="flex flex-col gap-1">
                     {f.kind === "bool" ? null : (
                       <div className="flex items-center gap-2">
                         <label htmlFor={`plan-${f.name}`} className="text-sm font-medium">
-                          {f.label}
+                          {fieldLabel(f)}
                         </label>
                         {source && !dirty ? <SuggestedTag source={source} /> : null}
                       </div>
@@ -344,11 +364,11 @@ export function PlanForm({
       )}
       {save.isPending ? (
         <p className="text-13 text-muted-foreground" aria-live="polite">
-          Saving…
+          {t("saving")}
         </p>
       ) : dirty && canEdit ? (
         <p className="text-13 text-muted-foreground" aria-live="polite">
-          Unsaved changes. Drafts save 10 seconds after your last change.
+          {t("unsaved", { seconds: AUTOSAVE_MS / 1000 })}
         </p>
       ) : null}
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 
 /** Shared-tablet safety: warn at 14 minutes idle, sign out at 15 (plan §9.2). */
 export function IdleTimeoutGuard() {
+  const t = useTranslations("idle");
   const { warning, secondsLeft, stay } = useIdleTimeout(() => void signOut("idle"));
 
   async function staySignedIn() {
@@ -26,16 +28,16 @@ export function IdleTimeoutGuard() {
     <Dialog open={warning} onOpenChange={(open) => !open && void staySignedIn()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Still there?</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription aria-live="assertive">
-            For safety on shared devices you will be signed out in {secondsLeft} seconds.
+            {t("body", { seconds: secondsLeft })}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="secondary" onClick={() => void signOut("user")}>
-            Sign out now
+            {t("signOutNow")}
           </Button>
-          <Button onClick={() => void staySignedIn()}>Stay signed in</Button>
+          <Button onClick={() => void staySignedIn()}>{t("stay")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

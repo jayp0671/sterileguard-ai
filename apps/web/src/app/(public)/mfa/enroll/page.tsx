@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { AuthCard, FormError } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ type Enrollment = { factorId: string; qr: string; secret: string };
 
 function Enroll() {
   const router = useRouter();
+  const t = useTranslations("mfaEnroll");
   const next = safeNext(useSearchParams().get("next"));
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [verifiedCount, setVerifiedCount] = useState(0);
@@ -40,9 +42,9 @@ function Enroll() {
       factorType: "totp",
       friendlyName: `Authenticator ${verified + 1} (${new Date().toISOString().slice(0, 10)})`,
     });
-    if (err || !data) return setError("Could not start two-factor setup. Reload to try again.");
+    if (err || !data) return setError(t("startFailed"));
     setEnrollment({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
-  }, [router]);
+  }, [router, t]);
 
   useEffect(() => {
     void start();
@@ -56,7 +58,7 @@ function Enroll() {
       factorId: enrollment.factorId,
       code: code.trim(),
     });
-    if (err) return setError("That code did not match. Check the time on your device and retry.");
+    if (err) return setError(t("codeMismatch"));
     const { data } = await supabase.auth.getSession();
     await postAuthEvent("mfa_enroll", data.session?.access_token);
     if (verifiedCount === 0) await onAal2Reached();
@@ -67,12 +69,9 @@ function Enroll() {
 
   if (done) {
     return (
-      <AuthCard title="Two-factor is on">
-        <p>
-          <strong>Add a second authenticator now.</strong> Supabase has no recovery codes. If you
-          lose your only authenticator, a department admin must reset it for you.
-        </p>
-        <p className="text-sm">Authenticators enrolled: {verifiedCount}</p>
+      <AuthCard title={t("doneTitle")}>
+        <p>{t.rich("doneBody", { strong: (chunks) => <strong>{chunks}</strong> })}</p>
+        <p className="text-sm">{t("enrolled", { count: verifiedCount })}</p>
         <Button
           variant="secondary"
           onClick={() => {
@@ -80,27 +79,24 @@ function Enroll() {
             void start();
           }}
         >
-          Add a backup authenticator
+          {t("addBackup")}
         </Button>
-        <Button onClick={() => router.replace(next)}>Continue</Button>
+        <Button onClick={() => router.replace(next)}>{t("continue")}</Button>
       </AuthCard>
     );
   }
 
   return (
-    <AuthCard
-      title="Set up two-factor authentication"
-      description="Required for every account. Scan the code with an authenticator app."
-    >
+    <AuthCard title={t("title")} description={t("description")}>
       {enrollment ? (
         <>
-          <img src={enrollment.qr} alt="QR code for your authenticator app" className="size-48" />
+          <img src={enrollment.qr} alt={t("qrAlt")} className="size-48" />
           <p className="text-sm">
-            Can&apos;t scan? Enter this key: <code className="break-all">{enrollment.secret}</code>
+            {t("cantScan")} <code className="break-all">{enrollment.secret}</code>
           </p>
           <form onSubmit={verify} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="code">6-digit code</Label>
+              <Label htmlFor="code">{t("code")}</Label>
               <Input
                 id="code"
                 inputMode="numeric"
@@ -113,17 +109,17 @@ function Enroll() {
               />
             </div>
             <FormError message={error} />
-            <Button type="submit">Verify</Button>
+            <Button type="submit">{t("verify")}</Button>
           </form>
         </>
       ) : (
         <>
           <FormError message={error} />
-          {!error ? <p>Preparing...</p> : null}
+          {!error ? <p>{t("preparing")}</p> : null}
         </>
       )}
       <Link href="/sign-in" className="text-sm underline">
-        Use a different account
+        {t("differentAccount")}
       </Link>
     </AuthCard>
   );

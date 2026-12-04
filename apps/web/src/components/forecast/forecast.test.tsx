@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { MetricCard } from "@/components/metric-card";
@@ -8,8 +8,10 @@ import messages from "@/messages/en.json";
 import { ForecastDrivers } from "./forecast-drivers";
 import { coverageSummary, HistoryChart } from "./history-chart";
 
+const tHistory = createTranslator({ locale: "en", messages, namespace: "history" });
+
 const intl = ({ children }: { children: ReactNode }) => (
-  <NextIntlClientProvider locale="en" messages={messages}>
+  <NextIntlClientProvider locale="en" messages={messages} timeZone="America/New_York">
     {children}
   </NextIntlClientProvider>
 );
@@ -35,6 +37,7 @@ describe("MetricCard hero", () => {
         range={[6.04, 11.5]}
         size="hero"
       />,
+      { wrapper: intl },
     );
     expect(screen.getByText("8.0")).toHaveClass("font-mono");
     expect(screen.getByText("6.0 to 11.5")).toBeInTheDocument();
@@ -103,14 +106,14 @@ const points: HistoryPoint[] = [
 
 describe("HistoryChart", () => {
   it("summarises coverage for screen readers", () => {
-    expect(coverageSummary(points, 14)).toBe(
+    expect(coverageSummary(points, 14, tHistory)).toBe(
       "In the last 14 days, actual overtime fell inside the range on 1 of 2 days.",
     );
-    expect(coverageSummary([], 14)).toMatch(/No actual overtime/);
+    expect(coverageSummary([], 14, tHistory)).toMatch(/No actual overtime/);
   });
 
   it("toggles to a table with one row per day", () => {
-    render(<HistoryChart points={points} />);
+    render(<HistoryChart points={points} />, { wrapper: intl });
     fireEvent.click(screen.getByRole("button", { name: "View as table" }));
     const rows = screen.getAllByRole("row");
     expect(rows).toHaveLength(4);

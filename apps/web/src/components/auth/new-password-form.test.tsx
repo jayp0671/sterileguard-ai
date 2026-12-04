@@ -1,7 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { IntlProvider } from "@/test/render";
 import { NewPasswordForm } from "./new-password-form";
+
+// SG-27: the form reads its labels from messages.
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper: IntlProvider });
 
 describe("NewPasswordForm", () => {
   it("keeps submit disabled for weak passwords and explains why", async () => {

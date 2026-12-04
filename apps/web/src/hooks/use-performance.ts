@@ -61,11 +61,16 @@ export function useRegistryAction() {
 }
 
 /** "Covered 11 of 14 real days (79%); target 80%." */
-export function coverageText(live: LiveMetrics): string {
+export function coverageText(
+  live: LiveMetrics,
+  t: (key: string, values?: Record<string, string | number>) => string,
+  percent: (v: number) => string,
+): string {
   if (!live.days || live.coverage_80 === null || live.coverage_80 === undefined) return "";
-  const inside = Math.round(live.coverage_80 * live.days);
-  const pct = Math.round(live.coverage_80 * 100);
-  return `The 80% range covered ${inside} of ${live.days} real days (${pct}%); target ${Math.round(
-    (live.coverage_target ?? 0.8) * 100,
-  )}%.`;
+  return t("coverage", {
+    inside: Math.round(live.coverage_80 * live.days),
+    days: live.days,
+    pct: percent(live.coverage_80),
+    target: percent(live.coverage_target ?? 0.8),
+  });
 }

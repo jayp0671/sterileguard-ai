@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   CartesianGrid,
   ReferenceLine,
@@ -13,18 +14,20 @@ import {
 } from "recharts";
 import { ChartFrame } from "@/components/chart-frame";
 import type { OptionOut, ScenarioOut } from "@/hooks/use-scenarios";
-import { changeSummary, chartPoints, hours } from "@/lib/scenarios";
+import { changeSummary, chartPoints } from "@/lib/scenarios";
+import { useFormats } from "@/lib/use-formats";
 
 type Point = ReturnType<typeof chartPoints>[number];
 
 const SERIES = [
-  { kind: "other", label: "Option", fill: "var(--chart-2)", size: 40 },
-  { kind: "pareto", label: "Best trade-off", fill: "var(--chart-1)", size: 60 },
-  { kind: "low", label: "Low confidence", fill: "var(--chart-4)", size: 40 },
-  { kind: "minimum", label: "Recommended minimum", fill: "var(--chart-5)", size: 140 },
+  { kind: "other", fill: "var(--chart-2)", size: 40 },
+  { kind: "pareto", fill: "var(--chart-1)", size: 60 },
+  { kind: "low", fill: "var(--chart-4)", size: 40 },
+  { kind: "minimum", fill: "var(--chart-5)", size: 140 },
 ] as const;
 
 function Legend() {
+  const t = useTranslations("scenarios.chart");
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-13 text-muted-foreground">
       {SERIES.map((s) => (
@@ -34,7 +37,7 @@ function Legend() {
             className="inline-block size-2.5 rounded-full"
             style={{ background: s.fill, opacity: s.kind === "low" ? 0.7 : 1 }}
           />
-          {s.label}
+          {t(`series.${s.kind}`)}
         </li>
       ))}
       <li className="inline-flex items-center gap-1.5">
@@ -42,7 +45,7 @@ function Legend() {
           aria-hidden
           className="inline-block size-2.5 rounded-full border-2 border-foreground"
         />
-        Shown above
+        {t("shownAbove")}
       </li>
     </ul>
   );
@@ -61,34 +64,31 @@ export function TradeoffChart({
   selected: OptionOut | undefined;
   onSelect: (option: OptionOut) => void;
 }) {
+  const t = useTranslations("scenarios.chart");
+  const ts = useTranslations("scenarios");
+  const { hours } = useFormats();
   const points = chartPoints(scenario, volunteers);
   const target = scenario.target.type === "p50_hours" ? scenario.target.value : undefined;
   const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
   return (
     <ChartFrame
-      title="Trade-off: staff added vs predicted overtime"
-      description={`Each dot is one staffing option with ${volunteers} staff willing to stay. Lower and further left is better. Select a dot to show it.`}
+      title={t("title")}
+      description={t("description", { volunteers })}
       columns={[
-        "Change",
-        "Added staff-hours",
-        "Most likely (h)",
-        "Range (h)",
-        "Meets target",
-        "Note",
+        t("colChange"),
+        t("colAdded"),
+        t("colLikely"),
+        t("colRange"),
+        t("colMeets"),
+        t("colNote"),
       ]}
       rows={sorted.map((p) => [
-        changeSummary(p.option),
+        changeSummary(p.option, ts),
         p.x,
         p.y,
-        `${hours(p.option.ot_p10)} to ${hours(p.option.ot_p90)}`,
-        p.option.meets_target ? "Yes" : "No",
-        p.kind === "minimum"
-          ? "Recommended minimum"
-          : p.kind === "low"
-            ? "Low confidence"
-            : p.kind === "pareto"
-              ? "Best trade-off"
-              : "",
+        t("range", { low: hours(p.option.ot_p10), high: hours(p.option.ot_p90) }),
+        p.option.meets_target ? t("yes") : t("no"),
+        p.kind === "other" ? "" : t(`series.${p.kind}`),
       ])}
     >
       <Legend />
@@ -99,7 +99,7 @@ export function TradeoffChart({
             <XAxis
               type="number"
               dataKey="x"
-              name="Added staff-hours"
+              name={t("colAdded")}
               unit=" h"
               tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
               tickLine={false}
@@ -108,7 +108,7 @@ export function TradeoffChart({
             <YAxis
               type="number"
               dataKey="y"
-              name="Most likely overtime"
+              name={t("likelyOvertime")}
               unit=" h"
               tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
               tickLine={false}
@@ -121,7 +121,7 @@ export function TradeoffChart({
                 stroke="var(--chart-5)"
                 strokeDasharray="4 4"
                 label={{
-                  value: `Target ${hours(target)} h`,
+                  value: t("target", { hours: hours(target) }),
                   position: "insideTopRight",
                   fontSize: 12,
                   fill: "var(--muted-foreground)",
@@ -136,13 +136,13 @@ export function TradeoffChart({
                 borderRadius: 8,
                 fontSize: 13,
               }}
-              formatter={(value, name) => [`${hours(Number(value))} h`, name]}
+              formatter={(value, name) => [t("hoursValue", { hours: hours(Number(value)) }), name]}
               labelFormatter={() => ""}
             />
             {SERIES.map((s) => (
               <Scatter
                 key={s.kind}
-                name={s.label}
+                name={t(`series.${s.kind}`)}
                 data={points.filter((p) => p.kind === s.kind).map((p) => ({ ...p, z: s.size }))}
                 fill={s.fill}
                 fillOpacity={s.kind === "low" ? 0.6 : 1}
@@ -153,7 +153,7 @@ export function TradeoffChart({
             ))}
             {selected ? (
               <Scatter
-                name="Shown above"
+                name={t("shownAbove")}
                 data={[{ x: selected.added_staff_hours, y: selected.ot_p50, z: 140 }]}
                 fill="transparent"
                 stroke="var(--foreground)"

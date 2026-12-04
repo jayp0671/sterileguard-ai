@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Area,
   CartesianGrid,
@@ -13,43 +14,37 @@ import {
 } from "recharts";
 import { ChartFrame } from "@/components/chart-frame";
 import type { HistoryPoint } from "@/hooks/use-forecast";
+import { useFormats } from "@/lib/use-formats";
 
-const short = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-
-const h = (v: number | null | undefined) => (v === null || v === undefined ? "" : v.toFixed(1));
+type Translate = (key: "coverageNone" | "coverage", values: Record<string, number>) => string;
 
 /** "In the last 14 days, actual overtime fell inside the range on 11 of 13 days." */
-export function coverageSummary(points: HistoryPoint[], days: number): string {
+export function coverageSummary(points: HistoryPoint[], days: number, t: Translate): string {
   const logged = points.filter((p) => p.actual !== null && p.actual !== undefined);
-  if (logged.length === 0) {
-    return `No actual overtime has been logged for the last ${days} days yet.`;
-  }
+  if (logged.length === 0) return t("coverageNone", { days });
   const inside = logged.filter(
     (p) => (p.actual as number) >= p.ot_p10 && (p.actual as number) <= p.ot_p90,
   ).length;
-  const noun = logged.length === 1 ? "day" : "days";
-  return `In the last ${days} days, actual overtime fell inside the range on ${inside} of ${logged.length} ${noun}.`;
+  return t("coverage", { days, inside, logged: logged.length });
 }
 
 /** Predicted band (p10 to p90), the most likely line and actual dots, with a table view. */
 export function HistoryChart({ points, days = 14 }: { points: HistoryPoint[]; days?: number }) {
+  const t = useTranslations("history");
+  const f = useFormats();
+  const h = (v: number | null | undefined) => (v === null || v === undefined ? "" : f.hours(v));
   const data = points.map((p) => ({
-    label: short(p.date),
+    label: f.shortDate(p.date),
     band: [p.ot_p10, p.ot_p90] as [number, number],
     p50: p.ot_p50,
     actual: p.actual ?? undefined,
   }));
-  const summary = coverageSummary(points, days);
+  const summary = coverageSummary(points, days, t);
   return (
     <ChartFrame
-      title={`Predicted vs actual, last ${days} days`}
+      title={t("title", { days })}
       description={summary}
-      columns={["Date", "Low (p10)", "Most likely", "High (p90)", "Actual"]}
+      columns={[t("date"), t("low"), t("mostLikely"), t("high"), t("actual")]}
       rows={points.map((p) => [p.date, h(p.ot_p10), h(p.ot_p50), h(p.ot_p90), h(p.actual)])}
     >
       <div className="h-64 w-full" aria-hidden>
@@ -76,8 +71,13 @@ export function HistoryChart({ points, days = 14 }: { points: HistoryPoint[]; da
                 fontSize: 13,
               }}
               formatter={(value, name) => {
-                if (Array.isArray(value)) return [`${h(value[0])} to ${h(value[1])} h`, "Range"];
-                return [`${h(value as number)} h`, name === "p50" ? "Most likely" : "Actual"];
+                if (Array.isArray(value)) {
+                  return [t("rangeHours", { low: h(value[0]), high: h(value[1]) }), t("range")];
+                }
+                return [
+                  t("hoursValue", { value: h(value as number) }),
+                  name === "p50" ? t("mostLikely") : t("actual"),
+                ];
               }}
             />
             <Area

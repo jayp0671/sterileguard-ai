@@ -30,9 +30,25 @@ function Inlines({ parts }: { parts: Inline[] }) {
 }
 
 /** Renders parsed legal Markdown as React elements; no HTML from the content is trusted. */
+/**
+ * SG-27: legal text is never machine translated. Non-English readers see this banner above the
+ * English original, which prevails.
+ */
+export function MachineBanner({ text }: { text: string }) {
+  return (
+    <p
+      role="note"
+      className="rounded-md border border-status-warning-border bg-status-warning-bg px-3 py-2 text-13 text-status-warning"
+    >
+      {text}
+    </p>
+  );
+}
+
+/** Legal text stays in English (lang="en") whatever the UI locale. */
 export function LegalBody({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="flex flex-col gap-4 text-sm leading-relaxed">
+    <div lang="en" className="flex flex-col gap-4 text-sm leading-relaxed">
       {blocks.map((b, i) => {
         const key = `${b.t}-${i}`;
         switch (b.t) {

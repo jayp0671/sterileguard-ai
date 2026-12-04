@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy, Inbox, type LucideIcon, OctagonAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -35,7 +36,7 @@ export function EmptyState({
 
 /** A problem+json failure: what happened, what to try, and the request id to quote. */
 export function ErrorState({
-  title = "Something went wrong",
+  title,
   detail,
   requestId,
   onRetry,
@@ -47,6 +48,7 @@ export function ErrorState({
   onRetry?: () => void;
   className?: string;
 }) {
+  const t = useTranslations("common");
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     if (!requestId) return;
@@ -64,24 +66,24 @@ export function ErrorState({
     >
       <p className="flex items-center gap-2 font-medium">
         <OctagonAlert className="size-5" aria-hidden />
-        {title}
+        {title ?? t("somethingWrong")}
       </p>
       {detail ? <p className="text-sm text-foreground">{detail}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         {requestId ? (
           <>
             <span className="text-13 text-foreground">
-              Request ID <code className="tabular">{requestId}</code>
+              {t("requestId")} <code className="tabular">{requestId}</code>
             </span>
             <Button variant="outline" size="sm" className="min-h-11" onClick={copy}>
               {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-              {copied ? "Copied" : "Copy ID"}
+              {copied ? t("copied") : t("copyId")}
             </Button>
           </>
         ) : null}
         {onRetry ? (
           <Button variant="outline" size="sm" className="min-h-11" onClick={onRetry}>
-            Try again
+            {t("tryAgain")}
           </Button>
         ) : null}
       </div>

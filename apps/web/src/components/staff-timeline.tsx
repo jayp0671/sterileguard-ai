@@ -1,4 +1,5 @@
 import { Hand } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export type StaffWindow = { label: string; start: string; end: string; count: number };
@@ -29,20 +30,23 @@ export function StaffTimeline({
   willingToStay?: number;
   className?: string;
 }) {
+  const t = useTranslations("timeline");
   const tracks = [
     ...windows.map((w) => ({ ...w, kind: "window" as const })),
     ...(outsideSupport
-      ? [{ label: "Outside support", ...outsideSupport, kind: "support" as const }]
+      ? [{ label: t("outsideSupport"), ...outsideSupport, kind: "support" as const }]
       : []),
   ];
   return (
     <figure className={cn("rounded-lg border bg-card p-4", className)}>
       <figcaption className="sr-only">
-        {`Staffing by shift window. ${tracks
-          .map((t) => `${t.label}: ${t.count} from ${t.start} to ${t.end}.`)
-          .join(" ")}${
-          willingToStay !== undefined ? ` ${willingToStay} willing to stay for overtime.` : ""
-        }`}
+        {[
+          t("caption"),
+          ...tracks.map((w) =>
+            t("track", { label: w.label, count: w.count, start: w.start, end: w.end }),
+          ),
+          ...(willingToStay !== undefined ? [t("willingToStay", { count: willingToStay })] : []),
+        ].join(" ")}
       </figcaption>
       <div aria-hidden className="flex flex-col gap-2">
         <div className="relative ms-28 h-5 gauge-rail">
@@ -56,28 +60,28 @@ export function StaffTimeline({
             </span>
           ))}
         </div>
-        {tracks.map((t) => (
-          <div key={t.label} className="flex items-center gap-3">
-            <span className="w-25 shrink-0 truncate text-13 text-muted-foreground">{t.label}</span>
+        {tracks.map((w) => (
+          <div key={w.label} className="flex items-center gap-3">
+            <span className="w-25 shrink-0 truncate text-13 text-muted-foreground">{w.label}</span>
             <div className="relative h-7 flex-1 rounded-sm bg-muted/60">
               <div
                 className={cn(
                   "absolute inset-y-0 flex items-center rounded-sm px-2 text-13 font-medium",
-                  t.kind === "support"
+                  w.kind === "support"
                     ? "border border-dashed border-input text-foreground"
                     : "bg-primary text-primary-foreground",
                 )}
-                style={{ left: `${pos(t.start)}%`, width: `${pos(t.end) - pos(t.start)}%` }}
+                style={{ left: `${pos(w.start)}%`, width: `${pos(w.end) - pos(w.start)}%` }}
               >
-                <span className="tabular">{t.count}</span>
+                <span className="tabular">{w.count}</span>
               </div>
-              {t.kind === "window" && t.start === "07:00" && willingToStay !== undefined ? (
+              {w.kind === "window" && w.start === "07:00" && willingToStay !== undefined ? (
                 <span
                   className="absolute -top-1 flex h-9 items-center gap-1 border-s-2 border-status-warning ps-1 text-xs text-status-warning"
-                  style={{ left: `${pos(t.end)}%` }}
+                  style={{ left: `${pos(w.end)}%` }}
                 >
                   <Hand className="size-3.5" />
-                  <span className="tabular">{willingToStay} stay</span>
+                  <span className="tabular">{t("stay", { count: willingToStay })}</span>
                 </span>
               ) : null}
             </div>

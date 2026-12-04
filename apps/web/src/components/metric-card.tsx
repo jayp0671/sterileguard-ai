@@ -1,9 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-
-const fmt = (v: number, digits: number) =>
-  v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /**
  * The hero number: engraved label, large tabular value, unit, an 80% range drawn as a scale,
@@ -16,7 +14,7 @@ export function MetricCard({
   unit,
   digits = 1,
   range,
-  rangeLabel = "80% range",
+  rangeLabel,
   scaleMax,
   delta,
   deltaLabel,
@@ -41,6 +39,10 @@ export function MetricCard({
   size?: "md" | "hero";
   className?: string;
 }) {
+  const t = useTranslations("common");
+  const format = useFormatter();
+  const fmt = (v: number, d: number) =>
+    format.number(v, { minimumFractionDigits: d, maximumFractionDigits: d });
   const max = scaleMax ?? Math.max((range?.[1] ?? value) * 1.5, 1);
   const pct = (v: number) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`;
   const deltaGood =
@@ -78,9 +80,9 @@ export function MetricCard({
             />
           </div>
           <p className="text-13 text-muted-foreground">
-            {rangeLabel}{" "}
+            {rangeLabel ?? t("range80")}{" "}
             <span className="tabular text-foreground">
-              {fmt(range[0], digits)} to {fmt(range[1], digits)}
+              {t("rangeValue", { low: fmt(range[0], digits), high: fmt(range[1], digits) })}
             </span>
             {unit ? ` ${unit}` : null}
           </p>

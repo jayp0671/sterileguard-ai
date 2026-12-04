@@ -4,6 +4,7 @@ import { ApiError } from "@sg/contracts";
 import { Check, CloudOff, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/states";
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useSaveShift, useTransition } from "@/hooks/use-shifts";
-import { planFields } from "@/lib/plan-fields";
+import { planFields, useFieldText } from "@/lib/plan-fields";
 import {
   clearDraft,
   draftBody,
@@ -23,9 +24,10 @@ import {
   type ShiftDraft,
   saveDraft,
 } from "@/lib/shift-log";
+import { useFormats } from "@/lib/use-formats";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["Date", "Overtime", "After the shift", "Notes and review"] as const;
+const STEPS = ["date", "overtime", "after", "review"] as const;
 const LEADS = ["supervisor", "dept_admin"];
 const SERVER_SAVE_MS = 1500;
 
@@ -38,13 +40,17 @@ function todayIso(timeZone = "America/New_York"): string {
   }).format(new Date());
 }
 
-function problemText(err: unknown): string {
+function problemText(err: unknown, offline: string): string {
   if (err instanceof ApiError) return err.detail ?? err.title;
-  return "Could not reach the server. The draft is kept on this device.";
+  return offline;
 }
 
 export function ShiftForm({ departmentId, roles }: { departmentId: string; roles: string[] }) {
   const router = useRouter();
+  const t = useTranslations("shiftLog");
+  const ft = useFieldText();
+  const f = useFormats();
+  const offline = t("offline");
   const canBackfill = roles.some((r) => LEADS.includes(r));
   const today = todayIso();
   const [d, setD] = useState<ShiftDraft>(() => loadDraft(departmentId) ?? emptyDraft(today));
@@ -70,7 +76,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
   const saving = useRef(false);
   useEffect(() => {
     if (overtime === null || d.backfill || !d.savedAt) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       if (saving.current) return;
       saving.current = true;
       save.mutate(
@@ -83,7 +89,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
           },
           onError: (err) => {
             setServerState(err instanceof ApiError ? "error" : "offline");
-            if (err instanceof ApiError) setError(problemText(err));
+            if (err instanceof ApiError) setError(problemText(err, offline));
           },
           onSettled: () => {
             saving.current = false;
@@ -91,7 +97,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
         },
       );
     }, SERVER_SAVE_MS);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [d.savedAt]);
 
   const stepValid = [
@@ -119,24 +125,20 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
       });
       await transition.mutateAsync({ id: saved.id, action: "submit" });
       clearDraft(departmentId);
-      toast.success("Shift submitted for approval");
+      toast.success(t("submitted"));
       router.push(`/app/history?shift=${saved.id}`);
     } catch (err) {
-      setError(problemText(err));
+      setError(problemText(err, offline));
     }
   }
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <PageHeader
-        eyebrow="Log a shift"
-        title="What happened today"
-        description="Overtime of the morning operation after 3:00 PM, and the context that explains it."
-      />
+      <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
 
-      <ol className="grid grid-cols-4 gap-2" aria-label="Steps">
-        {STEPS.map((label, i) => (
-          <li key={label}>
+      <ol className="grid grid-cols-4 gap-2" aria-label={t("steps")}>
+        {STEPS.map((step, i) => (
+          <li key={step}>
             <button
               type="button"
               onClick={() =>
@@ -152,24 +154,22 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
                     : "border-border text-muted-foreground",
               )}
             >
-              <span className="tabular">Step {i + 1}</span>
-              <span className="font-medium">{label}</span>
+              <span className="tabular">{t("step", { n: i + 1 })}</span>
+              <span className="font-medium">{t(`stepNames.${step}`)}</span>
             </button>
           </li>
         ))}
       </ol>
 
       {restored && d.step === 0 && d.savedAt ? (
-        <p className="rounded-md border bg-accent px-3 py-2 text-sm">
-          We restored your unsent draft from this device.
-        </p>
+        <p className="rounded-md border bg-accent px-3 py-2 text-sm">{t("restored")}</p>
       ) : null}
 
       <section className="flex flex-col gap-5 rounded-lg border bg-card p-4 sm:p-6">
         {d.step === 0 ? (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="shift-date">Shift date</Label>
+              <Label htmlFor="shift-date">{t("shiftDate")}</Label>
               <Input
                 id="shift-date"
                 type="date"
@@ -180,9 +180,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
                 className="h-12 max-w-xs text-base"
               />
               <p className="text-13 text-muted-foreground">
-                {d.serverId
-                  ? "This draft is saved for this date. Start a new log to pick another date."
-                  : "Today or an earlier day."}
+                {d.serverId ? t("dateLocked") : t("dateHint")}
               </p>
             </div>
             {canBackfill ? (
@@ -195,11 +193,8 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
                   onChange={(e) => update({ backfill: e.target.checked })}
                 />
                 <span>
-                  <span className="font-medium">Log a past day</span>
-                  <span className="block text-muted-foreground">
-                    Also enter that day's plan (patients and staff), for a real day that has no plan
-                    yet.
-                  </span>
+                  <span className="font-medium">{t("backfill")}</span>
+                  <span className="block text-muted-foreground">{t("backfillHint")}</span>
                 </span>
               </label>
             ) : null}
@@ -212,25 +207,23 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
           <div className="grid gap-4 sm:grid-cols-3">
             <NumberField
               id="emergency"
-              label="Emergency and intake patients"
+              label={t("emergency")}
               value={d.emergency}
               onChange={(v) => update({ emergency: v })}
             />
             <NumberField
               id="returned"
-              label="Returned unused (estimate)"
+              label={t("returned")}
               value={d.returnedUnused}
               onChange={(v) => update({ returnedUnused: v })}
             />
             <NumberField
               id="downtime"
-              label="Equipment downtime (minutes)"
+              label={t("downtime")}
               value={d.downtime}
               onChange={(v) => update({ downtime: v })}
             />
-            <p className="text-13 text-muted-foreground sm:col-span-3">
-              Known only after the shift, so they explain the day but never feed the forecast.
-            </p>
+            <p className="text-13 text-muted-foreground sm:col-span-3">{t("afterHint")}</p>
           </div>
         ) : null}
 
@@ -238,24 +231,28 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
           <div className="flex flex-col gap-5">
             {d.backfill ? (
               <fieldset className="flex flex-col gap-3">
-                <legend className="engraved mb-2">That day's plan</legend>
+                <legend className="engraved mb-2">{t("thatDaysPlan")}</legend>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {backfillFields.map((f) => (
+                  {backfillFields.map((field) => (
                     <NumberField
-                      key={f.name}
-                      id={`plan-${f.name}`}
-                      label={`${f.label}${f.required ? "" : " (optional)"}`}
-                      value={d.plan[f.name] ?? ""}
-                      onChange={(v) => update({ plan: { ...d.plan, [f.name]: v } })}
+                      key={field.name}
+                      id={`plan-${field.name}`}
+                      label={
+                        field.required
+                          ? ft.label(field.name, field.label)
+                          : t("optional", { label: ft.label(field.name, field.label) })
+                      }
+                      value={d.plan[field.name] ?? ""}
+                      onChange={(v) => update({ plan: { ...d.plan, [field.name]: v } })}
                     />
                   ))}
                 </div>
               </fieldset>
             ) : null}
             <div className="flex flex-col gap-2">
-              <Label htmlFor="notes">Notes (optional)</Label>
+              <Label htmlFor="notes">{t("notes")}</Label>
               <p id="notes-warning" className="text-sm font-medium text-status-warning">
-                Do not enter patient or employee names.
+                {t("notesWarning")}
               </p>
               <Textarea
                 id="notes"
@@ -268,16 +265,20 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
               />
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border bg-muted/40 p-3 text-sm">
-              <dt className="text-muted-foreground">Date</dt>
+              <dt className="text-muted-foreground">{t("review.date")}</dt>
               <dd className="tabular">{d.shiftDate}</dd>
-              <dt className="text-muted-foreground">Overtime</dt>
-              <dd className="tabular">{overtime === null ? "–" : `${overtime} h`}</dd>
-              <dt className="text-muted-foreground">Emergency and intake</dt>
+              <dt className="text-muted-foreground">{t("review.overtime")}</dt>
+              <dd className="tabular">
+                {overtime === null ? "–" : t("hoursValue", { hours: f.number(overtime) })}
+              </dd>
+              <dt className="text-muted-foreground">{t("review.emergency")}</dt>
               <dd className="tabular">{d.emergency || "–"}</dd>
-              <dt className="text-muted-foreground">Returned unused</dt>
+              <dt className="text-muted-foreground">{t("review.returned")}</dt>
               <dd className="tabular">{d.returnedUnused || "–"}</dd>
-              <dt className="text-muted-foreground">Downtime</dt>
-              <dd className="tabular">{d.downtime ? `${d.downtime} min` : "–"}</dd>
+              <dt className="text-muted-foreground">{t("review.downtime")}</dt>
+              <dd className="tabular">
+                {d.downtime ? t("minutesValue", { minutes: d.downtime }) : "–"}
+              </dd>
             </dl>
           </div>
         ) : null}
@@ -289,7 +290,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
               <>
                 {" "}
                 <Link className="underline" href={error.slice(error.indexOf("/app/history"))}>
-                  Open it
+                  {t("openIt")}
                 </Link>
               </>
             ) : null}
@@ -300,14 +301,14 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
           <span className="text-13 text-muted-foreground" aria-live="polite">
             {serverState === "saved" ? (
               <span className="inline-flex items-center gap-1">
-                <Check className="size-4" aria-hidden /> Draft saved
+                <Check className="size-4" aria-hidden /> {t("draftSaved")}
               </span>
             ) : serverState === "offline" ? (
               <span className="inline-flex items-center gap-1">
-                <CloudOff className="size-4" aria-hidden /> Saved on this device only
+                <CloudOff className="size-4" aria-hidden /> {t("deviceOnly")}
               </span>
             ) : d.backfill ? (
-              "Saved on this device until you submit"
+              t("deviceUntilSubmit")
             ) : null}
           </span>
           <div className="ms-auto flex gap-2">
@@ -317,7 +318,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
                 className="min-h-11"
                 onClick={() => update({ step: d.step - 1 })}
               >
-                Back
+                {t("back")}
               </Button>
             ) : null}
             {d.step < STEPS.length - 1 ? (
@@ -326,7 +327,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
                 disabled={!stepValid[d.step]}
                 onClick={() => update({ step: d.step + 1 })}
               >
-                Next
+                {t("next")}
               </Button>
             ) : (
               <Button
@@ -334,7 +335,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
                 disabled={!stepValid.every(Boolean) || save.isPending || transition.isPending}
                 onClick={() => void submit()}
               >
-                {save.isPending || transition.isPending ? "Submitting" : "Submit for approval"}
+                {save.isPending || transition.isPending ? t("submitting") : t("submit")}
               </Button>
             )}
           </div>
@@ -380,13 +381,15 @@ function OvertimeStep({
   update: (p: Partial<ShiftDraft>) => void;
   total: number | null;
 }) {
+  const t = useTranslations("shiftLog");
+  const f = useFormats();
   return (
     <div className="flex flex-col gap-4">
-      <div role="radiogroup" aria-label="How to enter overtime" className="flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label={t("howToEnter")} className="flex flex-wrap gap-2">
         {(
           [
-            ["total", "Enter the total"],
-            ["helper", "Who stayed past 3 PM?"],
+            ["total", t("modeTotal")],
+            ["helper", t("modeHelper")],
           ] as const
         ).map(([mode, label]) => (
           <Button
@@ -404,7 +407,7 @@ function OvertimeStep({
 
       {d.otMode === "total" ? (
         <div className="flex flex-col gap-2">
-          <Label htmlFor="ot-total">Overtime labor-hours past 3:00 PM</Label>
+          <Label htmlFor="ot-total">{t("otTotal")}</Label>
           <Input
             id="ot-total"
             inputMode="decimal"
@@ -416,23 +419,18 @@ function OvertimeStep({
             onChange={(e) => update({ otTotal: e.target.value })}
             className="h-12 max-w-xs text-base"
           />
-          <p className="text-13 text-muted-foreground">
-            Morning-operation staff only; outside support is not overtime.
-          </p>
+          <p className="text-13 text-muted-foreground">{t("otTotalHint")}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            Add one row per person who stayed, with the time they left. No names: only the total is
-            saved.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("helperHint")}</p>
           <ul className="flex flex-col gap-2">
             {d.endTimes.map((end, i) => {
               const h = hoursPast(end);
               return (
                 <li key={i} className="flex items-center gap-2">
                   <Label htmlFor={`end-${i}`} className="w-20 shrink-0 text-13">
-                    Left at
+                    {t("leftAt")}
                   </Label>
                   <Input
                     id={`end-${i}`}
@@ -446,13 +444,15 @@ function OvertimeStep({
                     className="h-12 w-36 text-base"
                   />
                   <span className="tabular w-16 text-sm">
-                    {end && h !== null ? `${h.toFixed(2).replace(/\.?0+$/, "")} h` : ""}
+                    {end && h !== null
+                      ? t("hoursValue", { hours: f.number(Math.round(h * 100) / 100) })
+                      : ""}
                   </span>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="size-11"
-                    aria-label={`Remove row ${i + 1}`}
+                    aria-label={t("removeRow", { n: i + 1 })}
                     disabled={d.endTimes.length === 1}
                     onClick={() => update({ endTimes: d.endTimes.filter((_, j) => j !== i) })}
                   >
@@ -467,13 +467,15 @@ function OvertimeStep({
             className="min-h-11 self-start"
             onClick={() => update({ endTimes: [...d.endTimes, ""] })}
           >
-            <Plus aria-hidden /> Add a person
+            <Plus aria-hidden /> {t("addPerson")}
           </Button>
         </div>
       )}
       <p className="text-base" aria-live="polite">
-        Total overtime:{" "}
-        <span className="tabular text-lg font-medium">{total === null ? "–" : `${total} h`}</span>
+        {t("totalOvertime")}{" "}
+        <span className="tabular text-lg font-medium">
+          {total === null ? "–" : t("hoursValue", { hours: f.number(total) })}
+        </span>
       </p>
     </div>
   );

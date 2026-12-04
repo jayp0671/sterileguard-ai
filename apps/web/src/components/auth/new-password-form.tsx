@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { FormError } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { checkPassword, MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 
-const LABELS = ["Very weak", "Weak", "Fair", "Strong", "Very strong"];
+const STRENGTH = ["veryWeak", "weak", "fair", "strong", "veryStrong"] as const;
 
 /** Set-a-password form with a zxcvbn strength meter (score >= 3 and 12+ characters). */
 export function NewPasswordForm({
@@ -17,6 +18,7 @@ export function NewPasswordForm({
   submitLabel: string;
   onSubmit: (password: string) => Promise<string | null>;
 }) {
+  const t = useTranslations("newPassword");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -25,8 +27,8 @@ export function NewPasswordForm({
 
   async function handle(e: React.FormEvent) {
     e.preventDefault();
-    if (!check.ok) return setError("Choose a longer or less common password.");
-    if (password !== confirm) return setError("The passwords do not match.");
+    if (!check.ok) return setError(t("tooWeak"));
+    if (password !== confirm) return setError(t("noMatch"));
     setBusy(true);
     setError(await onSubmit(password));
     setBusy(false);
@@ -35,7 +37,7 @@ export function NewPasswordForm({
   return (
     <form onSubmit={handle} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="new-password">New password</Label>
+        <Label htmlFor="new-password">{t("new")}</Label>
         <Input
           id="new-password"
           type="password"
@@ -49,14 +51,16 @@ export function NewPasswordForm({
         <div id="password-strength" aria-live="polite" className="text-sm">
           <meter min={0} max={4} value={password ? check.score : 0} className="w-full" />
           <p>
-            {password ? LABELS[check.score] : `At least ${MIN_PASSWORD_LENGTH} characters.`}
-            {check.tooShort && password ? ` Needs ${MIN_PASSWORD_LENGTH}+ characters.` : ""}
+            {password
+              ? t(`strength.${STRENGTH[check.score]}`)
+              : t("atLeast", { min: MIN_PASSWORD_LENGTH })}
+            {check.tooShort && password ? ` ${t("needs", { min: MIN_PASSWORD_LENGTH })}` : ""}
           </p>
           {password && !check.ok && check.feedback[0] ? <p>{check.feedback[0]}</p> : null}
         </div>
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="confirm-password">Confirm password</Label>
+        <Label htmlFor="confirm-password">{t("confirm")}</Label>
         <Input
           id="confirm-password"
           type="password"

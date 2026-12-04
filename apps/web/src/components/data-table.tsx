@@ -21,6 +21,7 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Download } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -70,7 +71,7 @@ export function DataTable<T extends RowData>({
   columns,
   caption,
   pageSize = 20,
-  filterPlaceholder = "Filter rows",
+  filterPlaceholder,
   onExportCsv,
   className,
 }: {
@@ -83,6 +84,8 @@ export function DataTable<T extends RowData>({
   onExportCsv?: (csv: string) => void;
   className?: string;
 }) {
+  const t = useTranslations("dataTable");
+  const filterLabel = filterPlaceholder ?? t("filter");
   const table = useTable({
     features: dataTableFeatures,
     columns,
@@ -108,8 +111,8 @@ export function DataTable<T extends RowData>({
     <div className={cn("flex flex-col gap-3", className)}>
       <div className="flex flex-wrap items-center gap-2">
         <Input
-          aria-label={filterPlaceholder}
-          placeholder={filterPlaceholder}
+          aria-label={filterLabel}
+          placeholder={filterLabel}
           value={String(table.state.globalFilter ?? "")}
           onChange={(e) => table.setGlobalFilter(e.target.value)}
           className="h-11 max-w-xs"
@@ -118,11 +121,11 @@ export function DataTable<T extends RowData>({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="h-11">
-                <Columns3 aria-hidden /> Columns
+                <Columns3 aria-hidden /> {t("columns")}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Show columns</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("showColumns")}</DropdownMenuLabel>
               {leaf.map((col) => (
                 <DropdownMenuCheckboxItem
                   key={col.id}
@@ -205,7 +208,7 @@ export function DataTable<T extends RowData>({
             {total === 0 ? (
               <tr>
                 <td colSpan={leaf.length} className="h-20 text-center text-muted-foreground">
-                  No matching rows
+                  {t("noMatches")}
                 </td>
               </tr>
             ) : null}
@@ -214,7 +217,11 @@ export function DataTable<T extends RowData>({
       </div>
       <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
         <span className="tabular">
-          {total} rows · page {total ? pageIndex + 1 : 0} of {table.getPageCount()}
+          {t("pageStatus", {
+            total,
+            page: total ? pageIndex + 1 : 0,
+            pages: table.getPageCount(),
+          })}
         </span>
         <div className="flex gap-2">
           <Button
@@ -223,7 +230,7 @@ export function DataTable<T extends RowData>({
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
-            Previous
+            {t("previous")}
           </Button>
           <Button
             variant="outline"
@@ -231,7 +238,7 @@ export function DataTable<T extends RowData>({
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
-            Next
+            {t("next")}
           </Button>
         </div>
       </div>

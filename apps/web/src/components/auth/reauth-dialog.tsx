@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { FormError } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ export function ReauthDialog({
   onVerified: (accessToken: string) => void;
   action: string;
 }) {
+  const t = useTranslations("reauth");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -38,12 +40,12 @@ export function ReauthDialog({
     const supabase = createClient();
     const { data: factors } = await supabase.auth.mfa.listFactors();
     const factor = factors?.totp[0];
-    if (!factor) return setError("No authenticator is enrolled.");
+    if (!factor) return setError(t("noFactor"));
     const { error: err } = await supabase.auth.mfa.challengeAndVerify({
       factorId: factor.id,
       code: code.trim(),
     });
-    if (err) return setError("That code did not match.");
+    if (err) return setError(t("mismatch"));
     const { data } = await supabase.auth.getSession();
     setCode("");
     setError(null);
@@ -55,11 +57,11 @@ export function ReauthDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Confirm it&apos;s you</DialogTitle>
-          <DialogDescription>Enter a two-factor code to {action}.</DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description", { action })}</DialogDescription>
         </DialogHeader>
         <form onSubmit={verify} className="flex flex-col gap-4">
-          <Label htmlFor="reauth-code">6-digit code</Label>
+          <Label htmlFor="reauth-code">{t("code")}</Label>
           <Input
             id="reauth-code"
             inputMode="numeric"
@@ -70,7 +72,7 @@ export function ReauthDialog({
             onChange={(e) => setCode(e.target.value)}
           />
           <FormError message={error} />
-          <Button type="submit">Confirm</Button>
+          <Button type="submit">{t("confirm")}</Button>
         </form>
       </DialogContent>
     </Dialog>

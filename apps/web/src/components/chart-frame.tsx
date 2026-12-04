@@ -1,6 +1,7 @@
 "use client";
 
 import { BarChart3, Table2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ export function ChartFrame({
   children: ReactNode;
   className?: string;
 }) {
+  const t = useTranslations("common");
   const [asTable, setAsTable] = useState(false);
   const descId = useId();
   return (
@@ -46,7 +48,7 @@ export function ChartFrame({
           onClick={() => setAsTable((v) => !v)}
         >
           {asTable ? <BarChart3 aria-hidden /> : <Table2 aria-hidden />}
-          {asTable ? "View as chart" : "View as table"}
+          {asTable ? t("viewAsChart") : t("viewAsTable")}
         </Button>
       </div>
       {asTable ? (

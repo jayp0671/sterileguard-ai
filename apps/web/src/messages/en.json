@@ -1,6 +1,18 @@
 {
   "common": {
-    "footer": "Academic prototype. Not for clinical use. Do not enter patient information."
+    "footer": "Academic prototype. Not for clinical use. Do not enter patient information.",
+    "modelEstimate": "Model estimate, not a guarantee.",
+    "somethingWrong": "Something went wrong",
+    "requestId": "Request ID",
+    "copied": "Copied",
+    "copyId": "Copy ID",
+    "tryAgain": "Try again",
+    "range80": "80% range",
+    "rangeValue": "{low} to {high}",
+    "viewAsChart": "View as chart",
+    "viewAsTable": "View as table",
+    "cancel": "Cancel",
+    "back": "Back"
   },
   "home": {
     "tagline": "Next-day overtime forecasts and staffing recommendations for sterile processing. Decision support only.",
@@ -165,7 +177,10 @@
   "briefing": {
     "template": "Tomorrow's overtime is most likely {p50} hours (range {p10} to {p90}), a {class} burden day. The biggest factors are {driver1} and {driver2}. {minimumChangeSentence} Model estimate.",
     "aiLabel": "AI-generated summary",
-    "templateLabel": "Summary"
+    "templateLabel": "Summary",
+    "loading": "Loading the summary",
+    "whatAi": "What does the AI do here?",
+    "templateNote": "Written from a fixed template using the forecast numbers. No AI was used for this summary."
   },
   "language": {
     "label": "Language"
@@ -298,5 +313,934 @@
     "verify": "Verify",
     "lostAuthenticator": "Lost your authenticator? Ask your department admin to reset two-factor for your account.",
     "signOut": "Sign out"
+  },
+  "burden": {
+    "low": "Low burden",
+    "moderate": "Moderate burden",
+    "high": "High burden",
+    "severe": "Severe burden",
+    "probability": "probability"
+  },
+  "timeline": {
+    "outsideSupport": "Outside support",
+    "caption": "Staffing by shift window.",
+    "track": "{label}: {count} from {start} to {end}.",
+    "willingToStay": "{count} willing to stay for overtime.",
+    "stay": "{count} stay"
+  },
+  "forecast": {
+    "eyebrow": "Forecast",
+    "title": "Tomorrow, {date}",
+    "description": "Overtime of the morning operation, from the plan known before 7:00 AM.",
+    "model": "Model",
+    "recompute": "Recompute",
+    "recomputing": "Recomputing",
+    "editPlan": "Edit plan",
+    "viewPlan": "View plan",
+    "tryScenarios": "Try staffing scenarios",
+    "modelNotLoaded": "The forecast model is not loaded",
+    "computeFailed": "The forecast could not be computed",
+    "loadFailed": "The forecast could not be loaded",
+    "noPlanTitle": "No plan for tomorrow yet",
+    "noPlanDescription": "The forecast is computed from tomorrow's plan: patients, staff by start time and equipment.",
+    "planTomorrow": "Plan tomorrow",
+    "viewTomorrowsPlan": "View tomorrow's plan",
+    "planSavedTitle": "Tomorrow's plan is saved",
+    "planSavedEditor": "Compute the forecast to see the estimate, its range and what drives it.",
+    "planSavedViewer": "A supervisor has not computed the forecast yet.",
+    "compute": "Compute forecast",
+    "computing": "Computing",
+    "estimate": "Overtime estimate",
+    "overtimeHours": "overtime hours",
+    "mostLikely": "Most likely <n>{p50}</n>, range <n>{p10}</n> to <n>{p90}</n> (80%)",
+    "provisional": "Categories are provisional until enough real data is collected.",
+    "stale": "The plan changed after this forecast. Recompute to update it.",
+    "plannedStaffing": "Planned staffing",
+    "loading": "Loading the forecast"
+  },
+  "driverValues": {
+    "Monday": "Monday",
+    "Tuesday": "Tuesday",
+    "Wednesday": "Wednesday",
+    "Thursday": "Thursday",
+    "Friday": "Friday",
+    "Saturday": "Saturday",
+    "Sunday": "Sunday",
+    "yes": "yes",
+    "no": "no",
+    "none": "none",
+    "exam": "exam",
+    "break": "break",
+    "semester_start": "semester start"
+  },
+  "forecastDrivers": {
+    "heading": "What is driving tomorrow",
+    "subheading": "Hours each factor adds to or removes from the estimate.",
+    "why": "Why these factors?",
+    "howCalculated": "How the drivers are calculated",
+    "whyBody1": "Each factor shows how many hours it moves tomorrow's estimate up or down compared with a typical day in the training data. The factors and the typical day add up to the estimate exactly.",
+    "whyBody2": "These are explanations of the model, not causes: the model learned them from simulated days and checks them against real days as they are logged.",
+    "moreOvertime": "more overtime",
+    "lessOvertime": "less overtime"
+  },
+  "history": {
+    "title": "Predicted vs actual, last {days} days",
+    "coverageNone": "No actual overtime has been logged for the last {days} days yet.",
+    "coverage": "In the last {days} days, actual overtime fell inside the range on {inside} of {logged, plural, one {# day} other {# days}}.",
+    "date": "Date",
+    "low": "Low (p10)",
+    "mostLikely": "Most likely",
+    "high": "High (p90)",
+    "actual": "Actual",
+    "range": "Range",
+    "rangeHours": "{low} to {high} h",
+    "hoursValue": "{value} h"
+  },
+  "scenarios": {
+    "lever": {
+      "morning_staff_present": "7:00 AM staff",
+      "aft_11_staff": "11:00 AM start",
+      "aft_13_staff": "1:00 PM start",
+      "outside_support_staff": "Outside support",
+      "ot_available_staff": "Staff willing to stay"
+    },
+    "leverShort": {
+      "morning_staff_present": "7:00",
+      "aft_11_staff": "11:00",
+      "aft_13_staff": "13:00",
+      "outside_support_staff": "Outside",
+      "ot_available_staff": "Stay"
+    },
+    "changeLine": "{label}: {from} to {to}",
+    "summaryStay": "{count} willing to stay",
+    "summaryAt": "{change} at {at}",
+    "listSeparator": ", ",
+    "planAsIs": "Plan as it is",
+    "chart": {
+      "series": {
+        "other": "Option",
+        "pareto": "Best trade-off",
+        "low": "Low confidence",
+        "minimum": "Recommended minimum"
+      },
+      "shownAbove": "Shown above",
+      "title": "Trade-off: staff added vs predicted overtime",
+      "description": "Each dot is one staffing option with {volunteers} staff willing to stay. Lower and further left is better. Select a dot to show it.",
+      "colChange": "Change",
+      "colAdded": "Added staff-hours",
+      "colLikely": "Most likely (h)",
+      "colRange": "Range (h)",
+      "colMeets": "Meets target",
+      "colNote": "Note",
+      "range": "{low} to {high}",
+      "yes": "Yes",
+      "no": "No",
+      "likelyOvertime": "Most likely overtime",
+      "target": "Target {hours} h",
+      "hoursValue": "{hours} h"
+    },
+    "eyebrow": "Staffing scenarios",
+    "title": "What if, {date}",
+    "description": "Change staff by start time and see predicted overtime update. The recommendation is the smallest change that meets the department's target.",
+    "running": "Running",
+    "runAgain": "Run again",
+    "modelNotLoaded": "The forecast model is not loaded",
+    "computeFailed": "The scenarios could not be computed",
+    "stale": "The plan changed after these scenarios were computed.",
+    "staleRunAgain": "Run them again before applying an option.",
+    "loadFailed": "The scenarios could not be loaded",
+    "noPlanTitle": "No plan for tomorrow yet",
+    "noPlanDescription": "Scenarios start from tomorrow's saved plan: patients, staff by start time and equipment.",
+    "planTomorrow": "Plan tomorrow",
+    "viewTomorrowsPlan": "View tomorrow's plan",
+    "noneTitle": "No scenarios yet",
+    "noneEditor": "Compute the staffing options for tomorrow's plan.",
+    "noneViewer": "A supervisor has not run scenarios for tomorrow yet.",
+    "run": "Run scenarios",
+    "staffByStart": "Staff by start time",
+    "volunteersHint": "A what-if: fewer people staying moves work to the next day, so it is never recommended.",
+    "reset": "Reset to the plan",
+    "summary": {
+      "title": "Tomorrow's plan",
+      "regularPatients": "Regular patients",
+      "mfCases": "MF cases",
+      "clinicSessions": "Clinic sessions",
+      "sterilizersUp": "Sterilizers up",
+      "planAsIs": "Plan as is:"
+    },
+    "oneFewer": "One fewer: {label}",
+    "oneMore": "One more: {label}",
+    "leverValue": "{label}: {value}",
+    "asPlanned": "as planned",
+    "recommended": "Recommended minimum change",
+    "noneMeets": "No option meets the target",
+    "targetLine": "Target: {target}.",
+    "targetHours": "at most {hours} overtime hours",
+    "targetProbability": "high-burden probability at most {percent}",
+    "showOption": "Show this option",
+    "message": {
+      "noneEvery": "Even with +{count} staff in every window, predicted overtime stays above the target.",
+      "noneBounds": "Even with the most staff the bounds allow, predicted overtime stays above the target.",
+      "alreadyMeets": "Tomorrow's plan already meets the target ({target}).",
+      "add": {
+        "morning_staff_present": "{count} staff starting at 7:00",
+        "aft_11_staff": "{count} staff starting at 11:00",
+        "aft_13_staff": "{count} staff starting at 13:00",
+        "outside_support_staff": "{count} outside support staff"
+      },
+      "keep": "Keep the plan as it is",
+      "addOne": "Add {what}",
+      "addMany": "Add {list} and {last}",
+      "drops": "{what}. Predicted overtime drops from {from} to {to} hours (most likely)."
+    },
+    "result": {
+      "label": "Predicted overtime with these staff",
+      "unit": "overtime hours",
+      "vsPlan": "vs the plan",
+      "mostLikely": "Most likely <n>{p50}</n>, range <n>{p10}</n> to <n>{p90}</n> (80%). Plan as is: <b>{base}</b>."
+    },
+    "lowConfidence": "Low confidence: this staffing is outside what the model saw in training.",
+    "whatIf": "Changing who is willing to stay is a what-if, not a staffing change.",
+    "unpin": "Unpin",
+    "pinFull": "{count} pinned",
+    "pin": "Pin to compare",
+    "applied": "Applied",
+    "apply": "Apply to tomorrow's plan",
+    "class": {
+      "low": "Low",
+      "moderate": "Moderate",
+      "high": "High"
+    },
+    "compare": {
+      "title": "Compare",
+      "pinned": "{count} of {max} pinned",
+      "empty": "Pin up to three options to see them side by side.",
+      "caption": "Pinned staffing options side by side",
+      "measure": "Measure",
+      "option": "Option {n}",
+      "unpin": "Unpin option {n}",
+      "range": "80% range (h)",
+      "burden": "Burden"
+    },
+    "applyDialog": {
+      "success": "Plan updated. New forecast: {hours} overtime hours (most likely).",
+      "title": "Apply to tomorrow's plan?",
+      "description": "These changes are saved to the plan for {date}, and the forecast is recomputed.",
+      "predicted": "Predicted overtime: <b>{from}</b> to <n>{to}</n> hours (most likely).",
+      "conflict": "The plan changed after these scenarios were computed. Close this and run them again.",
+      "failed": "The plan could not be updated.",
+      "applying": "Applying",
+      "confirm": "Apply changes"
+    },
+    "loading": "Computing staffing scenarios"
+  },
+  "fields": {
+    "academic_event": {
+      "label": "Academic event"
+    },
+    "aft_11_staff": {
+      "label": "11:00 AM start",
+      "unit": "people"
+    },
+    "aft_13_staff": {
+      "label": "1:00 PM start",
+      "unit": "people"
+    },
+    "aft_15_staff": {
+      "label": "3:00 PM start",
+      "unit": "people"
+    },
+    "carryover_backlog_estimate": {
+      "label": "Backlog at 7:00 AM",
+      "unit": "scale 0-2"
+    },
+    "is_holiday": {
+      "label": "Holiday or school closed"
+    },
+    "mf_cases": {
+      "label": "MF cases",
+      "unit": "cases"
+    },
+    "morning_staff_present": {
+      "label": "7:00 AM staff",
+      "unit": "people"
+    },
+    "ot_available_staff": {
+      "label": "Staff willing to stay for overtime",
+      "unit": "people"
+    },
+    "outside_support_staff": {
+      "label": "Outside support",
+      "unit": "people"
+    },
+    "regular_patients": {
+      "label": "Regular patients",
+      "unit": "patients"
+    },
+    "sterilizers_up": {
+      "label": "Sterilizers working",
+      "unit": "machines"
+    },
+    "student_clinic_sessions": {
+      "label": "Student clinic sessions",
+      "unit": "sessions"
+    },
+    "washers_up": {
+      "label": "Washers working",
+      "unit": "machines"
+    },
+    "validation": {
+      "int": "{label} must be a whole number",
+      "min": "{label} must be at least {min}",
+      "max": "{label} must be at most {max}",
+      "otExceeds": "Staff willing to stay cannot exceed 7:00 AM staff"
+    }
+  },
+  "fieldValues": {
+    "academic_event": {
+      "none": "none",
+      "exam": "exam",
+      "break": "break",
+      "semester_start": "semester start"
+    }
+  },
+  "plan": {
+    "groups": {
+      "demand": "Demand",
+      "staffing": "Staffing by window",
+      "equipment": "Equipment",
+      "carryover": "Carryover"
+    },
+    "sourceDefault": "Department default",
+    "sourceSetting": "Department setting ({name})",
+    "suggested": "Suggested",
+    "decrease": "Decrease {label}",
+    "increase": "Increase {label}",
+    "finalized": "Plan finalized",
+    "draftSaved": "Draft saved",
+    "eyebrowFinal": "Final plan",
+    "eyebrowSuggested": "Suggested plan",
+    "eyebrowDraft": "Draft",
+    "titleEdit": "Plan tomorrow",
+    "titleView": "Tomorrow's plan",
+    "description": "Inputs known before 7:00 AM. The forecast uses only these.",
+    "date": "Date",
+    "finalize": "Finalize plan",
+    "readOnly": "Read only. Supervisors and department admins edit the plan.",
+    "conflict": "This plan changed somewhere else, or the same save was sent twice with different data.",
+    "reload": "Reload the latest plan",
+    "loadFailed": "Could not load the plan",
+    "checkConnection": "Check your connection.",
+    "inputs": "Plan inputs",
+    "saving": "Saving…",
+    "unsaved": "Unsaved changes. Drafts save {seconds} seconds after your last change."
+  },
+  "shiftLog": {
+    "offline": "Could not reach the server. The draft is kept on this device.",
+    "submitted": "Shift submitted for approval",
+    "eyebrow": "Log a shift",
+    "title": "What happened today",
+    "description": "Overtime of the morning operation after 3:00 PM, and the context that explains it.",
+    "steps": "Steps",
+    "step": "Step {n}",
+    "stepNames": {
+      "date": "Date",
+      "overtime": "Overtime",
+      "after": "After the shift",
+      "review": "Notes and review"
+    },
+    "restored": "We restored your unsent draft from this device.",
+    "shiftDate": "Shift date",
+    "dateLocked": "This draft is saved for this date. Start a new log to pick another date.",
+    "dateHint": "Today or an earlier day.",
+    "backfill": "Log a past day",
+    "backfillHint": "Also enter that day's plan (patients and staff), for a real day that has no plan yet.",
+    "emergency": "Emergency and intake patients",
+    "returned": "Returned unused (estimate)",
+    "downtime": "Equipment downtime (minutes)",
+    "afterHint": "Known only after the shift, so they explain the day but never feed the forecast.",
+    "thatDaysPlan": "That day's plan",
+    "optional": "{label} (optional)",
+    "notes": "Notes (optional)",
+    "notesWarning": "Do not enter patient or employee names.",
+    "review": {
+      "date": "Date",
+      "overtime": "Overtime",
+      "emergency": "Emergency and intake",
+      "returned": "Returned unused",
+      "downtime": "Downtime"
+    },
+    "hoursValue": "{hours} h",
+    "minutesValue": "{minutes} min",
+    "openIt": "Open it",
+    "draftSaved": "Draft saved",
+    "deviceOnly": "Saved on this device only",
+    "deviceUntilSubmit": "Saved on this device until you submit",
+    "back": "Back",
+    "next": "Next",
+    "submitting": "Submitting",
+    "submit": "Submit for approval",
+    "howToEnter": "How to enter overtime",
+    "modeTotal": "Enter the total",
+    "modeHelper": "Who stayed past 3 PM?",
+    "otTotal": "Overtime labor-hours past 3:00 PM",
+    "otTotalHint": "Morning-operation staff only; outside support is not overtime.",
+    "helperHint": "Add one row per person who stayed, with the time they left. No names: only the total is saved.",
+    "leftAt": "Left at",
+    "removeRow": "Remove row {n}",
+    "addPerson": "Add a person",
+    "totalOvertime": "Total overtime:"
+  },
+  "roles": {
+    "technician": "Technician",
+    "supervisor": "Supervisor",
+    "dept_admin": "Dept admin",
+    "data_steward": "Data steward",
+    "platform_admin": "Platform admin"
+  },
+  "shiftHistory": {
+    "col": {
+      "select": "Select",
+      "date": "Date",
+      "overtime": "Overtime h",
+      "predicted": "Predicted h",
+      "error": "Error h",
+      "inRange": "In range",
+      "status": "Status",
+      "loggedBy": "Logged by",
+      "details": "Details"
+    },
+    "selectDay": "Select {date}",
+    "status": {
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "approved": "Approved"
+    },
+    "simulated": "Simulated",
+    "real": "Real",
+    "detailsFor": "Details for {date}",
+    "open": "Open",
+    "approvedToast": "{count, plural, one {# shift} other {# shifts}} approved",
+    "approvedPartial": "{ok} of {total} approved; the rest changed or were not submitted",
+    "exportFailed": "Export failed",
+    "eyebrow": "Shift history",
+    "title": "Predicted vs actual",
+    "description": "Each logged day with the forecast made for it: the error and whether the actual fell inside the 80% range.",
+    "logShift": "Log a shift",
+    "exportCsv": "Export CSV",
+    "all": "All",
+    "from": "From",
+    "to": "To",
+    "approveSelected": "Approve selected ({count})",
+    "loadFailed": "The shift history could not be loaded",
+    "emptyTitle": "No shifts logged in this range",
+    "emptyDescription": "Log what happened after a shift to compare it with the forecast.",
+    "waiting": "{count, plural, one {# submitted shift} other {# submitted shifts}} waiting for approval.",
+    "approveTitle": "Approve {count, plural, one {# shift} other {# shifts}}?",
+    "approveDescription": "Approved rows are locked. Only a department admin can reopen one, with a reason.",
+    "dayHours": "{date}: {hours} h",
+    "approve": "Approve",
+    "reauthAction": "export shift history",
+    "noForecast": "No forecast",
+    "yes": "Yes",
+    "no": "No",
+    "reopened": "Reopened",
+    "field": {
+      "overtime": "Overtime",
+      "forecast": "Forecast",
+      "error": "Error",
+      "emergency": "Emergency and intake",
+      "returned": "Returned unused",
+      "downtime": "Downtime",
+      "source": "Source"
+    },
+    "hoursValue": "{hours} h",
+    "minutesValue": "{minutes} min",
+    "forecastValue": "{p50} h (range {p10} to {p90})",
+    "noForecastDate": "None for this date",
+    "shiftTitle": "Shift {date}",
+    "shift": "Shift",
+    "drawerDescription": "Every field, and who changed what.",
+    "notes": "Notes",
+    "reopenedReason": "Reopened: {reason}",
+    "submit": "Submit",
+    "reopenReason": "Reason to reopen",
+    "reopen": "Reopen",
+    "saveFailed": "The change could not be saved.",
+    "auditTrail": "Audit trail",
+    "auditChange": "{field}: {from} to {to}",
+    "shiftLoadFailed": "This shift could not be loaded."
+  },
+  "dataTable": {
+    "filter": "Filter rows",
+    "columns": "Columns",
+    "showColumns": "Show columns",
+    "noMatches": "No matching rows",
+    "pageStatus": "{total} rows · page {page} of {pages}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "access": {
+    "importsTitle": "Imports are for data stewards",
+    "importsDescription": "Ask a department admin if you need to load a file.",
+    "model": "Model performance is for supervisors",
+    "admins": "This page is for department admins"
+  },
+  "imports": {
+    "check": {
+      "type": "Use a .csv, .xlsx or .xls file.",
+      "empty": "This file is empty.",
+      "size": "This file is larger than 10 MB."
+    },
+    "phi": {
+      "columns": "{count, plural, one {# column was removed because it} other {# columns were removed because they}} looked like names or IDs.",
+      "cells": "{count, plural, one {# cell was} other {# cells were}} blocked.",
+      "title": "Possible identifiers removed",
+      "notStored": "The removed values are not stored or shown."
+    },
+    "status": {
+      "processing": "Processing",
+      "ready": "Ready to review",
+      "committed": "Committed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "method": {
+      "exact": "Exact",
+      "synonym": "Synonym",
+      "fuzzy": "Fuzzy",
+      "template": "Template",
+      "ai": "AI",
+      "manual": "Manual"
+    },
+    "eyebrow": "Data",
+    "title": "Imports",
+    "description": "Upload a daily log as CSV or Excel. Columns that look like names or IDs are removed before anything is stored. Nothing is saved until you commit.",
+    "history": "History",
+    "historyFailed": "Imports could not be loaded",
+    "emptyTitle": "No imports yet",
+    "emptyDescription": "Uploaded files appear here.",
+    "historyCaption": "Import history, newest first",
+    "col": {
+      "file": "File",
+      "status": "Status",
+      "rowsCommitted": "Rows committed",
+      "who": "Who",
+      "when": "When"
+    },
+    "you": "You",
+    "anotherSteward": "Another steward",
+    "uploadFailed": "The upload failed.",
+    "drop": "Drop a file here, or choose one",
+    "accepted": "{types} up to {mb} MB. Do not upload patient information.",
+    "chooseLabel": "Choose a file to import",
+    "choose": "Choose file",
+    "uploading": "Uploading {percent}",
+    "checking": "Checking the file…",
+    "jobFailed": "This import could not be loaded",
+    "remapFailed": "That mapping could not be applied",
+    "skipped": "{count, plural, one {# existing day} other {# existing days}} skipped.",
+    "committedToast": "{count} rows committed.",
+    "shiftHistory": "Shift history",
+    "commitFailed": "Commit failed",
+    "downloadFailed": "Download failed",
+    "reviewEyebrow": "Imports · review",
+    "reviewDescription": "Check how each column maps, fix anything marked uncertain, then commit the valid rows.",
+    "backToImports": "Back to imports",
+    "readFailed": "The file could not be read",
+    "readout": {
+      "sheet": "Sheet",
+      "headerRow": "Header row",
+      "rows": "Rows",
+      "validInvalid": "Valid / invalid"
+    },
+    "mapping": {
+      "title": "Column mapping",
+      "caption": "Source columns and the fields they map to",
+      "source": "Source column",
+      "samples": "Sample values",
+      "mapsTo": "Maps to",
+      "method": "Method",
+      "confidence": "Confidence",
+      "hidden": "Hidden (possible identifiers)",
+      "unmapped": "Unmapped",
+      "uncertain": "Uncertain {percent}",
+      "aiNote": "AI suggestions are shown but never applied. Pick the suggested field to accept it."
+    },
+    "commitValid": "Commit {count} valid rows",
+    "templateSaved": "Mapping saved. The next file with these columns maps itself.",
+    "templateFailed": "The template could not be saved",
+    "saveTemplate": "Save mapping as template",
+    "rejectedRows": "Rejected rows",
+    "cancelled": "Import cancelled and the file deleted",
+    "cancelImport": "Cancel import",
+    "commitDialog": {
+      "title": "Commit {count} rows as real data?",
+      "description": "Plans and approved shift logs are created for each valid day. Days that already have real data are skipped. The commit is recorded in the audit log.",
+      "overwrite": "Replace days that already have real data (department admin)",
+      "confirm": "Commit rows"
+    },
+    "picker": {
+      "fieldFor": "Field for column {column}",
+      "suggested": "Suggested: {field}",
+      "leaveOut": "Leave out",
+      "search": "Search fields",
+      "none": "No field matches.",
+      "leaveColumnOut": "Leave this column out",
+      "suggestedMark": "(suggested)"
+    },
+    "validation": {
+      "title": "Validation",
+      "column": "Column",
+      "allColumns": "All columns",
+      "allPassed": "Every row passed validation.",
+      "caption": "Validation errors by row and column",
+      "row": "Row",
+      "value": "Value",
+      "message": "Message",
+      "wholeRow": "Whole row",
+      "blocked": "Cell blocked; row still imports"
+    },
+    "preview": {
+      "title": "Preview (first {count} rows)",
+      "hint": "Highlighted cells were normalized; hover or focus one to see the value in your file.",
+      "caption": "Transformed rows as they will be stored",
+      "hidden": "text (hidden)",
+      "was": "{text}, was {original}",
+      "inFile": "In your file: {original}"
+    }
+  },
+  "model": {
+    "coverage": "The 80% range covered {inside} of {days} real days ({pct}); target {target}.",
+    "loadFailed": "Performance could not be loaded",
+    "eyebrow": "Data",
+    "title": "Model performance",
+    "description": "How close the forecasts have been. Simulated holdout numbers come from training; real-world numbers use approved shift logs.",
+    "window": "Window",
+    "lastDays": "Last {days} days",
+    "realAccuracy": "Real-world accuracy",
+    "hoursValue": "{hours} h",
+    "tile": {
+      "mae": "Mean absolute error",
+      "coverage": "80% range coverage",
+      "bias": "Bias (actual − most likely)",
+      "biasSim": "0 by construction",
+      "days": "Real days scored",
+      "daysSim": "window {days} days",
+      "simulated": "Simulated holdout: {value}"
+    },
+    "emptyTitle": "No real-world results yet",
+    "emptyDescription": "Real-world accuracy appears after approved shift logs exist.",
+    "logShift": "Log a shift",
+    "featureSet": "Feature set",
+    "version": {
+      "title": "Active model",
+      "version": "Version",
+      "activated": "Activated",
+      "activatedBy": "{date} by {who}",
+      "platformAdmin": "platform admin",
+      "datasets": "Training datasets",
+      "thresholds": "Burden thresholds",
+      "provisional": "Provisional (simulated)",
+      "real": "Real data"
+    },
+    "live": {
+      "title": "Predicted vs actual (real days)",
+      "date": "Date",
+      "low": "Low (p10)",
+      "likely": "Most likely",
+      "high": "High (p90)",
+      "actual": "Actual",
+      "inside": "Inside range",
+      "yes": "yes",
+      "no": "no",
+      "range": "80% range"
+    },
+    "errors": {
+      "title": "Errors (actual − most likely)",
+      "description": "Positive errors mean the day ran longer than forecast. Mean {mean} h.",
+      "from": "From (h)",
+      "to": "To (h)",
+      "days": "Days"
+    },
+    "coverageTitle": "Interval coverage vs the 80% target",
+    "confusion": {
+      "title": "Burden category: actual (rows) vs predicted (columns)",
+      "caption": "Burden confusion matrix on real days"
+    },
+    "class": {
+      "low": "Low",
+      "moderate": "Moderate",
+      "high": "High",
+      "severe": "Severe"
+    },
+    "shap": {
+      "title": "What the model leans on (global SHAP)",
+      "description": "Average size of each input's effect on the forecast, in hours, on simulated holdout days.",
+      "input": "Input",
+      "mean": "Mean |SHAP| (h)",
+      "meanShort": "Mean |SHAP|"
+    },
+    "sets": {
+      "title": "Full vs core feature set (simulated holdout)",
+      "caption": "Holdout metrics by feature set",
+      "mae": "MAE (h)",
+      "rmse": "RMSE (h)",
+      "coverage": "80% coverage",
+      "width": "Range width (h)",
+      "name": {
+        "full": "Full",
+        "core": "Core"
+      }
+    },
+    "card": {
+      "title": "Model card",
+      "intendedUse": "Intended use",
+      "limitations": "Limitations",
+      "data": "Data",
+      "dataText": "Run {run}, {features} features known by 7:00 AM, trained on simulated days ({datasets} dataset).",
+      "gates": "Activation gates"
+    },
+    "gate": {
+      "passed": "Passed",
+      "failed": "Failed",
+      "notMeasured": "Not measured",
+      "notPassed": "Not passed"
+    },
+    "registry": {
+      "title": "Model registry (platform admin)",
+      "caption": "Every registered model version",
+      "status": "Status",
+      "gates": "Gates",
+      "mae": "Holdout MAE",
+      "actions": "Actions",
+      "state": {
+        "active": "Active",
+        "candidate": "Candidate",
+        "retired": "Retired"
+      },
+      "activate": "Activate",
+      "rollback": "Roll back",
+      "reauthRollback": "roll back the active model",
+      "reauthActivate": "activate this model",
+      "done": "Active model is now {version}",
+      "failed": "The change failed",
+      "audited": "Every activation and rollback is recorded in the audit log."
+    }
+  },
+  "admin": {
+    "eyebrow": "Admin",
+    "never": "Never",
+    "actions": "Actions",
+    "continue": "Continue",
+    "changeFailed": "The change failed",
+    "entity": {
+      "memberships": "memberships",
+      "invites": "invites",
+      "departments": "departments",
+      "shift_plans": "shift plans",
+      "shift_actuals": "shift actuals",
+      "forecasts": "forecasts",
+      "scenarios": "scenarios",
+      "import_jobs": "import jobs",
+      "datasets": "datasets",
+      "admin_actions": "admin actions",
+      "policy_acceptances": "policy acceptances",
+      "model_versions": "model versions"
+    },
+    "auditAction": {
+      "insert": "Created",
+      "update": "Changed",
+      "delete": "Deleted"
+    },
+    "auditVerb": {
+      "insert": "Insert",
+      "update": "Update",
+      "delete": "Delete"
+    },
+    "users": {
+      "rolesUpdated": "Roles updated",
+      "removed": "Member removed from the department",
+      "mfaReset": "Two-factor reset: {count} factor(s) removed. They enroll again at next sign-in.",
+      "title": "Users and invites",
+      "description": "Who can sign in to this department, and with which role. Role changes, removals and two-factor resets ask for a fresh code.",
+      "invite": "Invite",
+      "loadFailed": "Members could not be loaded",
+      "caption": "Department members",
+      "name": "Name",
+      "email": "Email",
+      "roles": "Roles",
+      "lastSignIn": "Last sign-in",
+      "factors": "2FA factors",
+      "none": "None",
+      "changeRole": "Change role",
+      "resetFor": "Reset two-factor for {who}",
+      "reset2fa": "Reset 2FA",
+      "removeWho": "Remove {who}",
+      "reauthMfa": "reset this member's two-factor authentication",
+      "reauthRemove": "remove this member",
+      "reauthRoles": "change this member's roles"
+    },
+    "invites": {
+      "title": "Invites",
+      "caption": "Invites, newest first",
+      "role": "Role",
+      "status": "Status",
+      "sent": "Sent",
+      "accepted": "Accepted",
+      "revoked": "Revoked",
+      "expired": "Expired",
+      "pending": "Pending",
+      "resent": "Invite sent again",
+      "resend": "Resend",
+      "revokedToast": "Invite revoked",
+      "revoke": "Revoke",
+      "empty": "No invites yet.",
+      "dialogTitle": "Invite someone",
+      "dialogDescription": "They get an email to set a password and two-factor authentication.",
+      "sentToast": "Invite sent",
+      "failed": "The invite could not be sent",
+      "workEmail": "Work email",
+      "send": "Send invite"
+    },
+    "settings": {
+      "loadFailed": "Settings could not be loaded",
+      "saved": "Settings saved. The change is in the audit log.",
+      "failed": "Settings were not saved",
+      "title": "Department settings",
+      "description": "Defaults used to pre-fill tomorrow's plan and to fill gaps in imported files.",
+      "windows": "Shift windows",
+      "window": {
+        "morning": "Morning shift",
+        "aft_11": "Afternoon, 11:00 start",
+        "aft_13": "Afternoon, 13:00 start",
+        "aft_15": "Afternoon, 15:00 start"
+      },
+      "start": "Start",
+      "end": "End",
+      "defaultStaff": "Default staff",
+      "capacity": "Capacity and defaults",
+      "field": {
+        "outside_support_default": "Outside support staff (default)",
+        "washers": "Washers",
+        "sterilizers": "Sterilizers",
+        "mf_cases_default": "Maxillofacial cases (default)",
+        "ot_available_default": "Staff willing to stay (default)",
+        "student_clinic_sessions_default": "Student clinic sessions (default)",
+        "retention_days_drafts": "Keep unsubmitted drafts (days)",
+        "outside_support_until": "Outside support until",
+        "alert_threshold_hours": "Alert above (overtime hours, blank for none)"
+      },
+      "save": "Save settings"
+    },
+    "audit": {
+      "exported": "Exported. The export itself is recorded in the audit log.",
+      "exportFailed": "Export failed",
+      "title": "Audit log",
+      "description": "Every data change, export and admin action in this department, newest first. Rows cannot be edited or deleted.",
+      "export": "Export CSV",
+      "from": "From",
+      "to": "To",
+      "action": "Action",
+      "any": "Any",
+      "what": "What",
+      "anything": "Anything",
+      "actorId": "Actor ID",
+      "userId": "user id",
+      "apply": "Apply filters",
+      "loadFailed": "The audit log could not be loaded",
+      "empty": "Nothing matches these filters",
+      "caption": "Audit log rows",
+      "when": "When",
+      "actor": "Actor",
+      "changedFields": "Changed fields",
+      "system": "system",
+      "view": "view",
+      "newer": "Newer",
+      "older": "Older",
+      "detail": "{when} · actor {actor} · request {request}",
+      "reauth": "export the audit log"
+    },
+    "diff": {
+      "caption": "Before and after values",
+      "field": "Field",
+      "before": "Before",
+      "after": "After",
+      "none": "No field changed."
+    }
+  },
+  "mfaEnroll": {
+    "startFailed": "Could not start two-factor setup. Reload to try again.",
+    "codeMismatch": "That code did not match. Check the time on your device and retry.",
+    "doneTitle": "Two-factor is on",
+    "doneBody": "<strong>Add a second authenticator now.</strong> Supabase has no recovery codes. If you lose your only authenticator, a department admin must reset it for you.",
+    "enrolled": "Authenticators enrolled: {count}",
+    "addBackup": "Add a backup authenticator",
+    "continue": "Continue",
+    "title": "Set up two-factor authentication",
+    "description": "Required for every account. Scan the code with an authenticator app.",
+    "qrAlt": "QR code for your authenticator app",
+    "cantScan": "Can't scan? Enter this key:",
+    "code": "6-digit code",
+    "verify": "Verify",
+    "preparing": "Preparing...",
+    "differentAccount": "Use a different account"
+  },
+  "idle": {
+    "title": "Still there?",
+    "body": "For safety on shared devices you will be signed out in {seconds} seconds.",
+    "signOutNow": "Sign out now",
+    "stay": "Stay signed in"
+  },
+  "reauth": {
+    "noFactor": "No authenticator is enrolled.",
+    "mismatch": "That code did not match.",
+    "title": "Confirm it's you",
+    "description": "Enter a two-factor code to {action}.",
+    "code": "6-digit code",
+    "confirm": "Confirm"
+  },
+  "newPassword": {
+    "tooWeak": "Choose a longer or less common password.",
+    "noMatch": "The passwords do not match.",
+    "new": "New password",
+    "confirm": "Confirm password",
+    "strength": {
+      "veryWeak": "Very weak",
+      "weak": "Weak",
+      "fair": "Fair",
+      "strong": "Strong",
+      "veryStrong": "Very strong"
+    },
+    "atLeast": "At least {min} characters.",
+    "needs": "Needs {min}+ characters."
+  },
+  "acceptInvite": {
+    "failed": "Could not set the password. Try a different one.",
+    "title": "Accept your invite",
+    "description": "Set a password, then set up two-factor authentication.",
+    "openFromEmail": "Open this page from the link in your invite email. Links expire after 7 days; ask your department admin to resend it.",
+    "signIn": "Sign in",
+    "setPassword": "Set password"
+  },
+  "policyGate": {
+    "title": "Please review our policies",
+    "description": "SterileGuard AI is an academic prototype for decision support. Before you continue, read and accept:",
+    "names": {
+      "terms": "Terms of Use",
+      "privacy": "Privacy Policy"
+    },
+    "version": "(version {version})",
+    "agree": "I have read and accept these policies, and I will not enter patient information.",
+    "accept": "Accept and continue"
+  },
+  "trust": {
+    "title": "Trust Center",
+    "description": "How this academic prototype handles data, security, accessibility and AI. It uses HIPAA-style safeguards but is not HIPAA compliant, and it stores no patient information.",
+    "version": "Version {version}",
+    "updated": "Last updated {date} · Version {version}",
+    "template": "Template for an academic prototype. Not legal advice.",
+    "machineTranslation": "Machine translation. The English version prevails.",
+    "onThisPage": "On this page"
   }
 }

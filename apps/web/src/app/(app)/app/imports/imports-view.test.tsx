@@ -1,10 +1,17 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
+import { createTranslator } from "next-intl";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { checkUpload, type ImportJob, phiBannerText } from "@/hooks/use-imports";
+import messages from "@/messages/en.json";
 import { API, server } from "@/test/msw";
 import { Providers } from "@/test/render";
 import { ReviewScreen } from "./imports-view";
+
+const tImports = createTranslator({ locale: "en", messages, namespace: "imports" }) as unknown as (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -188,15 +195,17 @@ describe("ReviewScreen", () => {
 
 describe("upload helpers", () => {
   it("checks type and size before uploading", () => {
-    expect(checkUpload(new File(["x"], "a.pdf"))).toMatch(/csv/);
-    expect(checkUpload(new File([], "a.csv"))).toMatch(/empty/);
-    expect(checkUpload(new File(["a,b"], "a.csv"))).toBeNull();
+    expect(checkUpload(new File(["x"], "a.pdf"), tImports)).toMatch(/csv/);
+    expect(checkUpload(new File([], "a.csv"), tImports)).toMatch(/empty/);
+    expect(checkUpload(new File(["a,b"], "a.csv"), tImports)).toBeNull();
   });
 
   it("writes the banner sentence", () => {
-    expect(phiBannerText({ columns_removed: 2, cells_blocked: 3, rows_flagged: 3 })).toBe(
+    expect(phiBannerText({ columns_removed: 2, cells_blocked: 3, rows_flagged: 3 }, tImports)).toBe(
       "2 columns were removed because they looked like names or IDs. 3 cells were blocked.",
     );
-    expect(phiBannerText({ columns_removed: 0, cells_blocked: 0, rows_flagged: 0 })).toBeNull();
+    expect(
+      phiBannerText({ columns_removed: 0, cells_blocked: 0, rows_flagged: 0 }, tImports),
+    ).toBeNull();
   });
 });

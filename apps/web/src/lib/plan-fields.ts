@@ -4,6 +4,7 @@
  * openapi.json, so the form can never drift from the API's validation.
  */
 import spec from "@sg/contracts/openapi.json";
+import { useTranslations } from "next-intl";
 import { z } from "zod";
 
 export type FieldKind = "int" | "bool" | "enum";
@@ -37,12 +38,38 @@ type JsonSchema = {
   "x-group"?: PlanGroup;
 };
 
-export const GROUPS: { key: PlanGroup; label: string }[] = [
-  { key: "demand", label: "Demand" },
-  { key: "staffing", label: "Staffing by window" },
-  { key: "equipment", label: "Equipment" },
-  { key: "carryover", label: "Carryover" },
+/** Form sections in order; titles are messages planGroups.<key>. */
+export const GROUPS: { key: PlanGroup }[] = [
+  { key: "demand" },
+  { key: "staffing" },
+  { key: "equipment" },
+  { key: "carryover" },
 ];
+
+/** A translator for the `fields` namespace (validation.* keys and the like). */
+export type FieldT = (key: string, values?: Record<string, string | number>) => string;
+
+/**
+ * Field labels, units and enum values in the user's language (messages fields.<name>.label,
+ * fields.<name>.unit, fieldValues.<name>.<option>). The contract's English is the fallback, so a
+ * field added to schema.py shows its English label until it is translated.
+ */
+export function useFieldText() {
+  const t = useTranslations("fields");
+  const tv = useTranslations("fieldValues");
+  const label = (name: string, fallback?: string) =>
+    t.has(`${name}.label`) ? t(`${name}.label`) : (fallback ?? name);
+  return {
+    label,
+    unit: (name: string, fallback?: string) =>
+      t.has(`${name}.unit`) ? t(`${name}.unit`) : fallback,
+    option: (name: string, option: string) =>
+      tv.has(`${name}.${option}`) ? tv(`${name}.${option}`) : option.replace("_", " "),
+    /** Validation messages with the field's translated label. */
+    validate: ((key: string, values?: Record<string, string | number>) =>
+      t(`validation.${key}`, values)) as FieldT,
+  };
+}
 
 /** The two fields of the cross-field rule (schema.py `ot_available_ok`). */
 export const OT_FIELD = "ot_available_staff";
@@ -97,17 +124,26 @@ export function planFields(): PlanField[] {
 
 export type PlanValues = Record<string, number | boolean | string | null>;
 
-/** zod schema with the same ranges as the API, plus the cross-field overtime rule. */
-export function planSchema(fields: PlanField[] = planFields()) {
+/** Validation message keys with their values; the default keeps the key (tests, server use). */
+const keyOnly: FieldT = (key, values) => `${key} ${JSON.stringify(values ?? {})}`;
+
+/**
+ * zod schema with the same ranges as the API, plus the cross-field overtime rule. `msg` turns a
+ * message key (int, min, max, otExceeds) into text; `label` gives the field's display name.
+ */
+export function planSchema(
+  fields: PlanField[] = planFields(),
+  msg: FieldT = keyOnly,
+  label: (f: PlanField) => string = (f) => f.label,
+) {
   const shape: Record<string, z.ZodType> = {};
   for (const f of fields) {
     let t: z.ZodType;
     if (f.kind === "int") {
-      let n = z
-        .number({ error: `${f.label} must be a whole number` })
-        .int(`${f.label} must be a whole number`);
-      if (f.min !== undefined) n = n.min(f.min, `${f.label} must be at least ${f.min}`);
-      if (f.max !== undefined) n = n.max(f.max, `${f.label} must be at most ${f.max}`);
+      const name = label(f);
+      let n = z.number({ error: msg("int", { label: name }) }).int(msg("int", { label: name }));
+      if (f.min !== undefined) n = n.min(f.min, msg("min", { label: name, min: f.min }));
+      if (f.max !== undefined) n = n.max(f.max, msg("max", { label: name, max: f.max }));
       t = n;
     } else if (f.kind === "bool") {
       t = z.boolean();
@@ -123,15 +159,19 @@ export function planSchema(fields: PlanField[] = planFields()) {
       ctx.addIssue({
         code: "custom",
         path: [OT_FIELD],
-        message: "Staff willing to stay cannot exceed 7:00 AM staff",
+        message: msg("otExceeds"),
       });
     }
   });
 }
 
 /** Field errors keyed by field name, from zod or from a problem+json `errors` list. */
-export function fieldErrors(values: PlanValues): Record<string, string> {
-  const result = planSchema().safeParse(values);
+export function fieldErrors(
+  values: PlanValues,
+  msg: FieldT = keyOnly,
+  label?: (f: PlanField) => string,
+): Record<string, string> {
+  const result = planSchema(planFields(), msg, label).safeParse(values);
   if (result.success) return {};
   const out: Record<string, string> = {};
   for (const issue of result.error.issues) {

@@ -1,6 +1,12 @@
 import spec from "@sg/contracts/openapi.json";
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { fieldErrors, GROUPS, nextWorkday, planFields, planSchema } from "@/lib/plan-fields";
+import messages from "@/messages/en.json";
+
+const t = createTranslator({ locale: "en", messages, namespace: "fields" });
+const msg = (key: string, values?: Record<string, string | number>) =>
+  t(`validation.${key}` as Parameters<typeof t>[0], values);
 
 type Prop = {
   anyOf?: { minimum?: number; maximum?: number; type?: string }[];
@@ -41,7 +47,7 @@ describe("plan fields from openapi.json", () => {
   });
 
   it("rejects out-of-range values with field-specific messages", () => {
-    const errs = fieldErrors({ ...valid, regular_patients: 801, mf_cases: -1 });
+    const errs = fieldErrors({ ...valid, regular_patients: 801, mf_cases: -1 }, msg);
     expect(errs.regular_patients).toMatch(/at most 800/);
     expect(errs.mf_cases).toMatch(/at least 0/);
     expect(fieldErrors(valid)).toEqual({});
@@ -49,7 +55,7 @@ describe("plan fields from openapi.json", () => {
 
   it("requires Tier 1 inputs and enforces the overtime cross-check", () => {
     expect(planSchema().safeParse({ morning_staff_present: 3 }).success).toBe(false);
-    expect(fieldErrors({ ...valid, ot_available_staff: 4 }).ot_available_staff).toMatch(
+    expect(fieldErrors({ ...valid, ot_available_staff: 4 }, msg).ot_available_staff).toMatch(
       /cannot exceed/,
     );
   });

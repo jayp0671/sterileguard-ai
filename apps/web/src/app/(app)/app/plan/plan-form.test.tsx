@@ -1,11 +1,18 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
+import { createTranslator } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import messages from "@/messages/en.json";
 import { expectNoSeriousAxeViolations } from "@/test/axe";
 import { API, server } from "@/test/msw";
 import { renderWithProviders } from "@/test/render";
 import { AUTOSAVE_MS, describeSource, PlanForm } from "./plan-form";
+
+const tPlan = createTranslator({ locale: "en", messages, namespace: "plan" }) as unknown as (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
 const DEPT = "00000000-0000-4000-8000-000000000003";
 const DATE = "2026-10-27";
@@ -81,13 +88,13 @@ describe("PlanForm", () => {
     renderForm();
     expect(await screen.findByLabelText("Regular patients")).toHaveValue("350");
     expect(screen.getAllByRole("button", { name: "Suggested" }).length).toBeGreaterThan(0);
-    expect(describeSource("settings:mf_cases_default")).toBe(
+    expect(describeSource("settings:mf_cases_default", tPlan)).toBe(
       "Department setting (mf_cases_default)",
     );
-    expect(describeSource("history:average of the last 4 Tuesdays")).toBe(
+    expect(describeSource("history:average of the last 4 Tuesdays", tPlan)).toBe(
       "Average of the last 4 Tuesdays",
     );
-    expect(describeSource("saved")).toBeNull();
+    expect(describeSource("saved", tPlan)).toBeNull();
   });
 
   it("shows field-level errors from the OpenAPI ranges and does not save invalid data", async () => {
