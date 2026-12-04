@@ -15,9 +15,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { type ReactNode, useEffect, useState } from "react";
 import { BrandMark, Wordmark } from "@/components/brand";
+import { useLocaleFromProfile, useSwitchLocale } from "@/components/language-switcher";
 import { DepartmentProvider, useDepartment } from "@/components/shell/department-context";
 import { ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -43,9 +45,10 @@ import {
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/hooks/use-me";
+import { isLocale, LOCALES, NATIVE_NAMES } from "@/i18n/config";
 import { signOut } from "@/lib/auth/session";
 import { env } from "@/lib/env";
-import { type NavSection, navFor } from "@/lib/nav";
+import { type NavSection, navFor, navKey } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 const COLLAPSE_KEY = "sg.sidebar.collapsed";
@@ -61,11 +64,15 @@ function SideNav({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const t = useTranslations("shell");
+  const tn = useTranslations("nav");
   return (
-    <nav aria-label="Main" className="flex flex-col gap-5 px-2 py-4">
+    <nav aria-label={t("mainNav")} className="flex flex-col gap-5 px-2 py-4">
       {sections.map((section) => (
         <div key={section.label} className="flex flex-col gap-1">
-          <p className={cn("engraved px-3 pb-1", collapsed && "sr-only")}>{section.label}</p>
+          <p className={cn("engraved px-3 pb-1", collapsed && "sr-only")}>
+            {tn(navKey(section.label))}
+          </p>
           {section.items.map((item) => {
             const active =
               item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href);
@@ -76,7 +83,7 @@ function SideNav({
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
-                title={collapsed ? item.label : undefined}
+                title={collapsed ? tn(navKey(item.label)) : undefined}
                 className={cn(
                   "relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-accent",
                   active &&
@@ -85,7 +92,7 @@ function SideNav({
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
-                <span className={cn(collapsed && "sr-only")}>{item.label}</span>
+                <span className={cn(collapsed && "sr-only")}>{tn(navKey(item.label))}</span>
               </Link>
             );
           })}
@@ -97,16 +104,17 @@ function SideNav({
 
 function ThemeMenuItems() {
   const { theme, setTheme } = useTheme();
+  const t = useTranslations("shell");
   return (
     <DropdownMenuRadioGroup value={theme ?? "system"} onValueChange={setTheme}>
       <DropdownMenuRadioItem value="light">
-        <Sun aria-hidden /> Light
+        <Sun aria-hidden /> {t("themeLight")}
       </DropdownMenuRadioItem>
       <DropdownMenuRadioItem value="dark">
-        <Moon aria-hidden /> Dark
+        <Moon aria-hidden /> {t("themeDark")}
       </DropdownMenuRadioItem>
       <DropdownMenuRadioItem value="system">
-        <Monitor aria-hidden /> System
+        <Monitor aria-hidden /> {t("themeSystem")}
       </DropdownMenuRadioItem>
     </DropdownMenuRadioGroup>
   );
@@ -121,6 +129,9 @@ function TopBar({
 }) {
   const { me, departmentId, departmentName, setDepartmentId } = useDepartment();
   const { resolvedTheme, setTheme } = useTheme();
+  const t = useTranslations("shell");
+  const locale = useLocale();
+  const { switchTo } = useSwitchLocale(me?.id);
   const memberships = me?.memberships ?? [];
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-3 lg:px-6">
@@ -129,7 +140,7 @@ function TopBar({
         size="icon"
         className="size-11 lg:hidden"
         onClick={onOpenNav}
-        aria-label="Open navigation"
+        aria-label={t("openNav")}
       >
         <Menu />
       </Button>
@@ -141,7 +152,7 @@ function TopBar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuLabel>Department</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("department")}</DropdownMenuLabel>
             {memberships.map((m) => (
               <DropdownMenuItem
                 key={m.department_id}
@@ -168,54 +179,62 @@ function TopBar({
           aria-keyshortcuts="Control+K Meta+K"
         >
           <Search aria-hidden />
-          <span className="hidden sm:inline">Go to…</span>
+          <span className="hidden sm:inline">{t("goTo")}</span>
           <kbd className="tabular hidden rounded-sm border px-1.5 text-xs sm:inline">Ctrl K</kbd>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-11" aria-label="Language">
+            <Button variant="ghost" size="icon" className="size-11" aria-label={t("language")}>
               <Languages />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Language</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value="en">
-              <DropdownMenuRadioItem value="en">English</DropdownMenuRadioItem>
+            <DropdownMenuLabel>{t("language")}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={isLocale(locale) ? locale : "en"}
+              onValueChange={(v) => {
+                if (isLocale(v)) switchTo(v);
+              }}
+            >
+              {LOCALES.map((l) => (
+                <DropdownMenuRadioItem key={l} value={l} lang={l}>
+                  {NATIVE_NAMES[l]}
+                </DropdownMenuRadioItem>
+              ))}
             </DropdownMenuRadioGroup>
-            <p className="px-2 py-1.5 text-xs text-muted-foreground">More languages in SG-27.</p>
           </DropdownMenuContent>
         </DropdownMenu>
         <Button
           variant="ghost"
           size="icon"
           className="size-11"
-          aria-label={resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          aria-label={resolvedTheme === "dark" ? t("switchToLight") : t("switchToDark")}
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
         >
           {resolvedTheme === "dark" ? <Sun /> : <Moon />}
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-11" aria-label="Account">
+            <Button variant="ghost" size="icon" className="size-11" aria-label={t("account")}>
               <UserRound />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel className="truncate">
-              {me?.display_name ?? "Signed in"}
+              {me?.display_name ?? t("signedIn")}
             </DropdownMenuLabel>
             <DropdownMenuItem asChild>
-              <Link href="/app/settings">Settings</Link>
+              <Link href="/app/settings">{t("settings")}</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel>Theme</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("theme")}</DropdownMenuLabel>
             <ThemeMenuItems />
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => void signOut("user")}>
-              <LogOut aria-hidden /> Sign out
+              <LogOut aria-hidden /> {t("signOut")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void signOut("user", "global")}>
-              <LogOut aria-hidden /> Sign out of all devices
+              <LogOut aria-hidden /> {t("signOutAll")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -235,43 +254,45 @@ function CommandPalette({
 }) {
   const router = useRouter();
   const { setTheme } = useTheme();
+  const t = useTranslations("shell");
+  const tn = useTranslations("nav");
   const run = (fn: () => void) => {
     onOpenChange(false);
     fn();
   };
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Command palette">
-      <CommandInput placeholder="Go to a page or run a command" />
+    <CommandDialog open={open} onOpenChange={onOpenChange} title={t("palette")}>
+      <CommandInput placeholder={t("palettePlaceholder")} />
       <CommandList>
-        <CommandEmpty>No matches.</CommandEmpty>
-        <CommandGroup heading="Pages">
+        <CommandEmpty>{t("noMatches")}</CommandEmpty>
+        <CommandGroup heading={t("pages")}>
           {sections.flatMap((s) =>
             s.items.map((item) => (
               <CommandItem key={item.href} onSelect={() => run(() => router.push(item.href))}>
-                <item.icon aria-hidden /> {item.label}
+                <item.icon aria-hidden /> {tn(navKey(item.label))}
               </CommandItem>
             )),
           )}
           <CommandItem onSelect={() => run(() => router.push("/app/history"))}>
-            Open recent shifts
+            {t("openRecentShifts")}
           </CommandItem>
         </CommandGroup>
         <CommandSeparator />
-        <CommandGroup heading="Theme">
+        <CommandGroup heading={t("theme")}>
           <CommandItem onSelect={() => run(() => setTheme("light"))}>
-            <Sun aria-hidden /> Light theme
+            <Sun aria-hidden /> {t("lightTheme")}
           </CommandItem>
           <CommandItem onSelect={() => run(() => setTheme("dark"))}>
-            <Moon aria-hidden /> Dark theme
+            <Moon aria-hidden /> {t("darkTheme")}
           </CommandItem>
           <CommandItem onSelect={() => run(() => setTheme("system"))}>
-            <Monitor aria-hidden /> System theme
+            <Monitor aria-hidden /> {t("systemTheme")}
           </CommandItem>
         </CommandGroup>
         <CommandSeparator />
-        <CommandGroup heading="Account">
+        <CommandGroup heading={t("account")}>
           <CommandItem onSelect={() => run(() => void signOut("user"))}>
-            <LogOut aria-hidden /> Sign out
+            <LogOut aria-hidden /> {t("signOut")}
           </CommandItem>
         </CommandGroup>
       </CommandList>
@@ -281,6 +302,8 @@ function CommandPalette({
 
 function ShellFrame({ children, failed }: { children: ReactNode; failed: boolean }) {
   const { roles, me } = useDepartment();
+  const t = useTranslations("shell");
+  useLocaleFromProfile(me?.locale);
   const sections = navFor(roles, { showDevOnly });
   const [collapsed, setCollapsed] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -319,7 +342,7 @@ function ShellFrame({ children, failed }: { children: ReactNode; failed: boolean
         href="#main"
         className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
       >
-        Skip to content
+        {t("skipToContent")}
       </a>
       <aside
         className={cn(
@@ -333,7 +356,7 @@ function ShellFrame({ children, failed }: { children: ReactNode; failed: boolean
           {collapsed ? (
             <BrandMark className="text-primary" title="SterileGuard" />
           ) : (
-            <Link href="/app" aria-label="SterileGuard home">
+            <Link href="/app" aria-label={t("home")}>
               <Wordmark />
             </Link>
           )}
@@ -353,7 +376,7 @@ function ShellFrame({ children, failed }: { children: ReactNode; failed: boolean
           variant="ghost"
           className="m-2 h-11"
           onClick={toggle}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
           aria-expanded={!collapsed}
         >
           {collapsed ? <ChevronsRight /> : <ChevronsLeft />}
@@ -372,8 +395,8 @@ function ShellFrame({ children, failed }: { children: ReactNode; failed: boolean
         <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 outline-none lg:px-8">
           {failed ? (
             <ErrorState
-              title="Could not load your account"
-              detail="The API did not answer. Check your connection and try again."
+              title={t("accountFailedTitle")}
+              detail={t("accountFailedDetail")}
               onRetry={() => window.location.reload()}
             />
           ) : (

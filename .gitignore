@@ -63,3 +63,4 @@ docs/domain/*week*
 
 # Generated notebook figures (sg ml notebook); regenerate for slides
 packages/ml/reports/
+apps/web/src/messages/xx.json

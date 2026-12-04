@@ -1,0 +1,509 @@
+{
+  "_meta": {
+    "machine_translated": true,
+    "reviewed": false,
+    "note": "Draft, needs human review. Machine translated from en.json by the coding agent (not yet by NIM); a Spanish speaker has not checked it.",
+    "source_hash": {
+      "common.footer": "8a2f250dd4fa",
+      "home.tagline": "862a9e26feb8",
+      "home.apiStatus": "8ee11cfb1c44",
+      "home.apiUp": "eb6e9cc6eb90",
+      "home.apiDown": "eeb0069c3279",
+      "drivers.regular_patients.pos": "f21ba1809087",
+      "drivers.regular_patients.neg": "69e7c9d64907",
+      "drivers.morning_staff_present.pos": "51610461131d",
+      "drivers.morning_staff_present.neg": "99ebc7efb6a2",
+      "drivers.mf_cases.pos": "4cf0d4a66607",
+      "drivers.mf_cases.neg": "82d9931066af",
+      "drivers.student_clinic_sessions.pos": "2032ef4e34a1",
+      "drivers.student_clinic_sessions.neg": "ef24b03f5acb",
+      "drivers.aft_11_staff.pos": "c2de69895f07",
+      "drivers.aft_11_staff.neg": "cdd8cf88729d",
+      "drivers.aft_13_staff.pos": "e448c9b99994",
+      "drivers.aft_13_staff.neg": "5ff162979c18",
+      "drivers.aft_15_staff.pos": "63ac46dafab4",
+      "drivers.aft_15_staff.neg": "d3faa25b26f0",
+      "drivers.outside_support_staff.pos": "b4cf2283b866",
+      "drivers.outside_support_staff.neg": "dd7666d8774a",
+      "drivers.ot_available_staff.pos": "bfd971f600c7",
+      "drivers.ot_available_staff.neg": "02105999b8fd",
+      "drivers.washers_up.pos": "552897b097be",
+      "drivers.washers_up.neg": "809c97a92245",
+      "drivers.sterilizers_up.pos": "08c207389343",
+      "drivers.sterilizers_up.neg": "1473e5ae9d61",
+      "drivers.carryover_backlog_estimate.pos": "a4fd7cccfb3c",
+      "drivers.carryover_backlog_estimate.neg": "65edac9fe878",
+      "drivers.is_holiday.pos": "20e58c26d687",
+      "drivers.is_holiday.neg": "611cbafe7ee0",
+      "drivers.academic_event.pos": "df257d71de0f",
+      "drivers.academic_event.neg": "f12b48effd76",
+      "drivers.total_afternoon_staff.pos": "584bbbdc6d67",
+      "drivers.total_afternoon_staff.neg": "0a63e9c1cdd7",
+      "drivers.staff_hours_before_15.pos": "24c171233f61",
+      "drivers.staff_hours_before_15.neg": "146ee70f5a13",
+      "drivers.patients_per_morning_staff.pos": "ba97f8ab6c23",
+      "drivers.patients_per_morning_staff.neg": "324dc6e0cf65",
+      "drivers.demand_units_est.pos": "fabf606f3206",
+      "drivers.demand_units_est.neg": "db1f94cb9cb9",
+      "drivers.capacity_ratio.pos": "4bfa40271ffb",
+      "drivers.capacity_ratio.neg": "fcaa14d9ec3a",
+      "drivers.day_of_week.pos": "1649c9ed333f",
+      "drivers.day_of_week.neg": "d2103a597979",
+      "drivers.is_monday.pos": "7a44e2aae742",
+      "drivers.is_monday.neg": "e8e31d3a5761",
+      "drivers.is_friday.pos": "f4c5351cc16b",
+      "drivers.is_friday.neg": "31186524ee68",
+      "drivers.week_of_semester.pos": "d7387b131db6",
+      "drivers.week_of_semester.neg": "097c3e9d4ee8",
+      "drivers.ot_hours_prev_day.pos": "de8474e33ad5",
+      "drivers.ot_hours_prev_day.neg": "f897bf155a74",
+      "drivers.ot_hours_7d_mean.pos": "4fc4e0176e3b",
+      "drivers.ot_hours_7d_mean.neg": "ba4bcc18267b",
+      "drivers.other.pos": "01ce75bf6764",
+      "drivers.other.neg": "474e55741bda",
+      "drivers.mf_cases__missing.pos": "ae5b526f4655",
+      "drivers.mf_cases__missing.neg": "68a662d0cb77",
+      "drivers.student_clinic_sessions__missing.pos": "8c02e7164d17",
+      "drivers.student_clinic_sessions__missing.neg": "a84a96bd1794",
+      "drivers.aft_11_staff__missing.pos": "501a8168ef9b",
+      "drivers.aft_11_staff__missing.neg": "2d9d5374be05",
+      "drivers.aft_13_staff__missing.pos": "3576956bd0ab",
+      "drivers.aft_13_staff__missing.neg": "4add4156e4db",
+      "drivers.aft_15_staff__missing.pos": "2c004ce44e87",
+      "drivers.aft_15_staff__missing.neg": "30e391eb459f",
+      "drivers.outside_support_staff__missing.pos": "40ca527569f6",
+      "drivers.outside_support_staff__missing.neg": "fa095060ffbf",
+      "drivers.ot_available_staff__missing.pos": "7e82879625a7",
+      "drivers.ot_available_staff__missing.neg": "1ad702c2f176",
+      "drivers.washers_up__missing.pos": "c9613e6cec2c",
+      "drivers.washers_up__missing.neg": "30b7efd07fef",
+      "drivers.sterilizers_up__missing.pos": "f5eaccc09e97",
+      "drivers.sterilizers_up__missing.neg": "bb6524fd151d",
+      "drivers.carryover_backlog_estimate__missing.pos": "1680246b3571",
+      "drivers.carryover_backlog_estimate__missing.neg": "9ef8712fc2ef",
+      "drivers.is_holiday__missing.pos": "a9b75f44ccd4",
+      "drivers.is_holiday__missing.neg": "3f850e770261",
+      "drivers.academic_event__missing.pos": "f11b33942fd0",
+      "drivers.academic_event__missing.neg": "36db6f0ab171",
+      "briefing.template": "bd100f45c485",
+      "briefing.aiLabel": "a73a53d4a088",
+      "briefing.templateLabel": "8e76a94ac832",
+      "language.label": "a4fe65264ef7",
+      "footer.legal": "4787eaf7c938",
+      "footer.privacy": "54a57c3147c4",
+      "footer.terms": "ede548996483",
+      "footer.hipaaNotice": "61465ca18b8d",
+      "footer.cookies": "141395eb3556",
+      "footer.accessibility": "d3368cbffe23",
+      "footer.trustCenter": "19209ec1d609",
+      "footer.cookieSettings": "df9b9219f0e5",
+      "cookies.region": "aa7302dc8a68",
+      "cookies.banner": "718d8267333d",
+      "cookies.essentialOnly": "99468ef7474b",
+      "cookies.acceptAnalytics": "b9dae63cc251",
+      "cookies.preferences": "66962f72a088",
+      "cookies.settingsTitle": "df9b9219f0e5",
+      "cookies.settingsDescription": "3814d7e5cb7e",
+      "cookies.essentialLabel": "87d66cf42b9f",
+      "cookies.essentialDescription": "3b350619ca0d",
+      "cookies.analyticsLabel": "64a0f380720e",
+      "cookies.analyticsGpc": "fb1213352472",
+      "cookies.analyticsDescription": "f7668d4e48f5",
+      "cookies.save": "035882f1a56b",
+      "settings.title": "74a883a037bc",
+      "settings.language": "a4fe65264ef7",
+      "settings.languageHelp": "006976ea49de",
+      "settings.sessions": "6fa3cbf451b2",
+      "settings.sessionsHelp": "f6af6a0233b6",
+      "settings.signOut": "48f0d3d397d4",
+      "settings.signOutAll": "8d7292e86aa0",
+      "shell.mainNav": "eb814be3ca3b",
+      "shell.openNav": "0ed77fd2619b",
+      "shell.department": "5304ab98e581",
+      "shell.goTo": "d3a27e80e2a1",
+      "shell.language": "a4fe65264ef7",
+      "shell.switchToLight": "2f740f4cf688",
+      "shell.switchToDark": "8abe9e0ba6b6",
+      "shell.account": "7e1b0d5641f2",
+      "shell.signedIn": "ca566c8968e7",
+      "shell.settings": "74a883a037bc",
+      "shell.theme": "efb52e7172b7",
+      "shell.themeLight": "dbcd5e7bb7a0",
+      "shell.themeDark": "60acc53f13a5",
+      "shell.themeSystem": "6725e7bbcd28",
+      "shell.signOut": "48f0d3d397d4",
+      "shell.signOutAll": "8d7292e86aa0",
+      "shell.palette": "0347f794d69c",
+      "shell.palettePlaceholder": "0c3fad5367e5",
+      "shell.noMatches": "d6572bd2e773",
+      "shell.pages": "9046da16aea9",
+      "shell.openRecentShifts": "f79b9b6780d5",
+      "shell.lightTheme": "3669a1b2770f",
+      "shell.darkTheme": "3f11a5cc643a",
+      "shell.systemTheme": "7af1cb70490d",
+      "shell.skipToContent": "ac576a66d456",
+      "shell.home": "a786acdf3cb9",
+      "shell.expandSidebar": "37a5d6485e10",
+      "shell.collapseSidebar": "aab31cde23ba",
+      "shell.accountFailedTitle": "03c0b0bf2543",
+      "shell.accountFailedDetail": "d3ebbab9c04a",
+      "nav.operate": "58c3939c4ce9",
+      "nav.forecast": "75205de8b342",
+      "nav.planTomorrow": "ab136b3bad6b",
+      "nav.tomorrowsPlan": "95d8e4fa89d7",
+      "nav.scenarios": "72fa5509b2f9",
+      "nav.logAShift": "b658bc621cd8",
+      "nav.shiftHistory": "68d41a6069ca",
+      "nav.data": "cec3a9b89b2e",
+      "nav.imports": "7df60b64e7ef",
+      "nav.modelPerformance": "3c79cf03b2cc",
+      "nav.notifications": "788011833a5a",
+      "nav.admin": "c1c224b03cd9",
+      "nav.usersAndInvites": "26e55aca7fde",
+      "nav.departmentSettings": "10e28db96455",
+      "nav.auditLog": "e4d36f9a4e22",
+      "nav.dataRetention": "71f7f6993a05",
+      "nav.platform": "c78ffe195710",
+      "nav.organizations": "2730183d6b77",
+      "nav.modelRegistry": "f5e82d70ef5f",
+      "nav.you": "08b041935798",
+      "nav.settings": "74a883a037bc",
+      "nav.style": "7e744141b40e",
+      "auth.reason.idle": "12b0a0078181",
+      "auth.reason.expired": "3a726f5e6bc1",
+      "auth.reason.link": "d44ad68ca0ed",
+      "auth.captchaRequired": "b646362130ee",
+      "auth.signInFailed": "58b4835523dc",
+      "auth.signInTitle": "bfd402b2f6f3",
+      "auth.signInDescription": "cccbaace6133",
+      "auth.email": "969ccbd3cf63",
+      "auth.password": "e7cf3ef4f17c",
+      "auth.signingIn": "1f96f5d016bd",
+      "auth.signIn": "bfd402b2f6f3",
+      "auth.magicLinkTitle": "91fbfebf41d8",
+      "auth.forgotPassword": "30c1d8d3e912",
+      "auth.panelHeadline": "eaffb5f9edd6",
+      "auth.panelBody": "8e19b982b216",
+      "auth.panelFootnote": "469ebb069f22",
+      "auth.magicLinkFailed": "0cbecb815098",
+      "auth.magicLinkSent": "f2279c5ef0da",
+      "auth.sendLink": "b386634c8b43",
+      "auth.backToSignIn": "71fe31ccd37c",
+      "auth.tooManyRequests": "0c7bb3551289",
+      "auth.resetSent": "4628ac87c6a3",
+      "auth.sendResetLink": "708c5d67ba8e",
+      "auth.resetFailed": "ce0bf4746d96",
+      "auth.chooseNewPassword": "833b8512168f",
+      "auth.resetTitle": "59fa4379be1f",
+      "auth.updatePassword": "fe45b4014135",
+      "auth.codeMismatch": "f616a3421e99",
+      "auth.mfaTitle": "79c67fbaee65",
+      "auth.mfaDescription": "0fb66fb5104b",
+      "auth.authenticator": "4b4dedb78ef4",
+      "auth.sixDigitCode": "0d1fa0dfcc9e",
+      "auth.verify": "eea2745e2867",
+      "auth.lostAuthenticator": "aa6b907ea7d5",
+      "auth.signOut": "48f0d3d397d4"
+    }
+  },
+  "common": {
+    "footer": "Prototipo académico. No apto para uso clínico. No ingrese información de pacientes."
+  },
+  "home": {
+    "tagline": "Pronósticos de horas extra para el día siguiente y recomendaciones de personal para procesamiento estéril. Solo apoyo a decisiones.",
+    "apiStatus": "Estado de la API",
+    "apiUp": "API en línea, versión {version}",
+    "apiDown": "API inaccesible"
+  },
+  "drivers": {
+    "regular_patients": {
+      "pos": "{value} pacientes programados añade unas {hours} horas",
+      "neg": "{value} pacientes programados reduce las horas extra en unas {hours} horas"
+    },
+    "morning_staff_present": {
+      "pos": "{value} empleados a las 7:00 AM añade unas {hours} horas",
+      "neg": "{value} empleados a las 7:00 AM reduce las horas extra en unas {hours} horas"
+    },
+    "mf_cases": {
+      "pos": "{value} casos de MF añade unas {hours} horas",
+      "neg": "{value} casos de MF reduce las horas extra en unas {hours} horas"
+    },
+    "student_clinic_sessions": {
+      "pos": "{value} sesiones de clínica estudiantil añade unas {hours} horas",
+      "neg": "{value} sesiones de clínica estudiantil reduce las horas extra en unas {hours} horas"
+    },
+    "aft_11_staff": {
+      "pos": "{value} empleados que empiezan a las 11:00 añade unas {hours} horas",
+      "neg": "{value} empleados que empiezan a las 11:00 reduce las horas extra en unas {hours} horas"
+    },
+    "aft_13_staff": {
+      "pos": "{value} empleados que empiezan a la 1:00 PM añade unas {hours} horas",
+      "neg": "{value} empleados que empiezan a la 1:00 PM reduce las horas extra en unas {hours} horas"
+    },
+    "aft_15_staff": {
+      "pos": "{value} empleados que empiezan a las 3:00 PM añade unas {hours} horas",
+      "neg": "{value} empleados que empiezan a las 3:00 PM reduce las horas extra en unas {hours} horas"
+    },
+    "outside_support_staff": {
+      "pos": "{value} empleados de apoyo externo añade unas {hours} horas",
+      "neg": "{value} empleados de apoyo externo reduce las horas extra en unas {hours} horas"
+    },
+    "ot_available_staff": {
+      "pos": "{value} empleados dispuestos a quedarse añade unas {hours} horas",
+      "neg": "{value} empleados dispuestos a quedarse reduce las horas extra en unas {hours} horas"
+    },
+    "washers_up": {
+      "pos": "{value, plural, one {Solo # lavadora funcionando} other {# lavadoras funcionando}} añade unas {hours} horas",
+      "neg": "{value, plural, one {Solo # lavadora funcionando} other {# lavadoras funcionando}} reduce las horas extra en unas {hours} horas"
+    },
+    "sterilizers_up": {
+      "pos": "{value, plural, one {Solo # esterilizador disponible} other {# esterilizadores disponibles}} añade unas {hours} horas",
+      "neg": "{value, plural, one {Solo # esterilizador disponible} other {# esterilizadores disponibles}} reduce las horas extra en unas {hours} horas"
+    },
+    "carryover_backlog_estimate": {
+      "pos": "Un trabajo pendiente acumulado de {value} añade unas {hours} horas",
+      "neg": "Un trabajo pendiente acumulado de {value} reduce las horas extra en unas {hours} horas"
+    },
+    "is_holiday": {
+      "pos": "El feriado o cierre escolar añade unas {hours} horas",
+      "neg": "El feriado o cierre escolar reduce las horas extra en unas {hours} horas"
+    },
+    "academic_event": {
+      "pos": "El evento académico ({value}) añade unas {hours} horas",
+      "neg": "El evento académico ({value}) reduce las horas extra en unas {hours} horas"
+    },
+    "total_afternoon_staff": {
+      "pos": "{value} empleados de la tarde añade unas {hours} horas",
+      "neg": "{value} empleados de la tarde reduce las horas extra en unas {hours} horas"
+    },
+    "staff_hours_before_15": {
+      "pos": "{value} horas de personal antes de las 3:00 PM añade unas {hours} horas",
+      "neg": "{value} horas de personal antes de las 3:00 PM reduce las horas extra en unas {hours} horas"
+    },
+    "patients_per_morning_staff": {
+      "pos": "{value} pacientes por empleado de la mañana añade unas {hours} horas",
+      "neg": "{value} pacientes por empleado de la mañana reduce las horas extra en unas {hours} horas"
+    },
+    "demand_units_est": {
+      "pos": "Una carga de trabajo prevista de {value} unidades añade unas {hours} horas",
+      "neg": "Una carga de trabajo prevista de {value} unidades reduce las horas extra en unas {hours} horas"
+    },
+    "capacity_ratio": {
+      "pos": "Una carga de {value} unidades por hora de personal añade unas {hours} horas",
+      "neg": "Una carga de {value} unidades por hora de personal reduce las horas extra en unas {hours} horas"
+    },
+    "day_of_week": {
+      "pos": "El horario del {value} añade unas {hours} horas",
+      "neg": "El horario del {value} reduce las horas extra en unas {hours} horas"
+    },
+    "is_monday": {
+      "pos": "El lunes añade unas {hours} horas",
+      "neg": "El lunes reduce las horas extra en unas {hours} horas"
+    },
+    "is_friday": {
+      "pos": "El viernes añade unas {hours} horas",
+      "neg": "El viernes reduce las horas extra en unas {hours} horas"
+    },
+    "week_of_semester": {
+      "pos": "La semana {value} del período añade unas {hours} horas",
+      "neg": "La semana {value} del período reduce las horas extra en unas {hours} horas"
+    },
+    "ot_hours_prev_day": {
+      "pos": "{value} horas extra el día hábil anterior añade unas {hours} horas",
+      "neg": "{value} horas extra el día hábil anterior reduce las horas extra en unas {hours} horas"
+    },
+    "ot_hours_7d_mean": {
+      "pos": "Un promedio de {value} horas extra en la última semana añade unas {hours} horas",
+      "neg": "Un promedio de {value} horas extra en la última semana reduce las horas extra en unas {hours} horas"
+    },
+    "other": {
+      "pos": "Otros factores añade unas {hours} horas",
+      "neg": "Otros factores reduce las horas extra en unas {hours} horas"
+    },
+    "mf_cases__missing": {
+      "pos": "Usar el valor predeterminado del departamento para casos de MF añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para casos de MF reduce las horas extra en unas {hours} horas"
+    },
+    "student_clinic_sessions__missing": {
+      "pos": "Usar el valor predeterminado del departamento para sesiones de clínica estudiantil añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para sesiones de clínica estudiantil reduce las horas extra en unas {hours} horas"
+    },
+    "aft_11_staff__missing": {
+      "pos": "Usar el valor predeterminado del departamento para inicio a las 11:00 am añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para inicio a las 11:00 am reduce las horas extra en unas {hours} horas"
+    },
+    "aft_13_staff__missing": {
+      "pos": "Usar el valor predeterminado del departamento para inicio a la 1:00 pm añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para inicio a la 1:00 pm reduce las horas extra en unas {hours} horas"
+    },
+    "aft_15_staff__missing": {
+      "pos": "Usar el valor predeterminado del departamento para inicio a las 3:00 pm añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para inicio a las 3:00 pm reduce las horas extra en unas {hours} horas"
+    },
+    "outside_support_staff__missing": {
+      "pos": "Usar el valor predeterminado del departamento para apoyo externo añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para apoyo externo reduce las horas extra en unas {hours} horas"
+    },
+    "ot_available_staff__missing": {
+      "pos": "Usar el valor predeterminado del departamento para personal dispuesto a quedarse para horas extra añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para personal dispuesto a quedarse para horas extra reduce las horas extra en unas {hours} horas"
+    },
+    "washers_up__missing": {
+      "pos": "Usar el valor predeterminado del departamento para lavadoras funcionando añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para lavadoras funcionando reduce las horas extra en unas {hours} horas"
+    },
+    "sterilizers_up__missing": {
+      "pos": "Usar el valor predeterminado del departamento para esterilizadores funcionando añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para esterilizadores funcionando reduce las horas extra en unas {hours} horas"
+    },
+    "carryover_backlog_estimate__missing": {
+      "pos": "Usar el valor predeterminado del departamento para trabajo pendiente a las 7:00 am añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para trabajo pendiente a las 7:00 am reduce las horas extra en unas {hours} horas"
+    },
+    "is_holiday__missing": {
+      "pos": "Usar el valor predeterminado del departamento para feriado o escuela cerrada añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para feriado o escuela cerrada reduce las horas extra en unas {hours} horas"
+    },
+    "academic_event__missing": {
+      "pos": "Usar el valor predeterminado del departamento para evento académico añade unas {hours} horas",
+      "neg": "Usar el valor predeterminado del departamento para evento académico reduce las horas extra en unas {hours} horas"
+    }
+  },
+  "briefing": {
+    "template": "Lo más probable es que las horas extra de mañana sean {p50} horas (rango de {p10} a {p90}), un día de carga {class}. Los factores principales son {driver1} y {driver2}. {minimumChangeSentence} Estimación del modelo.",
+    "aiLabel": "Resumen generado por IA",
+    "templateLabel": "Resumen"
+  },
+  "language": {
+    "label": "Idioma"
+  },
+  "footer": {
+    "legal": "Legal",
+    "privacy": "Privacidad",
+    "terms": "Términos",
+    "hipaaNotice": "Aviso HIPAA",
+    "cookies": "Cookies",
+    "accessibility": "Accesibilidad",
+    "trustCenter": "Centro de confianza",
+    "cookieSettings": "Configuración de cookies"
+  },
+  "cookies": {
+    "region": "Opciones de cookies",
+    "banner": "Usamos cookies esenciales para mantener su sesión iniciada. La analítica opcional queda desactivada a menos que la acepte. Consulte la <link>Política de cookies</link>.",
+    "essentialOnly": "Solo esenciales",
+    "acceptAnalytics": "Aceptar analítica",
+    "preferences": "Preferencias",
+    "settingsTitle": "Configuración de cookies",
+    "settingsDescription": "Las opciones se guardan en este navegador y se registran con la versión de la política.",
+    "essentialLabel": "Esenciales (siempre activas)",
+    "essentialDescription": "Inicio de sesión de Supabase, límite de sesión, tema y esta elección.",
+    "analyticsLabel": "Analítica (PostHog)",
+    "analyticsGpc": "Desactivada: su navegador envía Global Privacy Control.",
+    "analyticsDescription": "Cuenta qué pantallas se usan. Desactivada de forma predeterminada.",
+    "save": "Guardar opciones"
+  },
+  "settings": {
+    "title": "Configuración",
+    "language": "Idioma",
+    "languageHelp": "Se guarda en su perfil y se usa en todos los dispositivos donde inicie sesión.",
+    "sessions": "Sesiones",
+    "sessionsHelp": "Cerrar sesión en todas partes, incluidas otras tabletas y navegadores.",
+    "signOut": "Cerrar sesión",
+    "signOutAll": "Cerrar sesión en todos los dispositivos"
+  },
+  "shell": {
+    "mainNav": "Principal",
+    "openNav": "Abrir navegación",
+    "department": "Departamento",
+    "goTo": "Ir a…",
+    "language": "Idioma",
+    "switchToLight": "Cambiar a tema claro",
+    "switchToDark": "Cambiar a tema oscuro",
+    "account": "Cuenta",
+    "signedIn": "Sesión iniciada",
+    "settings": "Configuración",
+    "theme": "Tema",
+    "themeLight": "Claro",
+    "themeDark": "Oscuro",
+    "themeSystem": "Sistema",
+    "signOut": "Cerrar sesión",
+    "signOutAll": "Cerrar sesión en todos los dispositivos",
+    "palette": "Paleta de comandos",
+    "palettePlaceholder": "Ir a una página o ejecutar un comando",
+    "noMatches": "Sin coincidencias.",
+    "pages": "Páginas",
+    "openRecentShifts": "Abrir turnos recientes",
+    "lightTheme": "Tema claro",
+    "darkTheme": "Tema oscuro",
+    "systemTheme": "Tema del sistema",
+    "skipToContent": "Saltar al contenido",
+    "home": "Inicio de SterileGuard",
+    "expandSidebar": "Expandir barra lateral",
+    "collapseSidebar": "Contraer barra lateral",
+    "accountFailedTitle": "No se pudo cargar su cuenta",
+    "accountFailedDetail": "La API no respondió. Revise su conexión e inténtelo de nuevo."
+  },
+  "nav": {
+    "operate": "Operar",
+    "forecast": "Pronóstico",
+    "planTomorrow": "Planificar mañana",
+    "tomorrowsPlan": "Plan de mañana",
+    "scenarios": "Escenarios",
+    "logAShift": "Registrar un turno",
+    "shiftHistory": "Historial de turnos",
+    "data": "Datos",
+    "imports": "Importaciones",
+    "modelPerformance": "Rendimiento del modelo",
+    "notifications": "Notificaciones",
+    "admin": "Administración",
+    "usersAndInvites": "Usuarios e invitaciones",
+    "departmentSettings": "Configuración del departamento",
+    "auditLog": "Registro de auditoría",
+    "dataRetention": "Retención de datos",
+    "platform": "Plataforma",
+    "organizations": "Organizaciones",
+    "modelRegistry": "Registro de modelos",
+    "you": "Usted",
+    "settings": "Configuración",
+    "style": "Estilo"
+  },
+  "auth": {
+    "reason": {
+      "idle": "Se cerró su sesión tras 15 minutos sin actividad.",
+      "expired": "Su sesión alcanzó el límite de 12 horas. Vuelva a iniciar sesión.",
+      "link": "Ese enlace de inicio de sesión no es válido o ha caducado."
+    },
+    "captchaRequired": "Complete la verificación de seguridad.",
+    "signInFailed": "El correo o la contraseña son incorrectos.",
+    "signInTitle": "Iniciar sesión",
+    "signInDescription": "Solo por invitación. Se requiere autenticación de dos factores.",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "signingIn": "Iniciando sesión...",
+    "signIn": "Iniciar sesión",
+    "magicLinkTitle": "Enviarme un enlace de inicio de sesión",
+    "forgotPassword": "¿Olvidó su contraseña?",
+    "panelHeadline": "Las horas extra de mañana, estimadas la noche anterior.",
+    "panelBody": "Apoyo a decisiones para la Central de Esterilización Dental. Estimaciones del modelo, no garantías.",
+    "panelFootnote": "Prototipo académico · Salvaguardas al estilo HIPAA",
+    "magicLinkFailed": "No se pudo enviar el enlace. Inténtelo de nuevo en un minuto.",
+    "magicLinkSent": "Si ese correo tiene una cuenta, el enlace de inicio de sesión va en camino.",
+    "sendLink": "Enviar enlace",
+    "backToSignIn": "Volver a iniciar sesión",
+    "tooManyRequests": "Demasiadas solicitudes. Inténtelo más tarde.",
+    "resetSent": "Si ese correo tiene una cuenta, el enlace para restablecer va en camino.",
+    "sendResetLink": "Enviar enlace para restablecer",
+    "resetFailed": "No se pudo actualizar la contraseña. Puede que el enlace haya caducado.",
+    "chooseNewPassword": "Elija una contraseña nueva",
+    "resetTitle": "Restablecer su contraseña",
+    "updatePassword": "Actualizar contraseña",
+    "codeMismatch": "Ese código no coincide. Pruebe el código más reciente de su aplicación.",
+    "mfaTitle": "Verificación en dos pasos",
+    "mfaDescription": "Ingrese el código de 6 dígitos de su autenticador.",
+    "authenticator": "Autenticador",
+    "sixDigitCode": "Código de 6 dígitos",
+    "verify": "Verificar",
+    "lostAuthenticator": "¿Perdió su autenticador? Pida al administrador de su departamento que restablezca la verificación en dos pasos de su cuenta.",
+    "signOut": "Cerrar sesión"
+  }
+}

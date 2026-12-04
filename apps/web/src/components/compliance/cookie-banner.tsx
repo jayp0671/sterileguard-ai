@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +59,8 @@ export function CookieBanner() {
     return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
   }, []);
 
+  const t = useTranslations("cookies");
+
   function choose(value: boolean) {
     const saved = writeConsent(value);
     setAnalytics(saved.analytics);
@@ -71,27 +74,28 @@ export function CookieBanner() {
     <>
       {show ? (
         <section
-          aria-label="Cookie choices"
+          aria-label={t("region")}
           className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 p-4 shadow-lg backdrop-blur"
         >
           <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center">
             <p className="flex-1 text-sm">
-              We use essential cookies to keep you signed in. Optional analytics stay off unless you
-              accept them. See the{" "}
-              <a href="/trust/cookies" className="underline underline-offset-4">
-                Cookie Policy
-              </a>
-              .
+              {t.rich("banner", {
+                link: (chunks) => (
+                  <a href="/trust/cookies" className="underline underline-offset-4">
+                    {chunks}
+                  </a>
+                ),
+              })}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button className="min-h-11" onClick={() => choose(false)}>
-                Essential only
+                {t("essentialOnly")}
               </Button>
               <Button variant="outline" className="min-h-11" onClick={() => choose(true)}>
-                Accept analytics
+                {t("acceptAnalytics")}
               </Button>
               <Button variant="ghost" className="min-h-11" onClick={() => setPrefs(true)}>
-                Preferences
+                {t("preferences")}
               </Button>
             </div>
           </div>
@@ -100,10 +104,8 @@ export function CookieBanner() {
       <Dialog open={prefs} onOpenChange={setPrefs}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cookie settings</DialogTitle>
-            <DialogDescription>
-              Choices are saved for this browser and logged with the policy version.
-            </DialogDescription>
+            <DialogTitle>{t("settingsTitle")}</DialogTitle>
+            <DialogDescription>{t("settingsDescription")}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 text-sm">
             <label className="flex items-start gap-3 rounded-md border p-3">
@@ -115,9 +117,9 @@ export function CookieBanner() {
                 aria-describedby="essential-desc"
               />
               <span>
-                <span className="font-medium">Essential (always on)</span>
+                <span className="font-medium">{t("essentialLabel")}</span>
                 <span id="essential-desc" className="block text-13 text-muted-foreground">
-                  Supabase sign-in, session limit, theme and this choice.
+                  {t("essentialDescription")}
                 </span>
               </span>
             </label>
@@ -131,20 +133,18 @@ export function CookieBanner() {
                 aria-describedby="analytics-desc"
               />
               <span>
-                <span className="font-medium">Analytics (PostHog)</span>
+                <span className="font-medium">{t("analyticsLabel")}</span>
                 <span id="analytics-desc" className="block text-13 text-muted-foreground">
-                  {gpc
-                    ? "Off: your browser sends Global Privacy Control."
-                    : "Counts which screens are used. Off by default."}
+                  {gpc ? t("analyticsGpc") : t("analyticsDescription")}
                 </span>
               </span>
             </label>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => choose(false)}>
-              Essential only
+              {t("essentialOnly")}
             </Button>
-            <Button onClick={() => choose(analytics)}>Save choices</Button>
+            <Button onClick={() => choose(analytics)}>{t("save")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

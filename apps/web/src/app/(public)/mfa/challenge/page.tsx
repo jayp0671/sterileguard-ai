@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useState } from "react";
 import { AuthCard, FormError } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ type Factor = { id: string; friendly_name?: string | null };
 
 function Challenge() {
   const router = useRouter();
+  const t = useTranslations("auth");
   const next = safeNext(useSearchParams().get("next"));
   const [factors, setFactors] = useState<Factor[]>([]);
   const [factorId, setFactorId] = useState<string>("");
@@ -42,21 +44,18 @@ function Challenge() {
     });
     if (err) {
       await postAuthEvent("mfa_challenge_failure");
-      return setError("That code did not match. Try the newest code from your app.");
+      return setError(t("codeMismatch"));
     }
     await onAal2Reached();
     router.replace(next);
   }
 
   return (
-    <AuthCard
-      title="Two-factor check"
-      description="Enter the 6-digit code from your authenticator."
-    >
+    <AuthCard title={t("mfaTitle")} description={t("mfaDescription")}>
       <form onSubmit={verify} className="flex flex-col gap-4">
         {factors.length > 1 ? (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="factor">Authenticator</Label>
+            <Label htmlFor="factor">{t("authenticator")}</Label>
             <select
               id="factor"
               className="h-10 rounded-md border px-2"
@@ -65,14 +64,14 @@ function Challenge() {
             >
               {factors.map((f) => (
                 <option key={f.id} value={f.id}>
-                  {f.friendly_name || "Authenticator"}
+                  {f.friendly_name || t("authenticator")}
                 </option>
               ))}
             </select>
           </div>
         ) : null}
         <div className="flex flex-col gap-2">
-          <Label htmlFor="code">6-digit code</Label>
+          <Label htmlFor="code">{t("sixDigitCode")}</Label>
           <Input
             id="code"
             inputMode="numeric"
@@ -87,14 +86,12 @@ function Challenge() {
         </div>
         <FormError message={error} />
         <Button type="submit" disabled={!factorId}>
-          Verify
+          {t("verify")}
         </Button>
       </form>
-      <p className="text-sm">
-        Lost your authenticator? Ask your department admin to reset two-factor for your account.
-      </p>
+      <p className="text-sm">{t("lostAuthenticator")}</p>
       <Button variant="ghost" onClick={() => void signOut("user")}>
-        Sign out
+        {t("signOut")}
       </Button>
     </AuthCard>
   );

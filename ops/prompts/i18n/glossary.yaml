@@ -1,0 +1,19 @@
+# SG-27: required translations for sg i18n translate (term -> translation), per locale.
+# Sterile processing terms follow common US hospital Spanish usage; a Spanish-speaking reviewer
+# should confirm them before release.
+es:
+  sterile processing: procesamiento estéril
+  Dental Central Sterile: Central de Esterilización Dental
+  overtime: horas extra
+  burden: carga
+  carryover backlog: trabajo pendiente acumulado
+  forecast: pronóstico
+  shift: turno
+  supervisor: supervisor
+  technician: técnico
+  data steward: responsable de datos
+  scenario: escenario
+  staff willing to stay: personal dispuesto a quedarse
+  sterilizer: esterilizador
+  washer: lavadora
+  "Model estimate, not a guarantee.": "Estimación del modelo, no una garantía."

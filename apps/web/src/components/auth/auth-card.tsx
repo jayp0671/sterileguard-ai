@@ -1,4 +1,5 @@
 import { OctagonAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { BrandMark, Wordmark } from "@/components/brand";
 
@@ -15,6 +16,7 @@ export function AuthCard({
   description?: string;
   children: ReactNode;
 }) {
+  const t = useTranslations("auth");
   return (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-steel-950 p-10 text-steel-100 lg:flex">
@@ -25,14 +27,10 @@ export function AuthCard({
         <Wordmark className="text-teal-300 [&>span:last-child]:text-steel-50" />
         <div className="flex max-w-md flex-col gap-4">
           <BrandMark className="size-12 text-teal-400" />
-          <p className="text-2xl font-medium leading-tight text-steel-50">
-            Tomorrow&apos;s overtime, estimated the evening before.
-          </p>
-          <p className="text-sm text-steel-300">
-            Decision support for Dental Central Sterile. Model estimates, not guarantees.
-          </p>
+          <p className="text-2xl font-medium leading-tight text-steel-50">{t("panelHeadline")}</p>
+          <p className="text-sm text-steel-300">{t("panelBody")}</p>
         </div>
-        <p className="engraved text-steel-400">Academic prototype · HIPAA-style safeguards</p>
+        <p className="engraved text-steel-400">{t("panelFootnote")}</p>
       </aside>
       <div className="flex flex-col justify-center px-4 py-12 sm:px-10">
         <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
