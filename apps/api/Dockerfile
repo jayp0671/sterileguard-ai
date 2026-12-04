@@ -5,6 +5,9 @@ COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /uvx /bin/
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never \
     PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 
+# Pick up Debian security fixes released after the base image was built (Trivy gate, SG-28).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends     && rm -rf /var/lib/apt/lists/*
+
 RUN useradd --create-home --uid 1000 app
 WORKDIR /app
 

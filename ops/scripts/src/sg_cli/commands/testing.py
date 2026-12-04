@@ -37,7 +37,8 @@ def junit_counts(path: Path) -> dict[str, int]:
     """Sum tests, failures+errors and skipped across every <testsuite> in a JUnit file."""
     if not path.exists():
         return {"passed": 0, "failed": 0, "skipped": 0}
-    root = ET.parse(path).getroot()
+    # The file is our own pytest/vitest JUnit output, never user input (findings.md F-007).
+    root = ET.parse(path).getroot()  # nosemgrep
     suites = [root] if root.tag == "testsuite" else root.iter("testsuite")
     tests = failed = skipped = 0
     for s in suites:

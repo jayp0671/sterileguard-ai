@@ -7,6 +7,7 @@ import datetime as dt
 import time
 from collections.abc import Iterator
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import jwt
@@ -28,7 +29,8 @@ SUP = "30000000-0000-4000-8000-0000000000a1"
 TECH = "30000000-0000-4000-8000-0000000000a2"
 ISS = "http://db.invalid:54321/auth/v1"
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-NY = dt.timezone(dt.timedelta(hours=-4))
+# The department timezone, with daylight saving (a fixed UTC-4 broke 23:00-24:00 EST).
+NY = ZoneInfo("America/New_York")
 
 
 class FakeJWKS:
@@ -310,6 +312,8 @@ def test_rate_limit_returns_problem_with_retry_after(api: TestClient) -> None:
 def test_rate_key_uses_verified_user_only(api: TestClient) -> None:
     from starlette.requests import Request
 
+    # A deliberately forged token: the test checks the API rejects it.
+    # nosemgrep
     forged = jwt.encode({"sub": SUP, "aud": "authenticated"}, "not-the-key", algorithm="HS256")
     forged_scope = {
         "type": "http",

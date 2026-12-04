@@ -7,6 +7,7 @@ import time
 import uuid
 from collections.abc import Iterator
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,7 +22,8 @@ from sg_ml.testing import tiny_artifact_bytes
 
 from .test_security_plans import DEPT, SUP, TECH, FakeGateway, FakeJWKS, auth_h
 
-NY = dt.timezone(dt.timedelta(hours=-4))
+# The department timezone, with daylight saving (a fixed UTC-4 broke 23:00-24:00 EST).
+NY = ZoneInfo("America/New_York")
 
 
 def today() -> dt.date:

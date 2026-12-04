@@ -8,6 +8,7 @@ import time
 import uuid
 from collections.abc import Iterator
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -23,7 +24,8 @@ from .test_security_plans import DEPT, SUP, TECH, FakeGateway, FakeJWKS, auth_h
 
 ADMIN = "30000000-0000-4000-8000-0000000000a3"
 TECH2 = "30000000-0000-4000-8000-0000000000a4"
-NY = dt.timezone(dt.timedelta(hours=-4))
+# The department timezone, with daylight saving (a fixed UTC-4 broke 23:00-24:00 EST).
+NY = ZoneInfo("America/New_York")
 TODAY = dt.datetime.now(NY).date()
 YESTERDAY = TODAY - dt.timedelta(days=1)
 FAKE_EMAIL = "pat.doe@example.test"
@@ -46,6 +48,8 @@ class ShiftGateway(FakeGateway):
     def _role(self, token_: str) -> tuple[str, str]:
         import jwt
 
+        # Fake gateway in tests: the API already verified this token.
+        # nosemgrep
         sub = jwt.decode(token_, options={"verify_signature": False})["sub"]
         role = next(m["role"] for m in self.memberships if m["user_id"] == sub)
         return sub, role

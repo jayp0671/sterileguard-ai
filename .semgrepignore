@@ -1,0 +1,6 @@
+# SG-28: Semgrep scans repo code only. Vendored agent skill scripts (dev tooling, not shipped,
+# not run in CI or production) are excluded; findings.md F-007.
+.agents/
+.claude/
+# Generated files
+packages/contracts/src/

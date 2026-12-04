@@ -11,7 +11,11 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import io
+import multiprocessing as mp
+import queue
 import re
+import sys
+import zipfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -22,6 +26,10 @@ MAX_BYTES = 10 * 1024 * 1024
 EXTENSIONS = (".csv", ".xlsx", ".xls")
 TOTAL_ROW = re.compile(r"^(grand\s+)?totals?:?$", re.IGNORECASE)
 HEADER_TEXT_SHARE = 0.5
+# Zip bomb guard for .xlsx (SG-28 Part A): total uncompressed size and compression ratio.
+MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+MAX_COMPRESSION_RATIO = 100
+PARSE_TIMEOUT_S = 30.0
 
 
 class ParseError(ValueError):
@@ -196,6 +204,24 @@ def _headers(top: list[Any], second: list[Any] | None) -> list[str]:
     return unique
 
 
+def check_zip_bomb(data: bytes) -> None:
+    """Reject .xlsx archives that would expand past 50 MB or compress more than 100x."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            infos = zf.infolist()
+    except zipfile.BadZipFile as exc:
+        raise ParseError("the .xlsx file is not a valid workbook") from exc
+    total = sum(i.file_size for i in infos)
+    packed = sum(i.compress_size for i in infos)
+    if total > MAX_UNCOMPRESSED_BYTES:
+        raise ParseError("the workbook expands to more than 50 MB")
+    if packed and total / packed > MAX_COMPRESSION_RATIO:
+        raise ParseError("the workbook is compressed suspiciously well (more than 100x)")
+    for i in infos:
+        if i.compress_size and i.file_size / i.compress_size > MAX_COMPRESSION_RATIO:
+            raise ParseError("the workbook is compressed suspiciously well (more than 100x)")
+
+
 def parse_bytes(
     data: bytes, filename: str, sheet: str | None = None
 ) -> tuple[pd.DataFrame, ParseReport]:
@@ -204,6 +230,8 @@ def parse_bytes(
         raise ParseError(f"unsupported file type {ext or '(none)'}; use .csv, .xlsx or .xls")
     if len(data) > MAX_BYTES:
         raise ParseError("file is larger than 10 MB")
+    if ext == ".xlsx":
+        check_zip_bomb(data)
     report = ParseReport(filename=Path(filename).name, file_type=ext[1:], size_bytes=len(data))
     if ext == ".csv":
         grid = _read_csv(data, report)
@@ -249,6 +277,48 @@ def parse_bytes(
     df = df.map(lambda v: v.date() if isinstance(v, dt.datetime) and v.time() == dt.time() else v)
     report.rows, report.columns = len(df), len(df.columns)
     return df, report
+
+
+def _parse_child(
+    out: Any, data: bytes, filename: str, sheet: str | None
+) -> None:  # pragma: no cover - runs in the child process
+    try:
+        out.put(("ok", parse_bytes(data, filename, sheet)))
+    except ParseError as exc:
+        out.put(("parse_error", str(exc)))
+    except Exception as exc:
+        out.put(("error", type(exc).__name__))
+
+
+def parse_bytes_isolated(
+    data: bytes, filename: str, sheet: str | None = None, timeout: float = PARSE_TIMEOUT_S
+) -> tuple[pd.DataFrame, ParseReport]:
+    """parse_bytes in a child process that is killed after `timeout` seconds (SG-28 Part A).
+
+    On Linux the child is forked, so it shares the already-imported libraries and costs little
+    memory; elsewhere it is spawned. A crash or timeout in a parser cannot take the API down.
+    """
+    method = "fork" if sys.platform.startswith("linux") else "spawn"
+    ctx: Any = mp.get_context(method)  # fork or spawn context; both have Process and Queue
+    out = ctx.Queue(maxsize=1)
+    proc = ctx.Process(target=_parse_child, args=(out, data, filename, sheet), daemon=True)
+    proc.start()
+    try:
+        kind, payload = out.get(timeout=timeout)
+    except queue.Empty:
+        proc.kill()
+        proc.join(5)
+        raise ParseError(f"the file took longer than {int(timeout)} seconds to read") from None
+    finally:
+        out.close()
+    proc.join(5)
+    if proc.is_alive():
+        proc.kill()
+    if kind == "ok":
+        return payload  # type: ignore[no-any-return]
+    if kind == "parse_error":
+        raise ParseError(payload)
+    raise ParseError("the file could not be read")
 
 
 def parse_file(path: str | Path, sheet: str | None = None) -> tuple[pd.DataFrame, ParseReport]:

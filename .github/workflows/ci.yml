@@ -101,10 +101,15 @@ jobs:
         with:
           fetch-depth: 0
       - id: changes
+        # Context values go through env, never straight into the script (Semgrep
+        # run-shell-injection, SG-28).
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
+          if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "ml=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^packages/(ml|sim|data)/'; then
+          elif git diff --name-only "origin/${BASE_REF}...HEAD" | grep -qE '^packages/(ml|sim|data)/'; then
             echo "ml=true" >> "$GITHUB_OUTPUT"
           else
             echo "ml=false" >> "$GITHUB_OUTPUT"
@@ -140,10 +145,15 @@ jobs:
         with:
           fetch-depth: 0
       - id: changes
+        # Context values go through env, never straight into the script (Semgrep
+        # run-shell-injection, SG-28).
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
+          if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "db=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "origin/${{ github.base_ref }}...HEAD"               | grep -qE '^(supabase/|packages/contracts/src/db\.ts|ops/scripts/src/sg_cli/(pgtap\.py|commands/db\.py))'; then
+          elif git diff --name-only "origin/${BASE_REF}...HEAD"               | grep -qE '^(supabase/|packages/contracts/src/db\.ts|ops/scripts/src/sg_cli/(pgtap\.py|commands/db\.py))'; then
             echo "db=true" >> "$GITHUB_OUTPUT"
           else
             echo "db=false" >> "$GITHUB_OUTPUT"

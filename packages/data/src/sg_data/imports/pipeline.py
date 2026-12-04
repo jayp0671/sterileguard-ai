@@ -17,7 +17,7 @@ import pandas as pd
 
 from sg_data import phi
 from sg_data.imports import mapping as mapping_mod
-from sg_data.imports.parse import ParseReport, parse_bytes
+from sg_data.imports.parse import ParseReport, parse_bytes, parse_bytes_isolated
 from sg_data.imports.profile import profile
 from sg_data.imports.transform import reshape_wide, to_canonical
 from sg_data.imports.validate import validate
@@ -69,8 +69,12 @@ def run(
     mapping_override: Mapping[str, str | None] | None = None,
     sheet: str | None = None,
     week_start: dt.date | None = None,
+    isolate: bool = False,
 ) -> ImportResult:
-    raw, report = parse_bytes(data, filename, sheet)
+    # The API parses uploads in a child process with a timeout (SG-28); the CLI and tests
+    # parse in process.
+    parse = parse_bytes_isolated if isolate else parse_bytes
+    raw, report = parse(data, filename, sheet)
     scan = phi.scan_frame(raw)
     frame, wide = reshape_wide(scan.frame, week_start)
     flagged = {f.column for f in scan.findings}

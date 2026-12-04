@@ -1,0 +1,131 @@
+name: security
+
+# SG-28 Part B: security scanning on PRs, weekly, and on demand. Every high or critical finding
+# is fixed or justified in docs/security/findings.md. ZAP baseline runs against each successful
+# Vercel preview and weekly against staging; ignored rules are justified in .zap/rules.tsv.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: URL for the ZAP baseline (default staging web)
+        required: false
+
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UV_PYTHON: "3.12"
+
+jobs:
+  codeql:
+    if: github.event_name != 'deployment_status'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:${{ matrix.language }}
+
+  semgrep:
+    if: github.event_name != 'deployment_status'
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v5
+      # Blocking findings (ERROR severity) fail the job; the rest are listed in the log.
+      - run: >-
+          semgrep scan --error --severity ERROR
+          --config p/ci --config p/owasp-top-ten --config p/python
+          --config p/typescript --config p/react
+
+  gitleaks:
+    if: github.event_name != 'deployment_status'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_SUMMARY: "true"
+
+  dependencies:
+    if: github.event_name != 'deployment_status'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - uses: astral-sh/setup-uv@v6
+      - name: pnpm audit (high and critical fail)
+        run: pnpm audit --audit-level high
+      - name: pip-audit on the locked Python dependencies
+        run: |
+          uv export --format requirements-txt --no-hashes --all-packages --no-emit-workspace -q > "$RUNNER_TEMP/req.txt"
+          uvx pip-audit -r "$RUNNER_TEMP/req.txt" --no-deps --disable-pip
+
+  trivy:
+    if: github.event_name != 'deployment_status'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f apps/api/Dockerfile --build-arg GIT_SHA=${{ github.sha }} -t sg-api:scan .
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: sg-api:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+
+  zap-baseline:
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'deployment_status' &&
+       github.event.deployment_status.state == 'success' &&
+       github.event.deployment_status.environment != 'Production' &&
+       contains(github.event.deployment_status.environment_url || github.event.deployment_status.target_url, 'vercel.app'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: zaproxy/action-baseline@v0.14.0
+        env:
+          # Vercel preview protection: the bypass header is sent with every request.
+          ZAP_AUTH_HEADER: x-vercel-protection-bypass
+          ZAP_AUTH_HEADER_VALUE: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        with:
+          target: ${{ inputs.target_url || github.event.deployment_status.environment_url || github.event.deployment_status.target_url || 'https://sterileguard-ai.vercel.app' }}
+          rules_file_name: .zap/rules.tsv
+          allow_issue_writing: false
+          # FAIL rules in .zap/rules.tsv fail the job; WARN rules are reported in the summary
+          # and justified in docs/security/findings.md.
+          fail_action: true
+          cmd_options: -a -I
