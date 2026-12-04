@@ -177,6 +177,19 @@ def test_guard_text_reports_types_only() -> None:
     assert phi.guard_text("Dr. Okafor's clinic ran late").entity_types == ["PERSON"]
 
 
+# SG-27, ADR-0017: Spanish titles before a surname are names too.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Contactar a la Dra. Núñez por las bandejas",
+        "La Sra. Ibáñez dejó las cajas en recepción",
+        "Enfermera Paredes trajo el carro de emergencia",
+    ],
+)
+def test_guard_text_catches_spanish_titled_names(text: str) -> None:
+    assert "PERSON" in phi.guard_text(text).entity_types
+
+
 # --- row-level validation errors ----------------------------------------------------------
 
 
