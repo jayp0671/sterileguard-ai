@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import messages from "@/messages/en.json";
+import { expectNoSeriousAxeViolations } from "@/test/axe";
 import { API, server } from "@/test/msw";
 import { Providers } from "@/test/render";
 import { ForecastHome } from "./forecast-home";
@@ -150,6 +151,13 @@ beforeEach(() => {
 });
 
 describe("ForecastHome", () => {
+  it("has no serious axe violations", async () => {
+    setup();
+    const { container } = renderHome(["supervisor"]);
+    await screen.findAllByText("8.4");
+    await expectNoSeriousAxeViolations(container);
+  });
+
   it("shows skeletons while loading", () => {
     setup();
     renderHome(["supervisor"]);

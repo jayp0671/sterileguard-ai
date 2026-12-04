@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { expectNoSeriousAxeViolations } from "@/test/axe";
 import { API, server } from "@/test/msw";
 import { renderWithProviders } from "@/test/render";
 import { AUTOSAVE_MS, describeSource, PlanForm } from "./plan-form";
@@ -70,6 +71,12 @@ function renderForm(canEdit = true) {
 }
 
 describe("PlanForm", () => {
+  it("has no serious axe violations", async () => {
+    const { container } = renderForm();
+    await screen.findByLabelText("Regular patients");
+    await expectNoSeriousAxeViolations(container);
+  });
+
   it("shows suggestions with their source", async () => {
     renderForm();
     expect(await screen.findByLabelText("Regular patients")).toHaveValue("350");

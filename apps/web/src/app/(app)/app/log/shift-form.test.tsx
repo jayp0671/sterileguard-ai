@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyDraft, saveDraft } from "@/lib/shift-log";
+import { expectNoSeriousAxeViolations } from "@/test/axe";
 import { API, server } from "@/test/msw";
 import { Providers } from "@/test/render";
 import { ShiftForm } from "./shift-form";
@@ -58,6 +59,12 @@ beforeEach(() => {
 });
 
 describe("ShiftForm", () => {
+  it("has no serious axe violations", async () => {
+    setup();
+    const { container } = renderForm();
+    await expectNoSeriousAxeViolations(container);
+  });
+
   it("adds up end times past 3 PM and submits only the total", async () => {
     const calls = setup();
     renderForm();

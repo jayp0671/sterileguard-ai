@@ -1,0 +1,46 @@
+name: a11y
+
+# SG-28 Part C: Lighthouse CI on each successful Vercel preview (desktop preset): accessibility
+# >= 0.95, performance >= 0.85, LCP < 2.5 s, CLS < 0.1 (lighthouserc.json). Sign in runs on
+# every preview; Forecast, Plan, Scenarios and Log a shift need a signed-in session, so they run
+# from the axe journey (08-accessibility.spec.ts) once the shared demo users exist.
+# axe itself runs in e2e.yml (journey 8) and in the unit tests (src/test/axe.ts).
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Deployment URL to audit
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment_status.environment != 'Production' &&
+       contains(github.event.deployment_status.environment_url || github.event.deployment_status.target_url, 'vercel.app'))
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ inputs.base_url || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+      BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Lighthouse CI
+        run: |
+          headers='{}'
+          if [ -n "$BYPASS" ]; then
+            echo "::add-mask::$BYPASS"
+            headers="{\"x-vercel-protection-bypass\":\"$BYPASS\"}"
+          fi
+          npx --yes @lhci/cli@0.16.1 autorun \
+            --collect.url="$BASE_URL/sign-in" \
+            --collect.url="$BASE_URL/trust" \
+            --collect.settings.extraHeaders="$headers"
