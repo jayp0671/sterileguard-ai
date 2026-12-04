@@ -959,7 +959,14 @@
       "trust.updated": "2eaddf83a549",
       "trust.template": "f0c55d544f06",
       "trust.machineTranslation": "242c7d66dcb9",
-      "trust.onThisPage": "b5658fc8edda"
+      "trust.onThisPage": "b5658fc8edda",
+      "translate.button": "8fe147696fbf",
+      "translate.hide": "53ce6cad67a4",
+      "translate.working": "e72799b80982",
+      "translate.notice": "6e7dcf740130",
+      "translate.unavailable": "b0d7069758f8",
+      "translate.blocked": "ce96e4798ff4",
+      "translate.failed": "495b864ce365"
     }
   },
   "common": {
@@ -2205,5 +2212,14 @@
     "template": "Plantilla para un prototipo académico. No es asesoramiento legal.",
     "machineTranslation": "Traducción automática. La versión en inglés prevalece.",
     "onThisPage": "En esta página"
+  },
+  "translate": {
+    "button": "Traducir",
+    "hide": "Ocultar traducción",
+    "working": "Traduciendo…",
+    "notice": "Traducción automática. La nota original de arriba es la que cuenta.",
+    "unavailable": "La traducción no está disponible en este momento. La nota se muestra tal como se escribió.",
+    "blocked": "Esta nota no se envió a traducir porque podría contener identificadores.",
+    "failed": "No se pudo cargar la traducción."
   }
 }

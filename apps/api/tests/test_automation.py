@@ -210,6 +210,7 @@ async def test_cleanup_deletes_old_import_files(service: ModelService) -> None: 
     gw.purge = {
         "idempotency_keys": 3,
         "agent_cache": 1,
+        "translations_cache": 4,
         "draft_plans": 2,
         "draft_actuals": 0,
         "import_files": [
@@ -221,6 +222,7 @@ async def test_cleanup_deletes_old_import_files(service: ModelService) -> None: 
     assert out.model_dump() == {
         "idempotency_keys": 3,
         "agent_cache": 1,
+        "translations_cache": 4,
         "draft_plans": 2,
         "draft_actuals": 0,
         "import_files": 1,

@@ -83,6 +83,8 @@ insert into public.agent_calls (agent, model, prompt_version, input_hash, status
 values ('briefing', 'mx/model', 'v1', repeat('a', 64), 'ok');
 insert into public.agent_cache (key, agent, value)
 values (repeat('b', 64), 'briefing', '{"text": "mx"}');
+insert into public.translations_cache (key, target_locale, translated, model, prompt_version)
+values (repeat('9', 64), 'es', 'mx', 'mx/model', 'v1');
 insert into public.alert_log (department_id, target_date, recipients, status)
 values ('40000000-0000-4000-8000-00000000000a', '2026-11-10', 1, 'sent');
 
@@ -277,6 +279,15 @@ insert into rules values
   ('agent_cache', 'update', $q$with t as (update public.agent_cache set value = '{}' where key = repeat('b', 64) returning 1) select count(*) from t$q$,
    array[]::text[]),
   ('agent_cache', 'delete', $q$with t as (delete from public.agent_cache where key = repeat('b', 64) returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  -- translations_cache (SG-27): note translations; API service role only
+  ('translations_cache', 'select', $q$select count(*) from public.translations_cache where key = repeat('9', 64)$q$,
+   array[]::text[]),
+  ('translations_cache', 'insert', $q$with t as (insert into public.translations_cache (key, target_locale, translated, model, prompt_version) values (repeat('8', 64), 'en', 'x', 'm', 'v1') returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  ('translations_cache', 'update', $q$with t as (update public.translations_cache set translated = 'y' where key = repeat('9', 64) returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  ('translations_cache', 'delete', $q$with t as (delete from public.translations_cache where key = repeat('9', 64) returning 1) select count(*) from t$q$,
    array[]::text[]),
   -- alert_log (SG-30): nightly alert de-duplication; API service role only
   ('alert_log', 'select', $q$select count(*) from public.alert_log where target_date = '2026-11-10'$q$,

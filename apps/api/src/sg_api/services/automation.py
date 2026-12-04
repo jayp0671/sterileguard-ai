@@ -74,6 +74,7 @@ class NightlyRun(BaseModel):
 class CleanupRun(BaseModel):
     idempotency_keys: int
     agent_cache: int
+    translations_cache: int = 0
     draft_plans: int
     draft_actuals: int
     import_files: int
@@ -342,6 +343,7 @@ class Automation:
         out = CleanupRun(
             idempotency_keys=int(result.get("idempotency_keys") or 0),
             agent_cache=int(result.get("agent_cache") or 0),
+            translations_cache=int(result.get("translations_cache") or 0),
             draft_plans=int(result.get("draft_plans") or 0),
             draft_actuals=int(result.get("draft_actuals") or 0),
             import_files=removed,
