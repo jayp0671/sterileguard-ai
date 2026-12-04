@@ -302,7 +302,9 @@ def pseudo_text(message: str) -> str:
         out.append(c.translate(ACCENTS))
         i += 1
     text = "".join(out)
-    pad = "~" * max(1, round(len(message) * 0.3))
+    # Padding comes in word-sized chunks so it wraps like real text (no 60-char unbreakable run).
+    n = max(1, round(len(message) * 0.3))
+    pad = " ".join("~" * min(6, n - k) for k in range(0, n, 6))
     return f"[{text} {pad}]"
 
 
