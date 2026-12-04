@@ -82,7 +82,7 @@ jobs:
     # for sideways scrolling at 375 and 1280 px. Screenshots are uploaded as an artifact.
     runs-on: ubuntu-latest
     env:
-      NEXT_PUBLIC_APP_ENV: ci
+      NEXT_PUBLIC_APP_ENV: development
       E2E_BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v5
