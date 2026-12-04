@@ -1,5 +1,5 @@
 # Build from the repo root: docker build -f apps/api/Dockerfile -t sg-api .
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /uvx /bin/
 
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never \
