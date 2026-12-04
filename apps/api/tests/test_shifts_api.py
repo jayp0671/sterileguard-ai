@@ -48,6 +48,8 @@ class ShiftGateway(FakeGateway):
     def _role(self, token_: str) -> tuple[str, str]:
         import jwt
 
+        # Fake gateway in tests: the API already verified this token.
+        # nosemgrep
         sub = jwt.decode(token_, options={"verify_signature": False})["sub"]
         role = next(m["role"] for m in self.memberships if m["user_id"] == sub)
         return sub, role

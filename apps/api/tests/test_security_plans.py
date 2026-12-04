@@ -312,6 +312,8 @@ def test_rate_limit_returns_problem_with_retry_after(api: TestClient) -> None:
 def test_rate_key_uses_verified_user_only(api: TestClient) -> None:
     from starlette.requests import Request
 
+    # A deliberately forged token: the test checks the API rejects it.
+    # nosemgrep
     forged = jwt.encode({"sub": SUP, "aud": "authenticated"}, "not-the-key", algorithm="HS256")
     forged_scope = {
         "type": "http",
