@@ -36,3 +36,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      # The API pins Python 3.12 (pyproject, uv.lock, CI). A new Python is a planned upgrade
+      # with its own ticket, not a weekly bump; patch images still come through.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
