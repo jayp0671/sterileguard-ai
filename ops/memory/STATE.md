@@ -2,12 +2,12 @@
 
 # STATE
 
-- Current sprint: Sprint 5 (Nov 9-15, done Nov 23) Agents, Admin, Trust Center; Sprint 6 next (Nov 24)
-- Branch: chore/sprint-5-close
-- Latest migration: 0014_compliance.sql
+- Current sprint: Sprint 6 (Nov 16-22, run Dec 3-4) Hardening and Real Data: SG-27 part 2 in progress; Sprints 7-9 next, each in its own session
+- Branch: chore/sprint-6-close
+- Latest migration: 0015_automation.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (SG-30)
-- Next up (from handoff): Jay: DEMO_EMAIL_BASE + sg demo seed-demo --env staging + sg demo e2e-secrets --apply, then the e2e and e2e-flake workflows (ops/runbooks/demo.md); NIM_API_KEY in .env and Render, sg agents ping and record (ops/runbooks/nim.md); a person reviews the 11 legal drafts. Sprint 6 (Nov 24): SG-27 i18n EN/ES, SG-28 security and accessibility (include the Next.js 16.4.2 security advisory), SG-29 real data and thresholds (conflict: the team set aside Leo's unlabeled counts and stays on mock data), SG-30 automation
+- Next up (from handoff): Jay: INTERNAL_TOKEN_STAGING secret, SMTP_* on Render, age key and BACKUP_AGE_RECIPIENT, SUPABASE_URL_STAGING and SUPABASE_SERVICE_ROLE_KEY_STAGING; then three nights on staging and the restore drill
 
 ## Tickets
 
@@ -38,19 +38,24 @@
 - SG-24 in progress: merged; staging migrated (0012); staging import run needs a steward login; ADR-0010 needs review: Imports review UI and Model Performance page
 - SG-25 in progress: merged; staging migrated (0014); legal text needs human review; ADR-0012 needs review: Admin console, audit log viewer, Trust Center, policy acceptance, cookie consent
 - SG-26 in progress: journeys written, public checks pass; role journeys and flake run wait on demo users: Role end-to-end journeys across browsers, AI agent evals
+- SG-27 in progress: part 1 merged (infra, shell, auth, ADR-0014); part 2 (all pages, i18n CI, legal banner, translate endpoint) running; es.json needs a Spanish speaker: i18n EN/ES: messages, locale switching, Spanish drafts
+- SG-28 in progress: merged; CSP report-only until after Dec 4 (ADR-0013); signed-in axe/Lighthouse wait on demo users; manual a11y passes (Carlos): Security and accessibility: headers, CSP, scanners, threat model, ASVS, axe, Lighthouse
+- SG-29 in progress: synthetic-only tooling merged; no real data (team decision); ADR-0016 values pending: Real data: ingest, recalibrate, sim-to-real, freeze thresholds
+- SG-30 in progress: merged; staging migrated (0015); needs INTERNAL_TOKEN_STAGING, SMTP_*, BACKUP_AGE_RECIPIENT, retrain secrets, restore drill (ADR-0015): Automation: nightly forecasts, alerts, backups, cleanup, weekly retrain
 
 ## Tests
 
-- affected-python: 44 passed, 0 failed, 0 skipped (ec6fe7b)
-- agents: 76 passed, 0 failed, 0 skipped (cde3a38)
-- db-staging: 856 passed, 0 failed, 0 skipped (f16142d)
+- affected-python: 391 passed, 0 failed, 0 skipped (dc96f97)
+- db-staging: 899 passed, 0 failed, 0 skipped (e90c7b2)
 
 ## Deployed URLs
 
 - Staging web: https://sterileguard-ai.vercel.app (Vercel Hobby, Root Directory apps/web; every push to main deploys; PRs get previews)
 - Staging API: https://sterileguard-api.onrender.com (Render free web service from render.yaml, deploys from main after CI passes; sleeps after 15 idle minutes, about 1 minute to wake)
-- Staging database: Supabase project sterileguard-ai (ref hhmrrvgvrjyrwvrrolzv), migrations through 0014 (0012 import commit, 0013 agents, 0014 compliance); pgTAP 851/851
+- Staging database: Supabase project sterileguard-ai (ref hhmrrvgvrjyrwvrrolzv), migrations through 0015 (0013 agents, 0014 compliance, 0015 automation); pgTAP 10 files all pass, RLS matrix 798
 - Keep-alive: .github/workflows/keepalive.yml every 6 hours (API /health and one Supabase query)
+- Nightly (SG-30): .github/workflows/nightly.yml at 6 PM New York (forecasts and alerts, cleanup, age-encrypted backups, memory sync) and retrain.yml Sundays 14:00 UTC; every step skips until its setting exists (ADR-0015)
+- Security headers (SG-28): web serves them plus CSP-Report-Only (ADR-0013); the API's headers go live with the first Render deploy after Nov 23 (Render deploys only when every check on the main commit passes; the failing Dependabot uv job that blocked it was removed in #42)
 - Demo login: Jay's own account is supervisor of Dental Central Sterile (dental-cs); no shared demo users or E2E_* secrets yet (steps: ops/runbooks/demo.md)
 - NVIDIA NIM: not configured (NIM_API_KEY empty in .env and Render), so briefings use the template; steps: ops/runbooks/nim.md
 - Trust Center: https://sterileguard-ai.vercel.app/trust (11 draft pages) and /.well-known/security.txt (Expires 2027-06-30)
@@ -58,13 +63,13 @@
 
 ## Last 10 commits
 
+- dcb3b1f Jay Patel: [SG-30] Nightly forecasts, alerts, cleanup, encrypted backups, weekly retrain (#49)
+- 18ea456 Jay Patel: [SG-27] Locale switching EN/ES, sg i18n tooling, Spanish drafts (part 1) (#48)
+- 08e3812 Jay Patel: chore(memory): SG-29 handoff entry [SG-29] (#51)
+- 16c2bd1 Jay Patel: [SG-29] Synthetic-only tooling: data quality report, sim-to-real evaluation, threshold freezing (#50)
+- 1278c06 Jay Patel: [SG-28] Accessibility: axe checks, Lighthouse CI, audit doc (#42)
+- 198167f Jay Patel: [SG-28] Security scanning, dependency fixes, upload and log hardening, threat model and ASVS (#39)
+- 2cc01de Jay Patel: [SG-28] Security headers on web and API; nonce CSP report-only (ADR-0013) (#38)
+- 8e69041 Jay Patel: [SG-28] Upgrade Next.js 16.4.2 to 16.4.6 (security advisories) (#37)
+- 4d7b7a7 Jay Patel: chore(memory): close Sprint 5 (STATE, TASKS, handoff, decisions, environments) (#36)
 - 817e91a Jay Patel: [SG-26] Tests: every role's end-to-end journey across browsers, and AI agent evals (#35)
-- eb85b62 Jay Patel: feat: admin console, audit log viewer, Trust Center, policy acceptance, cookie consent [SG-25] (#34)
-- d8d7d76 Jay Patel: feat: NIM client, briefing agent with number guardrail, mapping agent [SG-23] (#33)
-- ddab341 Jay Patel: feat: imports review UI, steward commit function and model performance [SG-24] (#32)
-- b44c486 Jay Patel: chore(memory): video prep, demo day Nov 9 [SG-18] (#31)
-- c7086e5 Jay Patel: chore: demo prep notes (handoff, TASKS, AI usage log) (#30)
-- 510a20d Jay Patel: docs: Sprint 4 screenshots from staging (#29)
-- eacadc4 Jay Patel: [SG-19] Scenario polish: one-decimal messages, stepper label (#28)
-- 5942855 Jay Patel: [SG-11] Fix: finalizing a plan after an autosave fails with 409 (#27)
-- 666fcce Jay Patel: [SG-04] Fix sign-in landing on /login (404) (#26)

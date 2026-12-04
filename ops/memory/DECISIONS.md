@@ -16,3 +16,7 @@ Index of architecture decision records in `docs/adr/`. Create one with `sg memor
 | 0010 | [Data steward commits through a security definer function](../../docs/adr/0010-steward-import-commit-function.md) | proposed |
 | 0011 | [NIM agents: hosted API details, guardrail and stand-in cassettes](../../docs/adr/0011-nim-agents-and-guardrail.md) | proposed |
 | 0012 | [Audited admin actions and plain-Markdown Trust Center pages](../../docs/adr/0012-admin-actions-and-trust-center-content.md) | proposed |
+| 0013 | [Security headers now, the full nonce CSP report-only until per-request rendering](../../docs/adr/0013-csp-report-only-first.md) | proposed |
+| 0014 | [Locale from profile, cookie and Accept-Language, without a URL prefix](../../docs/adr/0014-i18n-locale-without-url-prefix.md) | proposed |
+| 0015 | [Nightly automation through internal API routes, age-encrypted backups, manual activation](../../docs/adr/0015-nightly-automation.md) | proposed |
+| 0016 | [Burden thresholds frozen from terciles of real overtime](../../docs/adr/0016-burden-thresholds.md) | proposed |
