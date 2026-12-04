@@ -18,6 +18,7 @@ from sg_api.core.idempotency import IdempotencyMiddleware
 from sg_api.core.logging import configure_logging
 from sg_api.core.middleware import HEADER, RequestIdMiddleware
 from sg_api.core.ratelimit import RateLimitMiddleware
+from sg_api.core.security_headers import SecurityHeadersMiddleware
 from sg_api.db.service_client import ServiceClient
 from sg_api.routers import (
     admin,
@@ -107,6 +108,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(RequestIdMiddleware)
+    # Outermost: security headers land on every response, errors and 429s included (SG-28).
+    app.add_middleware(SecurityHeadersMiddleware)
     install_error_handlers(app)
     app.include_router(health.router, responses=ERRORS)
     app.include_router(v1, responses=ERRORS)

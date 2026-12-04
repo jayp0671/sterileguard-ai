@@ -1,20 +1,52 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { decide, SESSION_STARTED_COOKIE } from "@/lib/auth/route-guard";
+import { CONSENT_VERSION, parseConsent } from "@/lib/consent";
 import { env } from "@/lib/env";
+import { buildCsp, type CspMode, cspHeaderName, makeNonce } from "@/lib/security-headers";
+
+const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "";
+const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com";
+// ADR-0013: report-only until the full policy is checked signed-in on staging.
+const CSP_MODE: CspMode = process.env.CSP_MODE === "enforce" ? "enforce" : "report";
+
+function cspFor(request: NextRequest, nonce: string): string {
+  const consent = parseConsent(request.headers.get("cookie") ?? "");
+  const analyticsOn = Boolean(
+    POSTHOG_KEY && consent?.analytics && consent.version === CONSENT_VERSION,
+  );
+  return buildCsp({
+    nonce,
+    supabaseUrl: env.supabaseUrl,
+    apiUrl: env.apiUrl,
+    analyticsHost: analyticsOn ? POSTHOG_HOST : null,
+    dev: process.env.NODE_ENV === "development",
+  });
+}
 
 /**
  * Next.js 16 proxy (formerly middleware): refresh Supabase session cookies on every request,
  * then apply the route guard (no session -> sign-in; aal1 -> MFA; 12-hour absolute limit).
  */
-export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  // SG-28: per-request nonce. Next.js reads it from the request CSP header and puts it on its
+  // own scripts; the response carries the policy (report-only or enforced, ADR-0013).
+  const nonce = makeNonce();
+  const csp = cspFor(request, nonce);
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("content-security-policy", csp);
+  const withCsp = (res: NextResponse): NextResponse => {
+    res.headers.set(cspHeaderName(CSP_MODE), csp);
+    return res;
+  };
+  let response = NextResponse.next({ request: { headers: requestHeaders } });
   const supabase = createServerClient(env.supabaseUrl, env.supabaseKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet) {
         for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
-        response = NextResponse.next({ request });
+        response = NextResponse.next({ request: { headers: requestHeaders } });
         for (const { name, value, options } of cookiesToSet) {
           response.cookies.set(name, value, options);
         }
@@ -42,13 +74,13 @@ export async function proxy(request: NextRequest) {
     sessionStartedAt: Number.isFinite(started) && started > 0 ? started : null,
   });
 
-  if (decision.type === "allow") return response;
+  if (decision.type === "allow") return withCsp(response);
 
   if (decision.signOut) await supabase.auth.signOut({ scope: "local" });
   const redirect = NextResponse.redirect(new URL(decision.to, request.url));
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
   if (decision.signOut) redirect.cookies.delete(SESSION_STARTED_COOKIE);
-  return redirect;
+  return withCsp(redirect);
 }
 
 export const config = {
