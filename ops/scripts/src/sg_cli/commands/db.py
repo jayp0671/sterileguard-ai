@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -222,18 +223,129 @@ def rls_test(
     result.finish()
 
 
-def _later(name: str) -> None:
-    result = core.Result("db", name)
-    result.data.update(implemented=False, ticket="SG-30")
-    result.add(f"sg db {name}: not implemented yet, see SG-30")
+BACKUP_SCHEMAS = ("public", "auth")
+
+
+def backup_name(env: str, now: datetime | None = None) -> str:
+    stamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%MZ")
+    return f"sg-{env}-{stamp}.dump.age"
+
+
+def _pipe(
+    first: list[str], second: list[str], out: Path | None = None, tolerate_second: bool = False
+) -> int:
+    """first | second, without a shell, so plain data never touches the disk. Raises on failure.
+
+    Only the exit codes are reported: stderr can name tables, never row values. With
+    tolerate_second, a failing second command is returned instead (pg_restore exits 1 on
+    harmless "already exists" warnings; the row-count check decides)."""
+    a_exe = core.which(first[0]) or first[0]
+    b_exe = core.which(second[0]) or second[0]
+    sink = out.open("wb") if out else None
+    try:
+        a = subprocess.Popen([a_exe, *first[1:]], stdout=subprocess.PIPE)
+        b = subprocess.Popen([b_exe, *second[1:]], stdin=a.stdout, stdout=sink)
+        assert a.stdout is not None
+        a.stdout.close()
+        b_code = b.wait()
+        a_code = a.wait()
+    finally:
+        if sink:
+            sink.close()
+    if a_code or (b_code and not tolerate_second):
+        if out and out.exists():
+            out.unlink()
+        raise SystemExit(f"{first[0]} exited {a_code}, {second[0]} exited {b_code}")
+    return b_code
+
+
+def table_counts(url: str) -> dict[str, int]:
+    """Exact row counts of every table in public (names and counts only)."""
+    import psycopg
+    from psycopg import sql
+
+    with psycopg.connect(url, autocommit=True, connect_timeout=15) as conn:
+        names = [
+            r[0]
+            for r in conn.execute(
+                "select tablename from pg_tables where schemaname = 'public' order by 1"
+            ).fetchall()
+        ]
+        out: dict[str, int] = {}
+        for name in names:
+            q = sql.SQL("select count(*) from public.{}").format(sql.Identifier(name))
+            row = conn.execute(q).fetchone()
+            out[name] = int(row[0]) if row else 0
+        return out
+
+
+@app.command("backup", help="pg_dump (custom format) piped into age; writes only ciphertext.")
+def backup(
+    env: str = typer.Option("staging", "--env", help="staging | prod | local"),
+    recipient: str = typer.Option(
+        "", "--recipient", envvar="BACKUP_AGE_RECIPIENT", help="age public key (age1...)"
+    ),
+    out_dir: Path = typer.Option(Path("backups"), "--out", help="Folder for the .age file"),
+) -> None:
+    """The private key never goes to CI or the repo; only the public key encrypts here."""
+    result = core.Result("db", "backup")
+    if not recipient.startswith("age1"):
+        raise typer.BadParameter("set --recipient or BACKUP_AGE_RECIPIENT to an age public key")
+    for tool in ("pg_dump", "age"):
+        if core.which(tool) is None and not core.OPTIONS.dry_run:
+            raise SystemExit(f"{tool} is not installed")
+    url = db_url(env)
+    target = out_dir / backup_name(env)
+    dump = ["pg_dump", "--format=custom", "--no-owner", "--no-privileges"]
+    dump += [f"--schema={s}" for s in BACKUP_SCHEMAS] + [f"--dbname={url}"]
+    enc = ["age", "--encrypt", "--recipient", recipient]
+    result.data.update(env=env, file=str(target))
+    if core.OPTIONS.dry_run:
+        result.add(f"would run pg_dump {redact(url)} | age -r {recipient[:12]}... > {target}")
+        result.finish()
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _pipe(dump, enc, target)
+    result.data["bytes"] = target.stat().st_size
+    result.add(f"encrypted backup of {env}: {target} ({target.stat().st_size} bytes)")
     result.finish()
 
 
-@app.command("backup", help="Not implemented yet, see SG-30.")
-def backup() -> None:
-    _later("backup")
-
-
-@app.command("restore", help="Not implemented yet, see SG-30.")
-def restore() -> None:
-    _later("restore")
+@app.command("restore", help="Decrypt an age backup and pg_restore it into a LOCAL database.")
+def restore(
+    file: Path = typer.Argument(..., help="sg-<env>-<stamp>.dump.age"),
+    identity: Path = typer.Option(..., "--identity", help="age private key file (never in git)"),
+    target: str = typer.Option(
+        LOCAL_DB_URL, "--target", help="Local database URL; hosted URLs are refused"
+    ),
+    verify: str = typer.Option(
+        "", "--verify-against", help="staging | prod: compare public row counts after restore"
+    ),
+) -> None:
+    result = core.Result("db", "restore")
+    if not is_local_url(target):
+        raise typer.BadParameter("restore only into a local database (127.0.0.1)")
+    if not file.exists() or not identity.exists():
+        raise typer.BadParameter("backup file or identity file not found")
+    dec = ["age", "--decrypt", "--identity", str(identity), str(file)]
+    rest = ["pg_restore", "--no-owner", "--no-privileges", "--clean", "--if-exists"]
+    rest += [f"--dbname={target}"]
+    if core.OPTIONS.dry_run:
+        result.add(f"would run age -d {file} | pg_restore {redact(target)}")
+        result.finish()
+        return
+    code = _pipe(dec, rest, tolerate_second=True)
+    if code:
+        result.add(f"pg_restore exited {code} (warnings); checking what was restored")
+    restored = table_counts(target)
+    result.data["tables"] = len(restored)
+    result.add(f"restored {file.name} into {redact(target)}: {len(restored)} public tables")
+    if verify:
+        live = table_counts(db_url(verify))
+        diff = {t: (live.get(t), restored.get(t)) for t in live if live.get(t) != restored.get(t)}
+        result.data["mismatches"] = len(diff)
+        for t, (a, b) in sorted(diff.items()):
+            result.add(f"- {t}: {verify} {a}, restored {b}")
+        result.ok = not diff
+        result.add("row counts match" if not diff else f"{len(diff)} tables differ")
+    result.finish()

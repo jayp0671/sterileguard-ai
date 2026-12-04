@@ -1,0 +1,183 @@
+name: nightly
+
+# SG-30 Part A (plan §7.3, §17.2). Every evening at 6 PM New York time:
+#   forecasts + alerts -> cleanup -> encrypted backups -> memory sync.
+# GitHub cron is UTC, so it fires at 22:00 and 23:00 UTC and the "gate" job lets only the run
+# that lands at 18:00 in New York through (EDT and EST both handled, ADR-0015). Manual runs
+# always pass the gate.
+# Keep-alive pings stay in keepalive.yml (every 6 hours, SG-16).
+#
+# Settings (Settings -> Secrets and variables -> Actions); every step skips with a note if its
+# setting is missing:
+#   vars.API_URL                     staging API base URL (already used by keepalive)
+#   secrets.INTERNAL_TOKEN_STAGING   same value as INTERNAL_TOKEN on the staging API host
+#   vars.BACKUP_AGE_RECIPIENT        age public key (age1...); the private key stays offline
+#   secrets.SUPABASE_DB_URL_STAGING  staging Postgres URL (already used by keepalive)
+#   secrets.SUPABASE_DB_URL_PROD     prod Postgres URL (optional until prod exists)
+# Logs print counts only: never addresses, plan values or rows.
+
+on:
+  schedule:
+    - cron: "0 22 * * *"
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      alerts:
+        description: Send alert emails
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.hour.outputs.run }}
+    steps:
+      - id: hour
+        run: |
+          hour=$(TZ=America/New_York date +%H)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$hour" = "18" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "New York hour is $hour, not 18: this cron slot is skipped" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  forecasts:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    env:
+      API_URL: ${{ vars.API_URL }}
+      TOKEN: ${{ secrets.INTERNAL_TOKEN_STAGING }}
+      ALERTS: ${{ github.event_name != 'workflow_dispatch' || inputs.alerts }}
+    steps:
+      - name: Wake the API
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$TOKEN" ]; then
+            echo "API_URL or INTERNAL_TOKEN_STAGING not set: skipped" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          for i in $(seq 1 16); do
+            curl -fsS -m 20 -o /dev/null "$API_URL/ready" && exit 0
+            sleep 15
+          done
+          echo "API not ready after 4 minutes" >> "$GITHUB_STEP_SUMMARY"; exit 1
+      - name: Forecasts and alerts
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$TOKEN" ]; then exit 0; fi
+          echo "::add-mask::$TOKEN"
+          curl -fsS -m 240 -X POST -H "X-Internal-Token: $TOKEN" \
+            "$API_URL/v1/internal/forecasts/run?alerts=$ALERTS" -o run.json
+          jq -r '"forecasts: \(.forecasts), alerts sent: \(.alerts_sent)",
+                 (.departments[] | "- \(.target_date) \(.status), alert \(.alert), briefing \(.briefing)")' \
+            run.json >> "$GITHUB_STEP_SUMMARY"
+          if jq -e '[.departments[] | select(.status == "failed" or .alert == "failed")] | length > 0' run.json >/dev/null; then
+            echo "a department failed; see the API logs" >> "$GITHUB_STEP_SUMMARY"; exit 1
+          fi
+
+  cleanup:
+    needs: [gate, forecasts]
+    if: always() && needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    env:
+      API_URL: ${{ vars.API_URL }}
+      TOKEN: ${{ secrets.INTERNAL_TOKEN_STAGING }}
+    steps:
+      - name: Purge expired rows and old import files
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$TOKEN" ]; then
+            echo "API_URL or INTERNAL_TOKEN_STAGING not set: skipped" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          echo "::add-mask::$TOKEN"
+          curl -fsS -m 120 -X POST -H "X-Internal-Token: $TOKEN" "$API_URL/v1/internal/cleanup" -o cleanup.json
+          jq -r 'to_entries[] | "- \(.key): \(.value)"' cleanup.json >> "$GITHUB_STEP_SUMMARY"
+
+  backup:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [staging, prod]
+    env:
+      SUPABASE_DB_URL_STAGING: ${{ secrets.SUPABASE_DB_URL_STAGING }}
+      SUPABASE_DB_URL_PROD: ${{ secrets.SUPABASE_DB_URL_PROD }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+    steps:
+      - name: Check settings
+        id: check
+        run: |
+          url_var="SUPABASE_DB_URL_$(echo '${{ matrix.env }}' | tr a-z A-Z)"
+          if [ -z "${!url_var}" ] || [ -z "$BACKUP_AGE_RECIPIENT" ]; then
+            echo "${{ matrix.env }}: $url_var or BACKUP_AGE_RECIPIENT not set: skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.check.outputs.skip != 'true'
+      - uses: astral-sh/setup-uv@v6
+        if: steps.check.outputs.skip != 'true'
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install pg_dump 17 and age
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Encrypted dump (ciphertext only)
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          uv sync --package sg-cli --frozen -q
+          uv run sg db backup --env ${{ matrix.env }} --out backups
+          ls -l backups | tail -n +2 | awk '{print "- " $9 ": " $5 " bytes (age-encrypted)"}' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.skip != 'true'
+        with:
+          name: backup-${{ matrix.env }}-${{ github.run_id }}
+          path: backups/*.age
+          retention-days: 7
+          if-no-files-found: error
+
+  memory-sync:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: sg memory sync
+        run: |
+          uv sync --package sg-cli --frozen -q
+          uv run sg memory sync
+          if git diff --quiet -- ops/memory/STATE.md; then
+            echo "STATE.md unchanged" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ops/memory/STATE.md
+          git commit -m "chore(memory): nightly sync [skip ci]"
+          if git push; then
+            echo "STATE.md updated" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "push to main refused (branch protection): STATE.md not committed" >> "$GITHUB_STEP_SUMMARY"
+          fi

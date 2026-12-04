@@ -29,6 +29,7 @@ from sg_api.routers import (
     forecasts,
     health,
     imports,
+    internal,
     me,
     models,
     plans,
@@ -46,6 +47,7 @@ v1.include_router(compliance.router)
 v1.include_router(audit.router)
 v1.include_router(forecasts.router)
 v1.include_router(imports.router)
+v1.include_router(internal.router)
 v1.include_router(me.router)
 v1.include_router(models.router)
 v1.include_router(models.internal)

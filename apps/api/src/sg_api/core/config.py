@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     nim_api_key: str | None = None
     model_bucket: str = "models"
     internal_token: str = ""
+    # Overtime alert email (SG-30). Without smtp_host and smtp_from, alerts are skipped.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
     site_url: str = "http://localhost:3000"
     git_sha: str | None = None
     ready_timeout_s: float = 3.0

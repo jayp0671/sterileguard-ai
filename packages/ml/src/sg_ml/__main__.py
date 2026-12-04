@@ -228,6 +228,23 @@ def _models(args: argparse.Namespace) -> int:
     return 0
 
 
+def _candidate_report(args: argparse.Namespace) -> int:
+    """Markdown issue body for the weekly retrain (SG-30); never activates anything."""
+    from sg_ml import candidate
+
+    runs = [
+        json.loads((Path(args.runs_dir) / r / "metrics.json").read_text(encoding="utf-8"))
+        for r in args.run
+    ]
+    registered = dict(pair.split("=", 1) for pair in args.registered)
+    db_url = os.environ.get("SG_ML_DB_URL")
+    active = candidate.active_cards(db_url) if db_url else {}
+    body = candidate.issue_body(runs, active, registered)
+    Path(args.out).write_text(body, encoding="utf-8")
+    print(json.dumps({"out": args.out, "runs": len(runs), "registered": len(registered)}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="sg ml")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -265,6 +282,11 @@ def main(argv: list[str] | None = None) -> int:
     rb = sub.add_parser("rollback")
     rb.add_argument("--feature-set", choices=["full", "core"], default="full")
     sub.add_parser("models")
+    cr = sub.add_parser("candidate-report")
+    cr.add_argument("--run", action="append", required=True)
+    cr.add_argument("--registered", action="append", default=[], help="run_id=version")
+    cr.add_argument("--runs-dir", default=str(RUNS_DIR))
+    cr.add_argument("--out", required=True)
     args = p.parse_args(argv)
     handlers = {
         "train": _train,
@@ -276,6 +298,7 @@ def main(argv: list[str] | None = None) -> int:
         "activate": _activate,
         "rollback": _rollback,
         "models": _models,
+        "candidate-report": _candidate_report,
     }
     return handlers[args.cmd](args)
 
