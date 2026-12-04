@@ -3,7 +3,7 @@
 Mirror of ClickUp (SterileGuard workspace, folder SterileGuard AI). ClickUp is the source of truth.
 Edit with `sg memory task add|done`.
 
-Current sprint: Sprint 5 (Nov 9-15, done Nov 23) Agents, Admin, Trust Center; Sprint 6 next (Nov 24)
+Current sprint: Sprint 6 (Nov 16-22, run Dec 3-4) Hardening and Real Data: SG-27 part 2 in progress; Sprints 7-9 next, each in its own session
 
 | ID | Title | Lead | Status | PR |
 | --- | --- | --- | --- | --- |
@@ -34,3 +34,7 @@ Current sprint: Sprint 5 (Nov 9-15, done Nov 23) Agents, Admin, Trust Center; Sp
 | SG-24 | Imports review UI and Model Performance page | Jay | in progress: merged; staging migrated (0012); staging import run needs a steward login; ADR-0010 needs review | #32 |
 | SG-25 | Admin console, audit log viewer, Trust Center, policy acceptance, cookie consent | Jay | in progress: merged; staging migrated (0014); legal text needs human review; ADR-0012 needs review | #34 |
 | SG-26 | Role end-to-end journeys across browsers, AI agent evals | Carlos | in progress: journeys written, public checks pass; role journeys and flake run wait on demo users | #35 |
+| SG-27 | i18n EN/ES: messages, locale switching, Spanish drafts | Jay | in progress: part 1 merged (infra, shell, auth, ADR-0014); part 2 (all pages, i18n CI, legal banner, translate endpoint) running; es.json needs a Spanish speaker | #48 |
+| SG-28 | Security and accessibility: headers, CSP, scanners, threat model, ASVS, axe, Lighthouse | Jay, Carlos | in progress: merged; CSP report-only until after Dec 4 (ADR-0013); signed-in axe/Lighthouse wait on demo users; manual a11y passes (Carlos) | #37, #38, #39, #42 |
+| SG-29 | Real data: ingest, recalibrate, sim-to-real, freeze thresholds | Leo | in progress: synthetic-only tooling merged; no real data (team decision); ADR-0016 values pending | #50, #51 |
+| SG-30 | Automation: nightly forecasts, alerts, backups, cleanup, weekly retrain | Jay, Leo | in progress: merged; staging migrated (0015); needs INTERNAL_TOKEN_STAGING, SMTP_*, BACKUP_AGE_RECIPIENT, retrain secrets, restore drill (ADR-0015) | #49 |

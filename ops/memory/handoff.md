@@ -200,3 +200,21 @@ Add entries with `sg memory handoff --ticket SG-XX --done "..." --next "..." --g
 - Done: Synthetic-only tooling (team stays on mock data; nothing real read or ingested): sg data report (aggregate-only quality report, --csv for a private file), sg_ml.sim_to_real (options a sim only, b real only Ridge and shallow GBM with time-series CV, c sim + real weighted w by time-series CV; MAE, RMSE, 80% coverage, bias, residuals by weekday, full and core), sg_ml.thresholds and sg ml freeze-thresholds (terciles, zero-split only if terciles collapse; dry run unless --apply, no re-freeze without --force), notebook 03 on a labelled synthetic stand-in (SG_REAL_CSV for a private file), ADR-0016 proposed with values pending, runbook section. PR #50 merged, CI green; ClickUp SG-29 in progress with commands for Leo
 - Next: When the team decides to use real days: Leo follows ops/runbooks/data-import.md (report, sim calibrate, notebook 03 with SG_REAL_CSV, freeze-thresholds --apply), records values in ADR-0016; then wire frozen thresholds into train (thresholds_source real) and retrain
 - Gotchas: freeze-thresholds still computes under sg --dry-run (read only) and never writes then. Ticket's sg sim calibrate --real all does not exist: use --env staging or --real-csv. DECISIONS.md has no 0016 row yet (0014/0015 on other branches). Never commit notebook 03 with outputs from real days
+
+## 2026-12-04 · jayp0671 · SG-28
+
+- Done: Next.js 16.4.6 (#37); security headers on web and API, full nonce CSP report-only via proxy.ts (#38, ADR-0013); CodeQL, Semgrep, gitleaks, pnpm audit and pip-audit, Trivy, ZAP baseline, Dependabot, zip-bomb guard and isolated parsing for uploads, structlog scrubbing, STRIDE threat model, ASVS L2, findings F-001..F-008 (#39); axe journey 8 and jsdom axe checks, Lighthouse CI on previews, accessibility audit doc, Dependabot fixes (#42)
+- Next: After Dec 4: nonce in the layout for next-themes and Turnstile, find the eval source, then CSP_MODE=enforce; signed-in axe and Lighthouse once demo users exist; Carlos's keyboard and screen reader passes; review Dependabot majors #41, #43-#47
+- Gotchas: Render deploys only when every check on the main commit passes: a failing Dependabot run blocks the API deploy (uv updater removed for that reason; staging API was still the Nov 23 build on Dec 4). The API image runs apt-get upgrade for Trivy. pnpm-lock.yaml must be Biome-formatted after every install and rebase
+
+## 2026-12-04 · jayp0671 · SG-27 part 1
+
+- Done: next-intl without URL prefix (ADR-0014): profile > NEXT_LOCALE cookie > Accept-Language > en, pseudo-locale xx outside production; language picker in footer, account menu and Settings (saved to profiles.locale); shell, nav, cookie banner, footer, settings sessions and auth pages translated; es.json 200/200 keys, draft and unreviewed; sg i18n check/extract/pseudo/translate with ICU checks and a literal ratchet; journey 7 Spanish step enabled (#48)
+- Next: Part 2 runs in its own session: remaining pages (372 strings), i18n CI job, Spanish banner on legal pages, translate endpoint (migration 0016), ADR-0011 Spanish PERSON revisit, briefing locale
+- Gotchas: Reading the cookie makes every page render per request (also what ADR-0013's nonce needs). Trust Center documents stay English (legal text needs a reviewer)
+
+## 2026-12-04 · jayp0671 · SG-30
+
+- Done: Migration 0015 (alert_log, purge_expired, alert_recipients; service role only; staging migrated, pgTAP all pass, matrix 798); hidden /v1/internal/forecasts/run and /v1/internal/cleanup (X-Internal-Token, ServiceGateway); scheduled forecasts for final plans with briefing warm-up; EN/ES SMTP alerts once per department and date; sg db backup (pg_dump piped into age) and sg db restore (local only, row counts); sg ml candidate-report; nightly.yml (6 PM New York gate) and retrain.yml (never activates); ADR-0015; ops/runbooks/restore.md (#49)
+- Next: Jay: INTERNAL_TOKEN_STAGING secret, SMTP_* on Render, age key and BACKUP_AGE_RECIPIENT, SUPABASE_URL_STAGING and SUPABASE_SERVICE_ROLE_KEY_STAGING; then three nights on staging and the restore drill
+- Gotchas: Do not copy the main .env into a worktree: Settings() reads it and tests pick up real keys. Memory sync push may be refused by branch protection (reported, not failed). pg_restore exits 1 on harmless warnings; the row-count check decides
