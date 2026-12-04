@@ -2,12 +2,12 @@
 
 # STATE
 
-- Current sprint: Sprint 6 (Nov 16-22, run Dec 3-4) Hardening and Real Data: SG-27 part 2 in progress; Sprints 7-9 next, each in its own session
-- Branch: sg-27/memory
+- Current sprint: Sprint 7 (Nov 23-29, run Dec 4) Could Items and Buffer, in its own session; Sprint 6 closed Dec 4 (coding done, Jay's steps in ops/runbooks/presentation-checklist.md); Sprints 8-9 follow, each in its own session
+- Branch: chore/sprint-6-close
 - Latest migration: 0016_translations_cache.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (SG-30)
-- Next up (from handoff): Jay: approve adding es-core-news-sm (ADR-0017 steps 1-5; the auto-mode check refused the download), NIM_API_KEY for live translations; a Spanish speaker reviews es.json then sets _meta.reviewed; drawer screenshot and signed-in overflow pages once demo users exist
+- Next up (from handoff): Sprint 7 runs in its own session (SG-31 QA extras, SG-32 product extras, SG-33 drift monitoring), then Sprint 8 and 9. Jay's steps: ops/runbooks/presentation-checklist.md plus es_core_news_sm approval and a Spanish review (SG-27)
 
 ## Tickets
 
@@ -38,15 +38,15 @@
 - SG-24 in progress: merged; staging migrated (0012); staging import run needs a steward login; ADR-0010 needs review: Imports review UI and Model Performance page
 - SG-25 in progress: merged; staging migrated (0014); legal text needs human review; ADR-0012 needs review: Admin console, audit log viewer, Trust Center, policy acceptance, cookie consent
 - SG-26 in progress: journeys written, public checks pass; role journeys and flake run wait on demo users: Role end-to-end journeys across browsers, AI agent evals
-- SG-27 in progress: part 1 merged (infra, shell, auth, ADR-0014); part 2 (all pages, i18n CI, legal banner, translate endpoint) running; es.json needs a Spanish speaker: i18n EN/ES: messages, locale switching, Spanish drafts
+- SG-27 in progress: coding merged (all 963 strings, i18n CI, Spanish legal banner, translate endpoint 0016, ADR-0014/0017); needs a Spanish review of es.json, es_core_news_sm approval, NIM_API_KEY: i18n EN/ES: messages, locale switching, Spanish drafts
 - SG-28 in progress: merged; CSP report-only until after Dec 4 (ADR-0013); signed-in axe/Lighthouse wait on demo users; manual a11y passes (Carlos): Security and accessibility: headers, CSP, scanners, threat model, ASVS, axe, Lighthouse
 - SG-29 in progress: synthetic-only tooling merged; no real data (team decision); ADR-0016 values pending: Real data: ingest, recalibrate, sim-to-real, freeze thresholds
 - SG-30 in progress: merged; staging migrated (0015); needs INTERNAL_TOKEN_STAGING, SMTP_*, BACKUP_AGE_RECIPIENT, retrain secrets, restore drill (ADR-0015): Automation: nightly forecasts, alerts, backups, cleanup, weekly retrain
 
 ## Tests
 
-- affected-python: 96 passed, 0 failed, 2 skipped (617f1a9)
-- db-staging: 941 passed, 0 failed, 0 skipped (fd3d2f2)
+- affected-python: 391 passed, 0 failed, 0 skipped (dc96f97)
+- db-staging: 899 passed, 0 failed, 0 skipped (e90c7b2)
 
 ## Deployed URLs
 
@@ -63,6 +63,7 @@
 
 ## Last 10 commits
 
+- 2950582 Jay Patel: chore(memory): SG-27 part 2 handoff, decisions and AI usage log [SG-27] (#57)
 - 9468dba Jay Patel: docs(adr): ADR-0017 Spanish text in the PHI guard; Spanish titled names [SG-27] (#56)
 - 5f7a611 Jay Patel: [SG-27] Translate endpoint for shift notes, translations_cache (0016) (#55)
 - e9d4460 Jay Patel: [SG-27] CI i18n job: pseudo-locale build and overflow screenshots (#54)
@@ -72,4 +73,3 @@
 - 18ea456 Jay Patel: [SG-27] Locale switching EN/ES, sg i18n tooling, Spanish drafts (part 1) (#48)
 - 08e3812 Jay Patel: chore(memory): SG-29 handoff entry [SG-29] (#51)
 - 16c2bd1 Jay Patel: [SG-29] Synthetic-only tooling: data quality report, sim-to-real evaluation, threshold freezing (#50)
-- 1278c06 Jay Patel: [SG-28] Accessibility: axe checks, Lighthouse CI, audit doc (#42)
