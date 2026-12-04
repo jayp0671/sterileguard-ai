@@ -61,6 +61,56 @@ def notebook(
     result.finish()
 
 
+@app.command(
+    "freeze-thresholds",
+    help="Burden thresholds from approved real days (SG-29). Dry run unless --apply.",
+)
+def freeze_thresholds(
+    env: str = typer.Option("staging", "--env", help="local | staging"),
+    department: str = typer.Option("dental-cs", "--department"),
+    method: str = typer.Option("auto", "--method", help="auto | terciles | zero_split"),
+    min_days: int = typer.Option(30, "--min-days"),
+    apply: bool = typer.Option(
+        False, "--apply", help="Write departments.settings.burden_thresholds (Leo or Jay only)"
+    ),
+    force: bool = typer.Option(False, "--force", help="Replace already frozen real thresholds"),
+) -> None:
+    from sg_cli.commands.db import db_url
+
+    if env not in ("local", "staging"):
+        raise typer.BadParameter("--env must be local or staging (never prod)")
+    if method not in ("auto", "terciles", "zero_split"):
+        raise typer.BadParameter("--method must be auto, terciles or zero_split")
+    write = apply and not core.OPTIONS.dry_run
+    result = core.Result("ml", "freeze-thresholds")
+    cmd = _ml(
+        "freeze-thresholds",
+        "--department",
+        department,
+        "--method",
+        method,
+        "--min-days",
+        str(min_days),
+    )
+    if write:
+        cmd.append("--apply")
+    if force:
+        cmd.append("--force")
+    # Computing only reads, so `sg --dry-run` still shows the values; only --apply writes.
+    dry = core.OPTIONS.dry_run
+    core.OPTIONS.dry_run = False
+    try:
+        core.run(cmd, env={"SG_ML_DB_URL": db_url(env)})
+    finally:
+        core.OPTIONS.dry_run = dry
+    result.data.update(env=env, department=department, method=method, written=write)
+    result.add(
+        f"burden thresholds for {department} on {env}: "
+        + ("written (thresholds_source real)" if write else "dry run, nothing written")
+    )
+    result.finish()
+
+
 # Registry (SG-14). Service-role credentials come from .env through the sg db guards; prod is
 # refused here: production activation goes through the API with re-authentication.
 _ENV_VARS = {

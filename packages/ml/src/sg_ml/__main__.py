@@ -134,6 +134,38 @@ def _notebook(args: argparse.Namespace) -> int:
     return 0
 
 
+def _freeze_thresholds(args: argparse.Namespace) -> int:
+    """Freeze burden thresholds from approved real days (SG-29). Writes only with --apply."""
+    from sg_ml import thresholds as th
+
+    db = os.environ.get("SG_ML_DB_URL")
+    if not db:
+        raise SystemExit("missing SG_ML_DB_URL: run through `sg ml freeze-thresholds --env ...`")
+    try:
+        frozen = th.freeze_thresholds(
+            th.load_real_overtime(db, args.department), method=args.method, min_days=args.min_days
+        )
+    except th.ThresholdError as exc:
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 1
+    value = frozen.to_settings()
+    out: dict[str, Any] = {"department": args.department, "burden_thresholds": value}
+    if not args.apply:
+        out["written"] = False
+        out["note"] = "dry run: add --apply to write departments.settings.burden_thresholds"
+    elif th.already_frozen(th.current_settings(db, args.department)) and not args.force:
+        print(
+            json.dumps({"error": "real thresholds are already frozen; --force replaces them"}),
+            file=sys.stderr,
+        )
+        return 1
+    else:
+        th.write_settings(db, args.department, value)
+        out["written"] = True
+    print(json.dumps(out, default=str))
+    return 0
+
+
 def _backend() -> Any:
     """Service-role registry backend. `sg ml` sets these from the sg db guards (never prod)."""
     from sg_ml.registry import PostgresBackend
@@ -213,6 +245,12 @@ def main(argv: list[str] | None = None) -> int:
     nb.add_argument("--run", required=True, help="notebook prefix, e.g. 01")
     nb.add_argument("--timeout", type=int, default=1200)
     nb.add_argument("--save", action="store_true", help="write outputs back into the notebook")
+    fz = sub.add_parser("freeze-thresholds")
+    fz.add_argument("--department", default="dental-cs")
+    fz.add_argument("--method", choices=["auto", "terciles", "zero_split"], default="auto")
+    fz.add_argument("--min-days", type=int, default=30)
+    fz.add_argument("--apply", action="store_true", help="write the settings (default: dry run)")
+    fz.add_argument("--force", action="store_true", help="replace already frozen real values")
     ev = sub.add_parser("evaluate")
     ev.add_argument("--run", required=True)
     ev.add_argument("--runs-dir", default=str(RUNS_DIR))
@@ -233,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
         "compare": _compare,
         "evaluate": _evaluate,
         "notebook": _notebook,
+        "freeze-thresholds": _freeze_thresholds,
         "register": _register,
         "activate": _activate,
         "rollback": _rollback,
