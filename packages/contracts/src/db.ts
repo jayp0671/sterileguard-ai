@@ -71,6 +71,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"alert_log": {
+                  Row: {
+                    "created_at": string,"department_id": string,"forecast_id": string | null,"recipients": number,"status": string,"target_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"department_id": string,"forecast_id"?: string | null,"recipients"?: number,"status"?: string,"target_date": string
+                  }
+                  Update: {
+                    "created_at"?: string,"department_id"?: string,"forecast_id"?: string | null,"recipients"?: number,"status"?: string,"target_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "alert_log_department_id_fkey"
+      columns: ["department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "alert_log_forecast_id_fkey"
+      columns: ["forecast_id"]
+isOneToOne: false
+      referencedRelation: "forecasts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"actor_role": string | null,"after": Json | null,"before": Json | null,"department_id": string | null,"entity": string,"entity_id": string | null,"id": number,"ip_hash": string | null,"occurred_at": string,"request_id": string | null
@@ -471,6 +497,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"alert_recipients":
+{ Args: { "dept": string }; Returns: {
+              "email": string,"locale": string
+            }[]
+                           },
 "commit_import":
 { Args: { "p_actuals": Json,"p_job_id": string,"p_overwrite"?: boolean,"p_plans": Json }; Returns: Json
                            },
@@ -488,6 +519,9 @@ isOneToOne: false
                            },
 "is_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"purge_expired":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "purge_idempotency_keys":
 { Args: Record<PropertyKey, never>; Returns: number

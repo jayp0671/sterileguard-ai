@@ -173,12 +173,13 @@ def drivers_for(model: LoadedModel, X: pd.DataFrame) -> list[DriverOut]:
 async def compute(
     gw: Gateway,
     token: str,
-    user_id: str,
+    user_id: str | None,
     dept: str,
     day: dt.date,
     service: ModelService,
     trigger: Trigger = "manual",
 ) -> ForecastOut:
+    """user_id is None for scheduled forecasts (SG-30), which have no author."""
     timings: dict[str, float] = {}
     t0 = time.perf_counter()
 

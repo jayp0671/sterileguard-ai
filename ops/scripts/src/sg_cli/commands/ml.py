@@ -173,3 +173,25 @@ def models(env: str = typer.Option("local", "--env", help="local | staging")) ->
     result = core.Result("ml", "models")
     core.run(_ml("models"), env=_registry_env(env))
     result.finish()
+
+
+@app.command(
+    "candidate-report",
+    help="Markdown issue body: candidate runs vs the active model (SG-30). Never activates.",
+)
+def candidate_report(
+    run: list[str] = typer.Option(..., "--run", help="run id under data/runs/ (repeat)"),
+    registered: list[str] = typer.Option([], "--registered", help="run_id=version (repeat)"),
+    out: str = typer.Option("candidate-report.md", "--out"),
+    env: str = typer.Option("none", "--env", help="none | local | staging: read the active model"),
+) -> None:
+    result = core.Result("ml", "candidate-report")
+    cmd = _ml("candidate-report", "--out", out)
+    for r in run:
+        cmd += ["--run", r]
+    for pair in registered:
+        cmd += ["--registered", pair]
+    core.run(cmd, env=None if env == "none" else _registry_env(env))
+    result.data.update(out=out, runs=len(run), env=env)
+    result.add(f"wrote {out}")
+    result.finish()

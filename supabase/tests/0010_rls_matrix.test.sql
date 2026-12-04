@@ -83,6 +83,8 @@ insert into public.agent_calls (agent, model, prompt_version, input_hash, status
 values ('briefing', 'mx/model', 'v1', repeat('a', 64), 'ok');
 insert into public.agent_cache (key, agent, value)
 values (repeat('b', 64), 'briefing', '{"text": "mx"}');
+insert into public.alert_log (department_id, target_date, recipients, status)
+values ('40000000-0000-4000-8000-00000000000a', '2026-11-10', 1, 'sent');
 
 -- ---------------------------------------------------------------------------
 -- Actors and rules
@@ -275,6 +277,15 @@ insert into rules values
   ('agent_cache', 'update', $q$with t as (update public.agent_cache set value = '{}' where key = repeat('b', 64) returning 1) select count(*) from t$q$,
    array[]::text[]),
   ('agent_cache', 'delete', $q$with t as (delete from public.agent_cache where key = repeat('b', 64) returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  -- alert_log (SG-30): nightly alert de-duplication; API service role only
+  ('alert_log', 'select', $q$select count(*) from public.alert_log where target_date = '2026-11-10'$q$,
+   array[]::text[]),
+  ('alert_log', 'insert', $q$with t as (insert into public.alert_log (department_id, target_date) values ('40000000-0000-4000-8000-00000000000a', '2026-11-11') returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  ('alert_log', 'update', $q$with t as (update public.alert_log set status = 'failed' where target_date = '2026-11-10' returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  ('alert_log', 'delete', $q$with t as (delete from public.alert_log where target_date = '2026-11-10' returning 1) select count(*) from t$q$,
    array[]::text[]),
   -- policy_acceptances (SG-25): own rows only; never edited or removed
   ('policy_acceptances', 'select', $q$select count(*) from public.policy_acceptances where user_id = '40000000-0000-4000-8000-0000000000a1'$q$,

@@ -1,0 +1,112 @@
+name: retrain
+
+# SG-30 Part B (plan §17.2): weekly candidate models. Sundays 14:00 UTC, plus manual runs.
+# simulate -> train full and core (tuned) -> gates -> register runs whose gates passed (staging)
+# -> open an issue "Model candidate <version>" comparing them with the active model.
+# NOTHING is activated here: a platform admin activates in the app or with `sg ml activate`.
+#
+# Settings (each missing one turns registration and the comparison off, never the training):
+#   secrets.SUPABASE_DB_URL_STAGING, vars.SUPABASE_URL_STAGING,
+#   secrets.SUPABASE_SERVICE_ROLE_KEY_STAGING
+# Real days join training once SG-29 imports them; until then this trains on simulated data only.
+# Logs and the issue carry metrics, gates and feature names only: never data rows.
+
+on:
+  schedule:
+    - cron: "0 14 * * 0"
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: Optuna trials per feature set
+        default: "100"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: retrain
+  cancel-in-progress: false
+
+env:
+  UV_PYTHON: "3.12"
+  TRIALS: ${{ inputs.trials || '100' }}
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SUPABASE_DB_URL_STAGING: ${{ secrets.SUPABASE_DB_URL_STAGING }}
+      SUPABASE_URL_STAGING: ${{ vars.SUPABASE_URL_STAGING }}
+      SUPABASE_SERVICE_ROLE_KEY_STAGING: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY_STAGING }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --all-packages --frozen
+      - name: Registry settings
+        id: reg
+        run: |
+          if [ -n "$SUPABASE_DB_URL_STAGING" ] && [ -n "$SUPABASE_URL_STAGING" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY_STAGING" ]; then
+            echo "env=staging" >> "$GITHUB_OUTPUT"
+          else
+            echo "env=none" >> "$GITHUB_OUTPUT"
+            echo "Staging registry settings missing: runs are trained and reported, not registered" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Simulated dataset
+        # A new seed each week (ISO year and week) so candidates see fresh simulated days.
+        run: uv run sg sim run --days 5000 --seed "$(date -u +%G%V)" --env none
+      - name: Train full and core
+        run: |
+          set -o pipefail
+          for fs in full core; do
+            uv run sg ml train --feature-set "$fs" --tune --trials "$TRIALS"
+          done
+          ls -1t data/runs | head -2 > runs.txt
+      - name: Gates
+        run: |
+          : > passed.txt
+          while read -r run; do
+            if uv run sg ml evaluate --run "$run"; then echo "$run" >> passed.txt; fi
+          done < runs.txt
+          echo "gates passed: $(wc -l < passed.txt) of $(wc -l < runs.txt)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Register passing runs (candidates only)
+        if: steps.reg.outputs.env == 'staging'
+        run: |
+          echo "::add-mask::$SUPABASE_SERVICE_ROLE_KEY_STAGING"
+          : > registered.txt
+          while read -r run; do
+            [ -z "$run" ] && continue
+            version=$(uv run python -m sg_ml register --run "$run" | tail -1 | jq -r .version)
+            echo "$run=$version" >> registered.txt
+          done < passed.txt
+        env:
+          SG_ML_DB_URL: ${{ secrets.SUPABASE_DB_URL_STAGING }}
+          SG_ML_SUPABASE_URL: ${{ vars.SUPABASE_URL_STAGING }}
+          SG_ML_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY_STAGING }}
+      - name: Candidate report
+        run: |
+          args=()
+          while read -r run; do args+=(--run "$run"); done < runs.txt
+          if [ -f registered.txt ]; then
+            while read -r pair; do [ -n "$pair" ] && args+=(--registered "$pair"); done < registered.txt
+          fi
+          uv run sg ml candidate-report "${args[@]}" --env "${{ steps.reg.outputs.env }}" --out report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open the candidate issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(head -1 registered.txt 2>/dev/null | cut -d= -f2)
+          title="Model candidate ${version:-$(head -1 runs.txt) (not registered)}"
+          gh issue create --title "$title" --body-file report.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrain-reports-${{ github.run_id }}
+          path: |
+            ops/reports/models/
+            report.md
+          retention-days: 30
