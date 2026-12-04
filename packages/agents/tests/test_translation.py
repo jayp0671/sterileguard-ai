@@ -80,3 +80,8 @@ def test_nim_errors_fall_back() -> None:
 def test_spanish_decimal_comma_is_the_same_number() -> None:
     out = run(live(Scripted("Stayed 2.5 h past 3 PM")), "Se quedó 2,5 h después de las 3 PM", "en")
     assert out.source == "llm"
+
+
+def test_number_scan_is_linear_and_matches_the_old_rule() -> None:
+    assert translation._numbers("Washer 2 down 45 min, stayed 2,5 h; 45min x9") == {2.0, 45.0, 2.5}
+    assert translation._numbers("9" * 3000 + "a") == set()

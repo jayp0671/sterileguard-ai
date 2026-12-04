@@ -10,6 +10,7 @@ original text, so the caller shows the note as written.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import cache
@@ -17,7 +18,7 @@ from typing import Any, Literal
 
 import yaml
 
-from sg_agents.briefing import NUMBER, URL
+from sg_agents.briefing import URL
 from sg_agents.nim import NimClient, NimError, cache_key, canonical, load_prompt, prompts_dir
 
 AGENT = "translation"
@@ -45,8 +46,19 @@ def build_input(text: str, target: Locale) -> dict[str, Any]:
     return {"target": target, "text": " ".join(text.split()), "glossary": glossary_for(target)}
 
 
+# User text is scanned, so no lookarounds that backtrack (CodeQL py/polynomial-redos): split
+# into word-like tokens in one linear pass, then match each short token whole.
+TOKEN = re.compile(r"[\w.,]+")
+NUMERIC = re.compile(r"\d+(?:[.,]\d+)?")
+
+
 def _numbers(text: str) -> set[float]:
-    return {round(float(m.group().replace(",", ".")), 6) for m in NUMBER.finditer(text)}
+    out: set[float] = set()
+    for token in TOKEN.findall(text[: 4 * MAX_INPUT_CHARS]):
+        token = token.strip(".,")
+        if NUMERIC.fullmatch(token):
+            out.add(round(float(token.replace(",", ".")), 6))
+    return out
 
 
 @dataclass
