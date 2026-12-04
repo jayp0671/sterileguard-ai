@@ -37,7 +37,15 @@ BATCH = 50
 ALLOW = re.compile(
     r"^(SterileGuard( AI)?|AI|h|hrs?|%|PM|AM|OK|CSV|TOTP|PHI|SHAP|ID|Ctrl K|v\d+|[\W\d_]+)$"
 )
-JSX_TEXT = re.compile(r">\s*([^<>{}\n]*[A-Za-z][^<>{}\n]*?)\s*<")
+# Text between a tag's '>' and the next '<' (may span lines). A '>' that is part of '=>', '->'
+# or '>=' is not a tag end.
+JSX_TEXT = re.compile(r"(?<![=\-])>(?!=)\s*([^<>{}]*[A-Za-z][^<>{}]*?)\s*<")
+# Matches that are code, not prose: ternaries, comparisons, arrows, member calls, generics.
+CODE = re.compile(
+    r"(\?\s*[(\"']|\)\s*:|\"\s*:|&&|\|\||[=!]==|=>|^[=)&|:;,.]|\w\.\w+\s*[(=!<>&|]|"
+    r"\bas (?:number|string|const)\b|;\s*$|;\s*(?:const|let|return)\b|^\(|\w\s+\?\s+\w+\s+:)"
+)
+COMMENTS = re.compile(r"/\*.*?\*/|(?<![:\w\"'])//[^\n]*", re.S)
 JSX_ATTR = re.compile(
     r"\b(?:aria-label|placeholder|title|alt|label|description)=\"([^\"]*[A-Za-z][^\"]*)\""
 )
@@ -141,7 +149,10 @@ def source_files(root: Path) -> Iterator[Path]:
 
 
 def literals(text: str) -> list[str]:
-    found = [m.strip() for m in JSX_TEXT.findall(text)]
+    """Hard-coded UI strings: JSX text and user-facing attributes, comments and code skipped."""
+    text = COMMENTS.sub("", text)
+    found = [" ".join(m.split()) for m in JSX_TEXT.findall(text)]
+    found = [s for s in found if not CODE.search(s)]
     found += JSX_ATTR.findall(text)
     return [s for s in found if re.search(r"[A-Za-z]{2}", s) and not ALLOW.match(s)]
 

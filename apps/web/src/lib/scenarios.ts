@@ -1,13 +1,19 @@
 import type { OptionOut, ScenarioOut } from "@/hooks/use-scenarios";
 
-/** Levers in display order, with the start time each one stands for. */
+/**
+ * Levers in display order. Labels live in messages: scenarios.lever.<key> (full label) and
+ * scenarios.leverShort.<key> (used in change summaries).
+ */
 export const LEVERS = [
-  { key: "morning_staff_present", label: "7:00 AM staff", short: "7:00" },
-  { key: "aft_11_staff", label: "11:00 AM start", short: "11:00" },
-  { key: "aft_13_staff", label: "1:00 PM start", short: "13:00" },
-  { key: "outside_support_staff", label: "Outside support", short: "Outside" },
-  { key: "ot_available_staff", label: "Staff willing to stay", short: "Stay" },
+  { key: "morning_staff_present" },
+  { key: "aft_11_staff" },
+  { key: "aft_13_staff" },
+  { key: "outside_support_staff" },
+  { key: "ot_available_staff" },
 ] as const;
+
+/** A translator for the `scenarios` namespace (useTranslations("scenarios") or a test one). */
+export type ScenarioT = (key: string, values?: Record<string, string | number>) => string;
 
 export type LeverKey = (typeof LEVERS)[number]["key"];
 export type LeverValues = Record<LeverKey, number>;
@@ -49,26 +55,30 @@ export function likelyClass(probs: Record<string, number>): BurdenClass {
 }
 
 /** One line per lever that differs from the base plan: "11:00 AM start: 2 to 3". */
-export function changeLines(option: OptionOut, base: OptionOut): string[] {
-  return LEVERS.filter((l) => option.values[l.key] !== base.values[l.key]).map(
-    (l) => `${l.label}: ${base.values[l.key]} to ${option.values[l.key]}`,
+export function changeLines(option: OptionOut, base: OptionOut, t: ScenarioT): string[] {
+  return LEVERS.filter((l) => option.values[l.key] !== base.values[l.key]).map((l) =>
+    t("changeLine", {
+      label: t(`lever.${l.key}`),
+      from: base.values[l.key] ?? 0,
+      to: option.values[l.key] ?? 0,
+    }),
   );
 }
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 /** Short summary of an option's staff changes, e.g. "+1 at 11:00, +1 outside". */
-export function changeSummary(option: OptionOut): string {
+export function changeSummary(option: OptionOut, t: ScenarioT): string {
   const parts = LEVERS.filter((l) => (option.changes[l.key] ?? 0) !== 0).map((l) =>
     l.key === VOLUNTEERS
-      ? `${option.values[l.key]} willing to stay`
-      : `${signed(option.changes[l.key] ?? 0)} at ${l.short}`,
+      ? t("summaryStay", { count: option.values[l.key] ?? 0 })
+      : t("summaryAt", {
+          change: signed(option.changes[l.key] ?? 0),
+          at: t(`leverShort.${l.key}`),
+        }),
   );
-  return parts.length ? parts.join(", ") : "Plan as it is";
+  return parts.length ? parts.join(t("listSeparator")) : t("planAsIs");
 }
-
-/** Hours from overtime numbers, one decimal. */
-export const hours = (v: number) => v.toFixed(1);
 
 /** Points of the trade-off chart: options with the selected number of volunteers. */
 export function chartPoints(scenario: ScenarioOut, volunteers: number) {
@@ -89,4 +99,53 @@ export function chartPoints(scenario: ScenarioOut, volunteers: number) {
               : ("other" as const),
       option: o,
     }));
+}
+
+const STAFF_LEVERS = LEVERS.filter((l) => l.key !== VOLUNTEERS).map((l) => l.key);
+
+/**
+ * The recommendation sentence in the user's language. English comes from the API
+ * (sg_ml.scenarios._message); other locales rebuild it here from the same numbers.
+ */
+export function recommendationMessage(
+  scenario: ScenarioOut,
+  t: ScenarioT,
+  hours: (v: number) => string,
+  percent: (v: number) => string,
+): string {
+  const base = scenario.base;
+  const best = scenario.options.find((o) => o.id === scenario.minimum_change_id);
+  if (!best) {
+    const top = STAFF_LEVERS.map((k) => (scenario.bounds[k]?.[1] ?? 0) - (base.values[k] ?? 0));
+    const same = top.every((n) => n === top[0]);
+    return same ? t("message.noneEvery", { count: top[0] ?? 0 }) : t("message.noneBounds");
+  }
+  if (best.id === base.id) {
+    return t("message.alreadyMeets", { target: targetText(scenario, t, hours, percent) });
+  }
+  const parts = STAFF_LEVERS.filter((k) => (best.changes[k] ?? 0) > 0).map((k) =>
+    t(`message.add.${k}`, { count: best.changes[k] ?? 0 }),
+  );
+  const what =
+    parts.length === 0
+      ? t("message.keep")
+      : parts.length === 1
+        ? t("message.addOne", { what: parts[0] ?? "" })
+        : t("message.addMany", {
+            list: parts.slice(0, -1).join(t("listSeparator")),
+            last: parts[parts.length - 1] ?? "",
+          });
+  return t("message.drops", { what, from: hours(base.ot_p50), to: hours(best.ot_p50) });
+}
+
+/** "at most 12.1 overtime hours" or "high-burden probability at most 30%". */
+export function targetText(
+  scenario: ScenarioOut,
+  t: ScenarioT,
+  hours: (v: number) => string,
+  percent: (v: number) => string,
+): string {
+  return scenario.target.type === "p50_hours"
+    ? t("targetHours", { hours: hours(scenario.target.value) })
+    : t("targetProbability", { percent: percent(scenario.target.value) });
 }

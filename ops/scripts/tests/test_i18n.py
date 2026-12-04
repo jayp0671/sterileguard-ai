@@ -45,6 +45,31 @@ def test_literals_find_jsx_text_and_attributes() -> None:
     assert i18n.literals(src) == ["Plan tomorrow", "Search"]
 
 
+def test_literals_join_multiline_text() -> None:
+    src = "<p>\n  Approved rows are locked.\n  Only an admin can reopen one.\n</p>"
+    assert i18n.literals(src) == ["Approved rows are locked. Only an admin can reopen one."]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "{a ? <A /> : b.isError ? <B /> : null}",
+        ") : data.length === 0 ? (<Empty />)",
+        '{x.status === "submitted" ? <input /> : null}',
+        "type C<T> = ColumnDef<F, T>;",
+        "const f = <T,>() => createColumnHelper<F, T>();",
+        "/** API drivers -> translated sentences (drivers.<feature>) */",
+        '{delta > 0 ? "+" : delta < 0 ? "-" : ""}',
+        "if (p.actual >= p.ot_p10 && p.actual <= p.ot_p90) {}",
+        "// <b>Not shown</b>",
+        'const [s, setS] = useState<"idle">("idle");\n  const [e, setE] = useState<string>(null);',
+        "const Icon = delta > 0 ? ArrowUpRight : ArrowDownRight;\n  return (<p />);",
+    ],
+)
+def test_literals_skip_code_and_comments(code: str) -> None:
+    assert i18n.literals(code) == []
+
+
 def write_messages(root: Path, en: dict, es: dict) -> None:
     folder = root / "apps" / "web" / "src" / "messages"
     folder.mkdir(parents=True)

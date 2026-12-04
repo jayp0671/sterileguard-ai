@@ -2,6 +2,7 @@
 
 import type { components } from "@sg/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +16,6 @@ import { accessToken } from "@/hooks/use-me";
 import { api } from "@/lib/api";
 
 type Policies = components["schemas"]["PoliciesOut"];
-const NAMES = { terms: "Terms of Use", privacy: "Privacy Policy" } as const;
 
 /** After sign-in, the current Terms and Privacy versions must be accepted (SG-25). */
 export function PolicyGate() {
@@ -71,6 +71,7 @@ export function PolicyDialog({
   busy: boolean;
   onAccept: () => void;
 }) {
+  const t = useTranslations("policyGate");
   return (
     <Dialog open>
       <DialogContent
@@ -80,11 +81,8 @@ export function PolicyDialog({
         className="[&>button]:hidden"
       >
         <DialogHeader>
-          <DialogTitle>Please review our policies</DialogTitle>
-          <DialogDescription>
-            SterileGuard AI is an academic prototype for decision support. Before you continue, read
-            and accept:
-          </DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <ul className="flex flex-col gap-1 text-sm">
           {pending.map((p) => (
@@ -95,9 +93,9 @@ export function PolicyDialog({
                 rel="noreferrer"
                 className="underline underline-offset-4"
               >
-                {NAMES[p.policy]}
+                {t(`names.${p.policy}`)}
               </a>{" "}
-              <span className="text-muted-foreground">(version {p.version})</span>
+              <span className="text-muted-foreground">{t("version", { version: p.version })}</span>
             </li>
           ))}
         </ul>
@@ -108,10 +106,10 @@ export function PolicyDialog({
             checked={checked}
             onChange={(e) => onCheck(e.target.checked)}
           />
-          I have read and accept these policies, and I will not enter patient information.
+          {t("agree")}
         </label>
         <Button className="min-h-11" disabled={!checked || busy} onClick={onAccept}>
-          Accept and continue
+          {t("accept")}
         </Button>
       </DialogContent>
     </Dialog>

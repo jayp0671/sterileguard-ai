@@ -3,6 +3,7 @@
 import { ApiError } from "@sg/contracts";
 import { CalendarClock, Cpu, FlaskConical, PencilLine, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { BurdenBadge } from "@/components/burden-badge";
 import { BriefingCard } from "@/components/forecast/briefing-card";
 import { ForecastDrivers } from "@/components/forecast/forecast-drivers";
@@ -20,30 +21,25 @@ import {
 } from "@/hooks/use-forecast";
 import { type PlanOut, usePlan } from "@/hooks/use-plan";
 import { nextWorkday } from "@/lib/plan-fields";
+import { useFormats } from "@/lib/use-formats";
 
 export const EDITORS = ["supervisor", "dept_admin"];
 const HISTORY_DAYS = 14;
 
-const fmt = (v: number) => v.toFixed(1);
-
-export function longDate(iso: string): string {
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
 /** Staffing windows of the plan on the 07:00 to 23:00 timeline. */
-function timeline(values: PlanOut["values"]) {
+function timeline(values: PlanOut["values"], clock: (hhmm: string) => string) {
   const n = (v: unknown) => (typeof v === "number" ? v : 0);
   return {
     windows: [
-      { label: "7:00 AM", start: "07:00", end: "15:00", count: n(values.morning_staff_present) },
-      { label: "11:00 AM", start: "11:00", end: "19:00", count: n(values.aft_11_staff) },
-      { label: "1:00 PM", start: "13:00", end: "21:00", count: n(values.aft_13_staff) },
-      { label: "3:00 PM", start: "15:00", end: "23:00", count: n(values.aft_15_staff) },
+      {
+        label: clock("07:00"),
+        start: "07:00",
+        end: "15:00",
+        count: n(values.morning_staff_present),
+      },
+      { label: clock("11:00"), start: "11:00", end: "19:00", count: n(values.aft_11_staff) },
+      { label: clock("13:00"), start: "13:00", end: "21:00", count: n(values.aft_13_staff) },
+      { label: clock("15:00"), start: "15:00", end: "23:00", count: n(values.aft_15_staff) },
     ],
     outsideSupport: { count: n(values.outside_support_staff), start: "12:00", end: "20:00" },
     willingToStay: n(values.ot_available_staff),
@@ -64,6 +60,8 @@ export function ForecastHome({
   roles: string[];
   date?: string;
 }) {
+  const t = useTranslations("forecast");
+  const { longDate } = useFormats();
   const canCompute = roles.some((r) => EDITORS.includes(r));
   const plan = usePlan(departmentId, date);
   const forecast = useNextDayForecast(departmentId);
@@ -78,15 +76,15 @@ export function ForecastHome({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Forecast"
-        title={`Tomorrow, ${longDate(date)}`}
-        description="Overtime of the morning operation, from the plan known before 7:00 AM."
+        eyebrow={t("eyebrow")}
+        title={t("title", { date: longDate(date) })}
+        description={t("description")}
         actions={
           <>
             {f ? (
               <span className="inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-13 text-muted-foreground">
                 <Cpu className="size-4" aria-hidden />
-                Model <span className="tabular text-foreground">{f.model_version}</span>
+                {t("model")} <span className="tabular text-foreground">{f.model_version}</span>
               </span>
             ) : null}
             {canCompute && f ? (
@@ -97,20 +95,20 @@ export function ForecastHome({
                 disabled={compute.isPending}
               >
                 <RefreshCw className={compute.isPending ? "animate-spin" : undefined} aria-hidden />
-                {compute.isPending ? "Recomputing" : "Recompute"}
+                {compute.isPending ? t("recomputing") : t("recompute")}
               </Button>
             ) : null}
             <Button asChild variant="ghost" className="min-h-11">
               <Link href="/app/plan">
                 <PencilLine aria-hidden />
-                {canCompute ? "Edit plan" : "View plan"}
+                {canCompute ? t("editPlan") : t("viewPlan")}
               </Link>
             </Button>
             {canCompute ? (
               <Button asChild variant="ghost" className="min-h-11">
                 <Link href="/app/scenarios">
                   <FlaskConical aria-hidden />
-                  Try staffing scenarios
+                  {t("tryScenarios")}
                 </Link>
               </Button>
             ) : null}
@@ -122,8 +120,8 @@ export function ForecastHome({
         <ErrorState
           title={
             compute.error instanceof ApiError && compute.error.status === 503
-              ? "The forecast model is not loaded"
-              : "The forecast could not be computed"
+              ? t("modelNotLoaded")
+              : t("computeFailed")
           }
           {...problem(compute.error)}
           onRetry={run}
@@ -134,7 +132,7 @@ export function ForecastHome({
         <ForecastSkeleton />
       ) : forecast.isError ? (
         <ErrorState
-          title="The forecast could not be loaded"
+          title={t("loadFailed")}
           {...problem(forecast.error)}
           onRetry={() => void forecast.refetch()}
         />
@@ -149,27 +147,25 @@ export function ForecastHome({
       ) : noPlan ? (
         <EmptyState
           icon={CalendarClock}
-          title="No plan for tomorrow yet"
-          description="The forecast is computed from tomorrow's plan: patients, staff by start time and equipment."
+          title={t("noPlanTitle")}
+          description={t("noPlanDescription")}
           action={
             <Button asChild className="min-h-11">
-              <Link href="/app/plan">{canCompute ? "Plan tomorrow" : "View tomorrow's plan"}</Link>
+              <Link href="/app/plan">
+                {canCompute ? t("planTomorrow") : t("viewTomorrowsPlan")}
+              </Link>
             </Button>
           }
         />
       ) : (
         <EmptyState
           icon={Cpu}
-          title="Tomorrow's plan is saved"
-          description={
-            canCompute
-              ? "Compute the forecast to see the estimate, its range and what drives it."
-              : "A supervisor has not computed the forecast yet."
-          }
+          title={t("planSavedTitle")}
+          description={canCompute ? t("planSavedEditor") : t("planSavedViewer")}
           action={
             canCompute ? (
               <Button className="min-h-11" onClick={run} disabled={compute.isPending}>
-                {compute.isPending ? "Computing" : "Compute forecast"}
+                {compute.isPending ? t("computing") : t("compute")}
               </Button>
             ) : undefined
           }
@@ -192,36 +188,36 @@ function ForecastBody({
   plan: PlanOut | undefined;
   stale: boolean;
 }) {
+  const t = useTranslations("forecast");
+  const tc = useTranslations("common");
+  const { hours: fmt, clock } = useFormats();
   const probability = f.burden_probs[f.burden_class] ?? 0;
   const provisional = f.thresholds.source.includes("provisional");
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div className="flex flex-col gap-4">
         <MetricCard
-          label="Overtime estimate"
+          label={t("estimate")}
           value={f.ot_p50}
-          unit="overtime hours"
+          unit={t("overtimeHours")}
           range={[f.ot_p10, f.ot_p90]}
           size="hero"
           footer={
             <div className="flex flex-col gap-3 border-t pt-3">
               <p className="text-sm">
-                Most likely <span className="tabular font-medium">{fmt(f.ot_p50)}</span>, range{" "}
-                <span className="tabular font-medium">{fmt(f.ot_p10)}</span> to{" "}
-                <span className="tabular font-medium">{fmt(f.ot_p90)}</span> (80%)
+                {t.rich("mostLikely", {
+                  p50: fmt(f.ot_p50),
+                  p10: fmt(f.ot_p10),
+                  p90: fmt(f.ot_p90),
+                  n: (chunks) => <span className="tabular font-medium">{chunks}</span>,
+                })}
               </p>
               <BurdenBadge category={f.burden_class} probability={probability} />
               {provisional ? (
-                <p className="text-13 text-muted-foreground">
-                  Categories are provisional until enough real data is collected.
-                </p>
+                <p className="text-13 text-muted-foreground">{t("provisional")}</p>
               ) : null}
-              {stale ? (
-                <p className="text-13 text-status-warning">
-                  The plan changed after this forecast. Recompute to update it.
-                </p>
-              ) : null}
-              <p className="engraved">{f.disclaimer}</p>
+              {stale ? <p className="text-13 text-status-warning">{t("stale")}</p> : null}
+              <p className="engraved">{tc("modelEstimate")}</p>
             </div>
           }
         />
@@ -229,9 +225,9 @@ function ForecastBody({
         {plan && !plan.suggested ? (
           <section aria-labelledby="staffing-heading" className="flex flex-col gap-2">
             <h2 id="staffing-heading" className="engraved">
-              Planned staffing
+              {t("plannedStaffing")}
             </h2>
-            <StaffTimeline {...timeline(plan.values)} />
+            <StaffTimeline {...timeline(plan.values, clock)} />
           </section>
         ) : null}
       </div>
@@ -241,11 +237,12 @@ function ForecastBody({
 }
 
 function ForecastSkeleton() {
+  const t = useTranslations("forecast");
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" aria-busy="true">
       <Skeleton className="h-72" />
       <Skeleton className="h-72" />
-      <span className="sr-only">Loading the forecast</span>
+      <span className="sr-only">{t("loading")}</span>
     </div>
   );
 }

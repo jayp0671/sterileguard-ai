@@ -12,6 +12,8 @@ export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 export const PSEUDO_LOCALE = "xx";
 export const LOCALE_COOKIE = "NEXT_LOCALE";
+/** Dates and times show in the department's time zone on every device (plan §6.4). */
+export const TIME_ZONE = "America/New_York";
 export const LOCALE_COOKIE_MAX_AGE_S = 365 * 24 * 3600;
 
 /** Shown in the switcher in each language's own name. */

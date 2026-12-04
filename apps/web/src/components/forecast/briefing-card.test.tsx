@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { IntlProvider } from "@/test/render";
 import { BriefingView } from "./briefing-card";
 
 const base = {
@@ -12,7 +13,7 @@ const base = {
 
 describe("BriefingView", () => {
   it("labels a template briefing as a plain summary", () => {
-    render(<BriefingView briefing={{ ...base, source: "template" }} />);
+    render(<BriefingView briefing={{ ...base, source: "template" }} />, { wrapper: IntlProvider });
     expect(screen.getByRole("heading", { name: "Summary" })).toBeInTheDocument();
     expect(screen.getByText("Model estimate, not a guarantee.")).toBeInTheDocument();
   });
@@ -20,6 +21,7 @@ describe("BriefingView", () => {
   it("labels an LLM briefing as AI-generated with an explanation", () => {
     render(
       <BriefingView briefing={{ ...base, source: "llm", model: "meta/llama-3.3-70b-instruct" }} />,
+      { wrapper: IntlProvider },
     );
     expect(screen.getByRole("heading", { name: "AI-generated summary" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "What does the AI do here?" })).toBeInTheDocument();

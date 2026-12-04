@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BurdenBadge } from "@/components/burden-badge";
@@ -47,17 +48,19 @@ import {
   changeSummary,
   DEBOUNCE_MS,
   findOption,
-  hours,
   LEVERS,
   type LeverKey,
   type LeverValues,
   leverValues,
   likelyClass,
   normalize,
+  recommendationMessage,
+  targetText,
   VOLUNTEERS,
 } from "@/lib/scenarios";
+import { useFormats } from "@/lib/use-formats";
 import { cn } from "@/lib/utils";
-import { EDITORS, longDate } from "../forecast-home";
+import { EDITORS } from "../forecast-home";
 
 const MAX_PINNED = 3;
 
@@ -75,6 +78,8 @@ export function ScenariosView({
   roles: string[];
   date?: string;
 }) {
+  const t = useTranslations("scenarios");
+  const { longDate } = useFormats();
   const canRun = roles.some((r) => EDITORS.includes(r));
   const plan = usePlan(departmentId, date);
   const latest = useLatestScenario(departmentId, date);
@@ -98,9 +103,9 @@ export function ScenariosView({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Staffing scenarios"
-        title={`What if, ${longDate(date)}`}
-        description="Change staff by start time and see predicted overtime update. The recommendation is the smallest change that meets the department's target."
+        eyebrow={t("eyebrow")}
+        title={t("title", { date: longDate(date) })}
+        description={t("description")}
         actions={
           canRun && scenario ? (
             <Button
@@ -110,7 +115,7 @@ export function ScenariosView({
               disabled={runner.isPending}
             >
               <RefreshCw className={runner.isPending ? "animate-spin" : undefined} aria-hidden />
-              {runner.isPending ? "Running" : "Run again"}
+              {runner.isPending ? t("running") : t("runAgain")}
             </Button>
           ) : null
         }
@@ -120,8 +125,8 @@ export function ScenariosView({
         <ErrorState
           title={
             runner.error instanceof ApiError && runner.error.status === 503
-              ? "The forecast model is not loaded"
-              : "The scenarios could not be computed"
+              ? t("modelNotLoaded")
+              : t("computeFailed")
           }
           {...problem(runner.error)}
           onRetry={run}
@@ -130,8 +135,8 @@ export function ScenariosView({
 
       {stale ? (
         <p className="rounded-md border border-status-warning/40 bg-status-warning/5 px-3 py-2 text-sm text-status-warning">
-          The plan changed after these scenarios were computed.
-          {canRun ? " Run them again before applying an option." : ""}
+          {t("stale")}
+          {canRun ? ` ${t("staleRunAgain")}` : ""}
         </p>
       ) : null}
 
@@ -139,7 +144,7 @@ export function ScenariosView({
         <ScenariosSkeleton />
       ) : latest.isError ? (
         <ErrorState
-          title="The scenarios could not be loaded"
+          title={t("loadFailed")}
           {...problem(latest.error)}
           onRetry={() => void latest.refetch()}
         />
@@ -155,27 +160,23 @@ export function ScenariosView({
       ) : !hasPlan ? (
         <EmptyState
           icon={CalendarClock}
-          title="No plan for tomorrow yet"
-          description="Scenarios start from tomorrow's saved plan: patients, staff by start time and equipment."
+          title={t("noPlanTitle")}
+          description={t("noPlanDescription")}
           action={
             <Button asChild className="min-h-11">
-              <Link href="/app/plan">{canRun ? "Plan tomorrow" : "View tomorrow's plan"}</Link>
+              <Link href="/app/plan">{canRun ? t("planTomorrow") : t("viewTomorrowsPlan")}</Link>
             </Button>
           }
         />
       ) : (
         <EmptyState
           icon={FlaskConical}
-          title="No scenarios yet"
-          description={
-            canRun
-              ? "Compute the staffing options for tomorrow's plan."
-              : "A supervisor has not run scenarios for tomorrow yet."
-          }
+          title={t("noneTitle")}
+          description={canRun ? t("noneEditor") : t("noneViewer")}
           action={
             canRun ? (
               <Button className="min-h-11" onClick={run} disabled={runner.isPending}>
-                Run scenarios
+                {t("run")}
               </Button>
             ) : undefined
           }
@@ -202,6 +203,7 @@ function ScenarioBody({
     (scenario.applied_option_id &&
       scenario.options.find((o) => o.id === scenario.applied_option_id)) ||
     scenario.base;
+  const t = useTranslations("scenarios");
   const [values, setValues] = useState<LeverValues>(() => leverValues(start));
   const [shown, setShown] = useState<LeverValues>(values);
   const [pinned, setPinned] = useState<string[]>([]);
@@ -209,8 +211,8 @@ function ScenarioBody({
 
   // Recompute 400 ms after the last stepper change.
   useEffect(() => {
-    const t = setTimeout(() => setShown(values), DEBOUNCE_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setShown(values), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
   }, [values]);
 
   const option = findOption(scenario, shown);
@@ -235,24 +237,20 @@ function ScenarioBody({
           <PlanSummary plan={plan} scenario={scenario} />
           <div className="flex flex-col gap-1 rounded-lg border bg-card p-4">
             <h2 id="levers-heading" className="engraved mb-2">
-              Staff by start time
+              {t("staffByStart")}
             </h2>
             {LEVERS.map((l) => {
               const [lo, hi] = bounds(scenario, l.key, values);
               return (
                 <Stepper
                   key={l.key}
-                  label={l.label}
+                  label={t(`lever.${l.key}`)}
                   value={values[l.key]}
                   base={scenario.base.values[l.key] ?? 0}
                   min={lo}
                   max={hi}
                   onStep={(d) => step(l.key, d)}
-                  hint={
-                    l.key === VOLUNTEERS
-                      ? "A what-if: fewer people staying moves work to the next day, so it is never recommended."
-                      : undefined
-                  }
+                  hint={l.key === VOLUNTEERS ? t("volunteersHint") : undefined}
                 />
               );
             })}
@@ -261,7 +259,7 @@ function ScenarioBody({
               className="mt-2 min-h-11 self-start"
               onClick={() => show(scenario.base)}
             >
-              Reset to the plan
+              {t("reset")}
             </Button>
           </div>
         </section>
@@ -313,20 +311,24 @@ function ScenarioBody({
 }
 
 function PlanSummary({ plan, scenario }: { plan: PlanOut | undefined; scenario: ScenarioOut }) {
+  const t = useTranslations("scenarios");
+  const { hours } = useFormats();
   const v = plan?.values;
   const items: [string, string][] = [
-    ["Regular patients", String(v?.regular_patients ?? "–")],
-    ["MF cases", String(v?.mf_cases ?? "–")],
-    ["Clinic sessions", String(v?.student_clinic_sessions ?? "–")],
-    ["Sterilizers up", String(v?.sterilizers_up ?? "–")],
+    [t("summary.regularPatients"), String(v?.regular_patients ?? "–")],
+    [t("summary.mfCases"), String(v?.mf_cases ?? "–")],
+    [t("summary.clinicSessions"), String(v?.student_clinic_sessions ?? "–")],
+    [t("summary.sterilizersUp"), String(v?.sterilizers_up ?? "–")],
   ];
   return (
-    <section aria-label="Tomorrow's plan" className="rounded-lg border bg-card p-4">
+    <section aria-label={t("summary.title")} className="rounded-lg border bg-card p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="engraved">Tomorrow's plan</h2>
+        <h2 className="engraved">{t("summary.title")}</h2>
         <span className="text-13 text-muted-foreground">
-          Plan as is:{" "}
-          <span className="tabular text-foreground">{hours(scenario.base.ot_p50)} h</span>
+          {t("summary.planAsIs")}{" "}
+          <span className="tabular text-foreground">
+            {t("chart.hoursValue", { hours: hours(scenario.base.ot_p50) })}
+          </span>
         </span>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -358,6 +360,7 @@ function Stepper({
   onStep: (delta: number) => void;
   hint?: string;
 }) {
+  const t = useTranslations("scenarios");
   const diff = value - base;
   return (
     <div className="flex flex-col gap-1 border-b py-2 last:border-0">
@@ -370,14 +373,14 @@ function Stepper({
             className="size-11"
             onClick={() => onStep(-1)}
             disabled={value <= min}
-            aria-label={`One fewer: ${label}`}
+            aria-label={t("oneFewer", { label })}
           >
             <Minus aria-hidden />
           </Button>
           <output
             aria-live="polite"
             className="tabular w-24 text-center text-lg font-medium"
-            aria-label={`${label}: ${value}`}
+            aria-label={t("leverValue", { label, value })}
           >
             {value}
             <span
@@ -386,7 +389,7 @@ function Stepper({
                 diff === 0 ? "text-muted-foreground" : "text-primary",
               )}
             >
-              {diff === 0 ? "as planned" : diff > 0 ? `+${diff}` : diff}
+              {diff === 0 ? t("asPlanned") : diff > 0 ? `+${diff}` : diff}
             </span>
           </output>
           <Button
@@ -395,7 +398,7 @@ function Stepper({
             className="size-11"
             onClick={() => onStep(1)}
             disabled={value >= max}
-            aria-label={`One more: ${label}`}
+            aria-label={t("oneMore", { label })}
           >
             <Plus aria-hidden />
           </Button>
@@ -415,10 +418,13 @@ function Recommendation({
   recommended: OptionOut | undefined;
   onShow: (o: OptionOut) => void;
 }) {
-  const targetText =
-    scenario.target.type === "p50_hours"
-      ? `at most ${hours(scenario.target.value)} overtime hours`
-      : `high-burden probability at most ${Math.round(scenario.target.value * 100)}%`;
+  const t = useTranslations("scenarios");
+  const tc = useTranslations("common");
+  const locale = useLocale();
+  const { hours, percent } = useFormats();
+  const target = targetText(scenario, t, hours, percent);
+  const message =
+    locale === "en" ? scenario.message : recommendationMessage(scenario, t, hours, percent);
   return (
     <section
       aria-labelledby="rec-heading"
@@ -433,20 +439,20 @@ function Recommendation({
         ) : (
           <TriangleAlert className="size-4" aria-hidden />
         )}
-        {recommended ? "Recommended minimum change" : "No option meets the target"}
+        {recommended ? t("recommended") : t("noneMeets")}
       </h2>
-      <p className="text-base font-medium text-foreground">{scenario.message}</p>
-      <p className="text-13 text-muted-foreground">Target: {targetText}.</p>
+      <p className="text-base font-medium text-foreground">{message}</p>
+      <p className="text-13 text-muted-foreground">{t("targetLine", { target })}</p>
       {recommended && recommended.id !== scenario.base.id ? (
         <Button
           variant="outline"
           className="min-h-11 self-start"
           onClick={() => onShow(recommended)}
         >
-          Show this option
+          {t("showOption")}
         </Button>
       ) : null}
-      <p className="engraved">{scenario.disclaimer}</p>
+      <p className="engraved">{tc("modelEstimate")}</p>
     </section>
   );
 }
@@ -472,30 +478,37 @@ function ResultCard({
   applied: boolean;
   onApply: () => void;
 }) {
+  const t = useTranslations("scenarios");
+  const tc = useTranslations("common");
+  const { hours } = useFormats();
   const cls = likelyClass(option.burden_probs);
   const delta = Number((option.ot_p50 - base.ot_p50).toFixed(2));
   return (
     <MetricCard
-      label="Predicted overtime with these staff"
+      label={t("result.label")}
       value={option.ot_p50}
-      unit="overtime hours"
+      unit={t("result.unit")}
       range={[option.ot_p10, option.ot_p90]}
       delta={delta}
-      deltaLabel="vs the plan"
+      deltaLabel={t("result.vsPlan")}
       size="hero"
       className={cn("transition-opacity", updating && "opacity-60")}
       footer={
         <div className="flex flex-col gap-3 border-t pt-3" aria-live="polite" aria-busy={updating}>
           <p className="text-sm">
-            Most likely <span className="tabular font-medium">{hours(option.ot_p50)}</span>, range{" "}
-            <span className="tabular font-medium">{hours(option.ot_p10)}</span> to{" "}
-            <span className="tabular font-medium">{hours(option.ot_p90)}</span> (80%). Plan as is:{" "}
-            <span className="tabular">{hours(base.ot_p50)}</span>.
+            {t.rich("result.mostLikely", {
+              p50: hours(option.ot_p50),
+              p10: hours(option.ot_p10),
+              p90: hours(option.ot_p90),
+              base: hours(base.ot_p50),
+              n: (chunks) => <span className="tabular font-medium">{chunks}</span>,
+              b: (chunks) => <span className="tabular">{chunks}</span>,
+            })}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <BurdenBadge category={cls} probability={option.burden_probs[cls] ?? 0} />
             <span className="text-13 text-muted-foreground">
-              Added staff-hours{" "}
+              {t("chart.colAdded")}{" "}
               <span className="tabular text-foreground">{option.added_staff_hours}</span>
             </span>
           </div>
@@ -503,14 +516,10 @@ function ResultCard({
           {option.low_confidence ? (
             <p className="flex items-start gap-1.5 text-13 text-status-warning">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-              Low confidence: this staffing is outside what the model saw in training.
+              {t("lowConfidence")}
             </p>
           ) : null}
-          {option.what_if ? (
-            <p className="text-13 text-muted-foreground">
-              Changing who is willing to stay is a what-if, not a staffing change.
-            </p>
-          ) : null}
+          {option.what_if ? <p className="text-13 text-muted-foreground">{t("whatIf")}</p> : null}
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
@@ -520,7 +529,7 @@ function ResultCard({
               aria-pressed={pinned}
             >
               {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
-              {pinned ? "Unpin" : pinFull ? "3 pinned" : "Pin to compare"}
+              {pinned ? t("unpin") : pinFull ? t("pinFull", { count: MAX_PINNED }) : t("pin")}
             </Button>
             {canApply ? (
               <Button
@@ -529,34 +538,34 @@ function ResultCard({
                 disabled={option.id === base.id || applied}
               >
                 {applied ? <Check aria-hidden /> : null}
-                {applied ? "Applied" : "Apply to tomorrow's plan"}
+                {applied ? t("applied") : t("apply")}
               </Button>
             ) : null}
           </div>
-          <p className="engraved">Model estimate, not a guarantee.</p>
+          <p className="engraved">{tc("modelEstimate")}</p>
         </div>
       }
     />
   );
 }
 
-const CLASS_LABEL = { low: "Low", moderate: "Moderate", high: "High" } as const;
-
 function ProbabilityBars({ probs }: { probs: Record<string, number> }) {
+  const t = useTranslations("scenarios");
+  const { percent } = useFormats();
   return (
     <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 text-13">
       {(["low", "moderate", "high"] as const).map((c) => {
         const p = probs[c] ?? 0;
         return (
           <div key={c} className="contents">
-            <dt className="text-muted-foreground">{CLASS_LABEL[c]}</dt>
+            <dt className="text-muted-foreground">{t(`class.${c}`)}</dt>
             <dd aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
               <span
                 className="block h-full rounded-full bg-chart-1"
                 style={{ width: `${p * 100}%` }}
               />
             </dd>
-            <dd className="tabular text-end">{Math.round(p * 100)}%</dd>
+            <dd className="tabular text-end">{percent(p)}</dd>
           </div>
         );
       })}
@@ -575,6 +584,9 @@ function Compare({
   onRemove: (id: string) => void;
   onShow: (o: OptionOut) => void;
 }) {
+  const t = useTranslations("scenarios");
+  const tc = useTranslations("common");
+  const { hours } = useFormats();
   const options = ids
     .map((id) => scenario.options.find((o) => o.id === id))
     .filter((o): o is OptionOut => Boolean(o));
@@ -585,24 +597,22 @@ function Compare({
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="compare-heading" className="font-medium">
-          Compare
+          {t("compare.title")}
         </h2>
         <span className="text-13 text-muted-foreground">
-          {options.length} of {MAX_PINNED} pinned
+          {t("compare.pinned", { count: options.length, max: MAX_PINNED })}
         </span>
       </div>
       {options.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Pin up to three options to see them side by side.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("compare.empty")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <caption className="sr-only">Pinned staffing options side by side</caption>
+            <caption className="sr-only">{t("compare.caption")}</caption>
             <thead>
               <tr className="border-b">
                 <th scope="col" className="engraved px-2 py-2 text-start">
-                  <span className="sr-only">Measure</span>
+                  <span className="sr-only">{t("compare.measure")}</span>
                 </th>
                 {options.map((o, i) => (
                   <th key={o.id} scope="col" className="px-2 py-2 text-start align-top">
@@ -612,9 +622,9 @@ function Compare({
                         className="min-h-11 text-start font-medium underline-offset-4 hover:underline"
                         onClick={() => onShow(o)}
                       >
-                        Option {i + 1}
+                        {t("compare.option", { n: i + 1 })}
                         <span className="block text-13 font-normal text-muted-foreground">
-                          {changeSummary(o)}
+                          {changeSummary(o, t)}
                         </span>
                       </button>
                       <Button
@@ -622,7 +632,7 @@ function Compare({
                         size="icon"
                         className="size-11"
                         onClick={() => onRemove(o.id)}
-                        aria-label={`Unpin option ${i + 1}`}
+                        aria-label={t("compare.unpin", { n: i + 1 })}
                       >
                         <X aria-hidden />
                       </Button>
@@ -638,7 +648,7 @@ function Compare({
                     scope="row"
                     className="px-2 py-2 text-start font-normal text-muted-foreground"
                   >
-                    {l.label}
+                    {t(`lever.${l.key}`)}
                   </th>
                   {options.map((o) => (
                     <td key={o.id} className="tabular px-2 py-2">
@@ -649,11 +659,21 @@ function Compare({
               ))}
               {(
                 [
-                  ["Most likely (h)", (o: OptionOut) => hours(o.ot_p50)],
-                  ["80% range (h)", (o: OptionOut) => `${hours(o.ot_p10)} to ${hours(o.ot_p90)}`],
-                  ["Burden", (o: OptionOut) => CLASS_LABEL[likelyClass(o.burden_probs)]],
-                  ["Added staff-hours", (o: OptionOut) => String(o.added_staff_hours)],
-                  ["Meets target", (o: OptionOut) => (o.meets_target ? "Yes" : "No")],
+                  [t("chart.colLikely"), (o: OptionOut) => hours(o.ot_p50)],
+                  [
+                    t("compare.range"),
+                    (o: OptionOut) =>
+                      t("chart.range", { low: hours(o.ot_p10), high: hours(o.ot_p90) }),
+                  ],
+                  [
+                    t("compare.burden"),
+                    (o: OptionOut) => t(`class.${likelyClass(o.burden_probs)}`),
+                  ],
+                  [t("chart.colAdded"), (o: OptionOut) => String(o.added_staff_hours)],
+                  [
+                    t("chart.colMeets"),
+                    (o: OptionOut) => (o.meets_target ? t("chart.yes") : t("chart.no")),
+                  ],
                 ] as const
               ).map(([label, cell]) => (
                 <tr key={label} className="border-b last:border-0">
@@ -672,7 +692,7 @@ function Compare({
               ))}
             </tbody>
           </table>
-          <p className="engraved mt-2">Model estimate, not a guarantee.</p>
+          <p className="engraved mt-2">{tc("modelEstimate")}</p>
         </div>
       )}
     </section>
@@ -694,17 +714,18 @@ function ApplyDialog({
   departmentId: string;
   date: string;
 }) {
+  const t = useTranslations("scenarios");
+  const tc = useTranslations("common");
+  const { hours, longDate } = useFormats();
   const apply = useApplyScenario();
-  const lines = changeLines(option, scenario.base);
+  const lines = changeLines(option, scenario.base, t);
   const confirm = () =>
     apply.mutate(
       { departmentId, date, scenarioId: scenario.id, optionId: option.id },
       {
         onSuccess: (out) => {
           onOpenChange(false);
-          toast.success(
-            `Plan updated. New forecast: ${hours(out.forecast.ot_p50)} overtime hours (most likely).`,
-          );
+          toast.success(t("applyDialog.success", { hours: hours(out.forecast.ot_p50) }));
         },
       },
     );
@@ -719,10 +740,9 @@ function ApplyDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Apply to tomorrow's plan?</DialogTitle>
+          <DialogTitle>{t("applyDialog.title")}</DialogTitle>
           <DialogDescription>
-            These changes are saved to the plan for {longDate(date)}, and the forecast is
-            recomputed.
+            {t("applyDialog.description", { date: longDate(date) })}
           </DialogDescription>
         </DialogHeader>
         <ul className="flex flex-col gap-1 rounded-md border bg-muted/40 p-3 text-sm">
@@ -733,30 +753,32 @@ function ApplyDialog({
           ))}
         </ul>
         <p className="text-sm">
-          Predicted overtime: <span className="tabular">{hours(scenario.base.ot_p50)}</span> to{" "}
-          <span className="tabular font-medium">{hours(option.ot_p50)}</span> hours (most likely).
+          {t.rich("applyDialog.predicted", {
+            from: hours(scenario.base.ot_p50),
+            to: hours(option.ot_p50),
+            b: (chunks) => <span className="tabular">{chunks}</span>,
+            n: (chunks) => <span className="tabular font-medium">{chunks}</span>,
+          })}
         </p>
         {option.low_confidence ? (
-          <p className="text-13 text-status-warning">
-            Low confidence: this staffing is outside what the model saw in training.
-          </p>
+          <p className="text-13 text-status-warning">{t("lowConfidence")}</p>
         ) : null}
-        <p className="engraved">Model estimate, not a guarantee.</p>
+        <p className="engraved">{tc("modelEstimate")}</p>
         {apply.isError ? (
           <p role="alert" className="text-sm text-destructive">
             {planChanged
-              ? "The plan changed after these scenarios were computed. Close this and run them again."
-              : (problem(apply.error).detail ?? "The plan could not be updated.")}
+              ? t("applyDialog.conflict")
+              : (problem(apply.error).detail ?? t("applyDialog.failed"))}
           </p>
         ) : null}
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline" className="min-h-11">
-              Cancel
+              {tc("cancel")}
             </Button>
           </DialogClose>
           <Button className="min-h-11" onClick={confirm} disabled={apply.isPending || planChanged}>
-            {apply.isPending ? "Applying" : "Apply changes"}
+            {apply.isPending ? t("applyDialog.applying") : t("applyDialog.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -765,11 +787,12 @@ function ApplyDialog({
 }
 
 function ScenariosSkeleton() {
+  const t = useTranslations("scenarios");
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" aria-busy="true">
       <Skeleton className="h-96" />
       <Skeleton className="h-96" />
-      <span className="sr-only">Computing staffing scenarios</span>
+      <span className="sr-only">{t("loading")}</span>
     </div>
   );
 }

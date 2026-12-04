@@ -18,11 +18,14 @@ export const ACCEPTED = [".csv", ".xlsx", ".xls"] as const;
 const PROCESSING = new Set(["uploaded", "parsed", "mapped"]);
 
 /** Client-side type and size check; the API checks magic bytes again. */
-export function checkUpload(file: File): string | null {
+/** A translator for the `imports` namespace (useTranslations("imports") or a test one). */
+export type ImportsT = (key: string, values?: Record<string, string | number>) => string;
+
+export function checkUpload(file: File, t: ImportsT): string | null {
   const name = file.name.toLowerCase();
-  if (!ACCEPTED.some((ext) => name.endsWith(ext))) return "Use a .csv, .xlsx or .xls file.";
-  if (file.size === 0) return "This file is empty.";
-  if (file.size > MAX_UPLOAD_BYTES) return "This file is larger than 10 MB.";
+  if (!ACCEPTED.some((ext) => name.endsWith(ext))) return t("check.type");
+  if (file.size === 0) return t("check.empty");
+  if (file.size > MAX_UPLOAD_BYTES) return t("check.size");
   return null;
 }
 
@@ -178,19 +181,9 @@ export async function downloadRejected(departmentId: string, jobId: string): Pro
 }
 
 /** "2 columns were removed because they looked like names or IDs. 3 cells were blocked." */
-export function phiBannerText(phi: ImportJob["phi"]): string | null {
+export function phiBannerText(phi: ImportJob["phi"], t: ImportsT): string | null {
   const parts: string[] = [];
-  if (phi.columns_removed > 0) {
-    const n = phi.columns_removed;
-    parts.push(
-      `${n} ${n === 1 ? "column was" : "columns were"} removed because ${
-        n === 1 ? "it" : "they"
-      } looked like names or IDs.`,
-    );
-  }
-  if (phi.cells_blocked > 0) {
-    const n = phi.cells_blocked;
-    parts.push(`${n} ${n === 1 ? "cell was" : "cells were"} blocked.`);
-  }
+  if (phi.columns_removed > 0) parts.push(t("phi.columns", { count: phi.columns_removed }));
+  if (phi.cells_blocked > 0) parts.push(t("phi.cells", { count: phi.cells_blocked }));
   return parts.length ? parts.join(" ") : null;
 }

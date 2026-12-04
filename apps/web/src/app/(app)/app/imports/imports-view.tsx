@@ -4,6 +4,7 @@ import { ApiError } from "@sg/contracts";
 import { ChevronsUpDown, Download, FileUp, ShieldAlert, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState, ErrorState, PageHeader } from "@/components/states";
@@ -55,16 +56,19 @@ import {
   useRemap,
   useSaveTemplate,
 } from "@/hooks/use-imports";
+import { useFieldText } from "@/lib/plan-fields";
+import { useFormats } from "@/lib/use-formats";
 import { cn } from "@/lib/utils";
 
+/** Message key under imports.status for each job status. */
 const STATUS_LABEL: Record<ImportSummary["status"], string> = {
-  uploaded: "Processing",
-  parsed: "Processing",
-  mapped: "Processing",
-  validated: "Ready to review",
-  committed: "Committed",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  uploaded: "processing",
+  parsed: "processing",
+  mapped: "processing",
+  validated: "ready",
+  committed: "committed",
+  failed: "failed",
+  cancelled: "cancelled",
 };
 const STATUS_KIND = {
   uploaded: "info",
@@ -75,22 +79,7 @@ const STATUS_KIND = {
   failed: "critical",
   cancelled: "info",
 } as const;
-const METHOD_LABEL: Record<NonNullable<ImportColumn["method"]>, string> = {
-  exact: "Exact",
-  synonym: "Synonym",
-  fuzzy: "Fuzzy",
-  template: "Template",
-  ai: "AI",
-  manual: "Manual",
-};
-
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+type Method = NonNullable<ImportColumn["method"]>;
 
 function errorText(err: unknown, fallback: string) {
   return err instanceof ApiError
@@ -116,39 +105,33 @@ export function ImportsView({ departmentId, roles }: { departmentId: string; rol
 }
 
 function ImportsHome({ departmentId }: { departmentId: string }) {
+  const t = useTranslations("imports");
+  const { dateTime } = useFormats();
   const history = useImportHistory(departmentId);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Data"
-        title="Imports"
-        description="Upload a daily log as CSV or Excel. Columns that look like names or IDs are removed before anything is stored. Nothing is saved until you commit."
-      />
+      <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
       <UploadZone departmentId={departmentId} />
       <section aria-labelledby="import-history" className="flex flex-col gap-3">
         <h2 id="import-history" className="engraved">
-          History
+          {t("history")}
         </h2>
         {history.isPending ? (
           <Skeleton className="h-32" aria-busy="true" />
         ) : history.isError ? (
-          <ErrorState title="Imports could not be loaded" onRetry={() => history.refetch()} />
+          <ErrorState title={t("historyFailed")} onRetry={() => history.refetch()} />
         ) : history.data.length === 0 ? (
-          <EmptyState
-            icon={FileUp}
-            title="No imports yet"
-            description="Uploaded files appear here."
-          />
+          <EmptyState icon={FileUp} title={t("emptyTitle")} description={t("emptyDescription")} />
         ) : (
           <Table>
-            <TableCaption className="sr-only">Import history, newest first</TableCaption>
+            <TableCaption className="sr-only">{t("historyCaption")}</TableCaption>
             <TableHeader>
               <TableRow>
-                <TableHead>File</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Rows committed</TableHead>
-                <TableHead>Who</TableHead>
-                <TableHead>When</TableHead>
+                <TableHead>{t("col.file")}</TableHead>
+                <TableHead>{t("col.status")}</TableHead>
+                <TableHead className="text-end">{t("col.rowsCommitted")}</TableHead>
+                <TableHead>{t("col.who")}</TableHead>
+                <TableHead>{t("col.when")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -163,13 +146,16 @@ function ImportsHome({ departmentId }: { departmentId: string }) {
                     </Link>
                   </TableCell>
                   <TableCell>
-                    <StatusPill status={STATUS_KIND[job.status]} label={STATUS_LABEL[job.status]} />
+                    <StatusPill
+                      status={STATUS_KIND[job.status]}
+                      label={t(`status.${STATUS_LABEL[job.status]}`)}
+                    />
                   </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">
+                  <TableCell className="text-end font-mono tabular-nums">
                     {job.rows_committed ?? "—"}
                   </TableCell>
-                  <TableCell>{job.created_by_me ? "You" : "Another steward"}</TableCell>
-                  <TableCell className="whitespace-nowrap">{when(job.created_at)}</TableCell>
+                  <TableCell>{job.created_by_me ? t("you") : t("anotherSteward")}</TableCell>
+                  <TableCell className="whitespace-nowrap">{dateTime(job.created_at)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -181,6 +167,8 @@ function ImportsHome({ departmentId }: { departmentId: string }) {
 }
 
 export function UploadZone({ departmentId }: { departmentId: string }) {
+  const t = useTranslations("imports");
+  const { percent } = useFormats();
   const router = useRouter();
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -191,7 +179,7 @@ export function UploadZone({ departmentId }: { departmentId: string }) {
 
   async function start(f: File) {
     setFile(f);
-    const problem = checkUpload(f);
+    const problem = checkUpload(f, t);
     if (problem) return setError(problem);
     setError(null);
     setProgress(0);
@@ -199,7 +187,7 @@ export function UploadZone({ departmentId }: { departmentId: string }) {
       const job = await uploadImport(departmentId, f, setProgress);
       router.push(`/app/imports?job=${job.id}`);
     } catch (err) {
-      setError(errorText(err, "The upload failed."));
+      setError(errorText(err, t("uploadFailed")));
       setProgress(null);
     }
   }
@@ -223,12 +211,12 @@ export function UploadZone({ departmentId }: { departmentId: string }) {
       )}
     >
       <Upload className="size-8 text-muted-foreground" aria-hidden />
-      <p className="font-medium">Drop a file here, or choose one</p>
+      <p className="font-medium">{t("drop")}</p>
       <p className="text-13 text-muted-foreground">
-        {ACCEPTED.join(", ")} up to 10 MB. Do not upload patient information.
+        {t("accepted", { types: ACCEPTED.join(", "), mb: 10 })}
       </p>
       <label htmlFor={inputId} className="sr-only">
-        Choose a file to import
+        {t("chooseLabel")}
       </label>
       <input
         id={inputId}
@@ -247,7 +235,7 @@ export function UploadZone({ departmentId }: { departmentId: string }) {
         onClick={() => input.current?.click()}
         disabled={progress !== null}
       >
-        <FileUp aria-hidden /> Choose file
+        <FileUp aria-hidden /> {t("choose")}
       </Button>
       {file ? (
         <div className="flex w-full max-w-sm flex-col gap-1" aria-live="polite">
@@ -255,10 +243,10 @@ export function UploadZone({ departmentId }: { departmentId: string }) {
           {progress !== null ? (
             <>
               <progress className="h-2 w-full accent-primary" value={progress} max={1}>
-                {Math.round(progress * 100)}%
+                {percent(progress)}
               </progress>
               <p className="text-13 text-muted-foreground">
-                {progress < 1 ? `Uploading ${Math.round(progress * 100)}%` : "Checking the file…"}
+                {progress < 1 ? t("uploading", { percent: percent(progress) }) : t("checking")}
               </p>
             </>
           ) : null}
@@ -282,11 +270,11 @@ function ImportReview({
   jobId: string;
   isAdmin: boolean;
 }) {
+  const t = useTranslations("imports");
   const job = useImportJob(departmentId, jobId);
   const fields = useImportFields(departmentId);
   if (job.isPending) return <Skeleton className="h-96" aria-busy="true" />;
-  if (job.isError)
-    return <ErrorState title="This import could not be loaded" onRetry={() => job.refetch()} />;
+  if (job.isError) return <ErrorState title={t("jobFailed")} onRetry={() => job.refetch()} />;
   return (
     <ReviewScreen
       departmentId={departmentId}
@@ -308,6 +296,9 @@ export function ReviewScreen({
   fields: FieldOption[];
   isAdmin: boolean;
 }) {
+  const t = useTranslations("imports");
+  const tc = useTranslations("common");
+  const { percent } = useFormats();
   const remap = useRemap(departmentId, job.id);
   const commit = useCommitImport(departmentId, job.id);
   const cancel = useCancelImport(departmentId, job.id);
@@ -315,14 +306,14 @@ export function ReviewScreen({
   const [confirm, setConfirm] = useState(false);
   const [overwrite, setOverwrite] = useState(false);
   const open = ["uploaded", "parsed", "mapped", "validated"].includes(job.status);
-  const banner = phiBannerText(job.phi);
+  const banner = phiBannerText(job.phi, t);
   const v = job.validation;
 
   async function onRemap(column: string, field: string | null) {
     try {
       await remap.mutateAsync({ [column]: field });
     } catch (err) {
-      toast.error(errorText(err, "That mapping could not be applied"));
+      toast.error(errorText(err, t("remapFailed")));
     }
   }
 
@@ -331,13 +322,16 @@ export function ReviewScreen({
       const out = await commit.mutateAsync(overwrite);
       setConfirm(false);
       const skipped = out.skipped_dates.length
-        ? ` ${out.skipped_dates.length} existing day${out.skipped_dates.length === 1 ? "" : "s"} skipped.`
+        ? ` ${t("skipped", { count: out.skipped_dates.length })}`
         : "";
-      toast.success(`${out.rows_committed} rows committed.${skipped}`, {
-        action: { label: "Shift history", onClick: () => window.location.assign("/app/history") },
+      toast.success(`${t("committedToast", { count: out.rows_committed })}${skipped}`, {
+        action: {
+          label: t("shiftHistory"),
+          onClick: () => window.location.assign("/app/history"),
+        },
       });
     } catch (err) {
-      toast.error(errorText(err, "Commit failed"));
+      toast.error(errorText(err, t("commitFailed")));
     }
   }
 
@@ -351,29 +345,30 @@ export function ReviewScreen({
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      toast.error(errorText(err, "Download failed"));
+      toast.error(errorText(err, t("downloadFailed")));
     }
   }
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Imports · review"
+        eyebrow={t("reviewEyebrow")}
         title={job.original_filename}
-        description="Check how each column maps, fix anything marked uncertain, then commit the valid rows."
+        description={t("reviewDescription")}
         actions={
           <>
             <Button variant="outline" className="min-h-11" asChild>
-              <Link href="/app/imports">Back to imports</Link>
+              <Link href="/app/imports">{t("backToImports")}</Link>
             </Button>
-            <StatusPill status={STATUS_KIND[job.status]} label={STATUS_LABEL[job.status]} />
+            <StatusPill
+              status={STATUS_KIND[job.status]}
+              label={t(`status.${STATUS_LABEL[job.status]}`)}
+            />
           </>
         }
       />
 
-      {job.parse?.error ? (
-        <ErrorState title="The file could not be read" detail={job.parse.error} />
-      ) : null}
+      {job.parse?.error ? <ErrorState title={t("readFailed")} detail={job.parse.error} /> : null}
 
       {banner ? (
         <div
@@ -382,24 +377,26 @@ export function ReviewScreen({
         >
           <ShieldAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
           <div>
-            <p className="font-medium">Possible identifiers removed</p>
-            <p className="text-sm">{banner} The removed values are not stored or shown.</p>
+            <p className="font-medium">{t("phi.title")}</p>
+            <p className="text-sm">
+              {banner} {t("phi.notStored")}
+            </p>
           </div>
         </div>
       ) : null}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Readout
-          label="Sheet"
+          label={t("readout.sheet")}
           value={job.parse?.sheet ?? (job.parse?.file_type === "csv" ? "CSV" : "—")}
         />
         <Readout
-          label="Header row"
+          label={t("readout.headerRow")}
           value={job.parse?.header_rows.map((r) => r + 1).join(" + ") || "—"}
         />
-        <Readout label="Rows" value={String(job.parse?.rows ?? 0)} mono />
+        <Readout label={t("readout.rows")} value={String(job.parse?.rows ?? 0)} mono />
         <Readout
-          label="Valid / invalid"
+          label={t("readout.validInvalid")}
           value={`${v.valid_rows} / ${v.invalid_rows}`}
           mono
           tone={v.invalid_rows ? "warning" : "good"}
@@ -408,17 +405,17 @@ export function ReviewScreen({
 
       <section aria-labelledby="mapping" className="flex flex-col gap-3">
         <h2 id="mapping" className="engraved">
-          Column mapping
+          {t("mapping.title")}
         </h2>
         <Table>
-          <TableCaption className="sr-only">Source columns and the fields they map to</TableCaption>
+          <TableCaption className="sr-only">{t("mapping.caption")}</TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead>Source column</TableHead>
-              <TableHead>Sample values</TableHead>
-              <TableHead>Maps to</TableHead>
-              <TableHead>Method</TableHead>
-              <TableHead>Confidence</TableHead>
+              <TableHead>{t("mapping.source")}</TableHead>
+              <TableHead>{t("mapping.samples")}</TableHead>
+              <TableHead>{t("mapping.mapsTo")}</TableHead>
+              <TableHead>{t("mapping.method")}</TableHead>
+              <TableHead>{t("mapping.confidence")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -427,7 +424,7 @@ export function ReviewScreen({
                 <TableCell className="font-medium">{col.column}</TableCell>
                 <TableCell className="max-w-56 truncate font-mono text-13 text-muted-foreground">
                   {col.phi_flagged ? (
-                    <span className="font-sans italic">Hidden (possible identifiers)</span>
+                    <span className="font-sans italic">{t("mapping.hidden")}</span>
                   ) : (
                     (col.samples ?? []).join(", ") || "—"
                   )}
@@ -445,10 +442,10 @@ export function ReviewScreen({
                 <TableCell>
                   {col.method ? (
                     <span className="rounded-sm border px-1.5 py-0.5 text-xs font-medium">
-                      {METHOD_LABEL[col.method]}
+                      {t(`method.${col.method as Method}`)}
                     </span>
                   ) : (
-                    <span className="text-muted-foreground">Unmapped</span>
+                    <span className="text-muted-foreground">{t("mapping.unmapped")}</span>
                   )}
                 </TableCell>
                 <TableCell>
@@ -456,11 +453,11 @@ export function ReviewScreen({
                     col.uncertain ? (
                       <StatusPill
                         status="warning"
-                        label={`Uncertain ${Math.round(col.confidence * 100)}%`}
+                        label={t("mapping.uncertain", { percent: percent(col.confidence) })}
                       />
                     ) : (
                       <span className="font-mono tabular-nums text-13">
-                        {Math.round(col.confidence * 100)}%
+                        {percent(col.confidence)}
                       </span>
                     )
                   ) : null}
@@ -470,9 +467,7 @@ export function ReviewScreen({
           </TableBody>
         </Table>
         {job.columns.some((c) => c.suggested_field) ? (
-          <p className="text-13 text-muted-foreground">
-            AI suggestions are shown but never applied. Pick the suggested field to accept it.
-          </p>
+          <p className="text-13 text-muted-foreground">{t("mapping.aiNote")}</p>
         ) : null}
       </section>
 
@@ -485,7 +480,7 @@ export function ReviewScreen({
           disabled={!open || v.valid_rows === 0 || commit.isPending}
           onClick={() => setConfirm(true)}
         >
-          Commit {v.valid_rows} valid rows
+          {t("commitValid", { count: v.valid_rows })}
         </Button>
         <Button
           variant="outline"
@@ -494,13 +489,13 @@ export function ReviewScreen({
           onClick={async () => {
             try {
               await template.mutateAsync();
-              toast.success("Mapping saved. The next file with these columns maps itself.");
+              toast.success(t("templateSaved"));
             } catch (err) {
-              toast.error(errorText(err, "The template could not be saved"));
+              toast.error(errorText(err, t("templateFailed")));
             }
           }}
         >
-          Save mapping as template
+          {t("saveTemplate")}
         </Button>
         <Button
           variant="outline"
@@ -508,7 +503,7 @@ export function ReviewScreen({
           disabled={v.invalid_rows === 0}
           onClick={onRejected}
         >
-          <Download aria-hidden /> Rejected rows
+          <Download aria-hidden /> {t("rejectedRows")}
         </Button>
         <Button
           variant="ghost"
@@ -516,21 +511,18 @@ export function ReviewScreen({
           disabled={!open || cancel.isPending}
           onClick={async () => {
             await cancel.mutateAsync();
-            toast.success("Import cancelled and the file deleted");
+            toast.success(t("cancelled"));
           }}
         >
-          <X aria-hidden /> Cancel import
+          <X aria-hidden /> {t("cancelImport")}
         </Button>
       </div>
 
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Commit {v.valid_rows} rows as real data?</DialogTitle>
-            <DialogDescription>
-              Plans and approved shift logs are created for each valid day. Days that already have
-              real data are skipped. The commit is recorded in the audit log.
-            </DialogDescription>
+            <DialogTitle>{t("commitDialog.title", { count: v.valid_rows })}</DialogTitle>
+            <DialogDescription>{t("commitDialog.description")}</DialogDescription>
           </DialogHeader>
           {isAdmin ? (
             <label className="flex items-center gap-2 text-sm">
@@ -540,15 +532,15 @@ export function ReviewScreen({
                 checked={overwrite}
                 onChange={(e) => setOverwrite(e.target.checked)}
               />
-              Replace days that already have real data (department admin)
+              {t("commitDialog.overwrite")}
             </label>
           ) : null}
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirm(false)}>
-              Back
+              {tc("back")}
             </Button>
             <Button onClick={onCommit} disabled={commit.isPending}>
-              Commit rows
+              {t("commitDialog.confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -599,9 +591,11 @@ function FieldPicker({
   disabled: boolean;
   onChange: (field: string | null) => void;
 }) {
+  const t = useTranslations("imports");
+  const ft = useFieldText();
   const [open, setOpen] = useState(false);
   const label = (name: string | null) =>
-    name ? (fields.find((f) => f.name === name)?.label ?? name) : null;
+    name ? ft.label(name, fields.find((f) => f.name === name)?.label) : null;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -609,21 +603,24 @@ function FieldPicker({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          aria-label={`Field for column ${column}`}
+          aria-label={t("picker.fieldFor", { column })}
           className="min-h-11 w-56 justify-between"
           disabled={disabled}
         >
           <span className={cn("truncate", !value && "text-muted-foreground")}>
-            {label(value) ?? (suggestion ? `Suggested: ${label(suggestion)}` : "Leave out")}
+            {label(value) ??
+              (suggestion
+                ? t("picker.suggested", { field: label(suggestion) ?? suggestion })
+                : t("picker.leaveOut"))}
           </span>
           <ChevronsUpDown className="size-4 opacity-60" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-0">
         <Command>
-          <CommandInput placeholder="Search fields" />
+          <CommandInput placeholder={t("picker.search")} />
           <CommandList>
-            <CommandEmpty>No field matches.</CommandEmpty>
+            <CommandEmpty>{t("picker.none")}</CommandEmpty>
             <CommandGroup>
               <CommandItem
                 value="leave out"
@@ -632,12 +629,12 @@ function FieldPicker({
                   onChange(null);
                 }}
               >
-                Leave this column out
+                {t("picker.leaveColumnOut")}
               </CommandItem>
               {fields.map((f) => (
                 <CommandItem
                   key={f.name}
-                  value={`${f.label} ${f.name}`}
+                  value={`${ft.label(f.name, f.label)} ${f.name}`}
                   onSelect={() => {
                     setOpen(false);
                     onChange(f.name);
@@ -645,12 +642,12 @@ function FieldPicker({
                 >
                   <span className="flex flex-col">
                     <span>
-                      {f.label}
-                      {f.name === suggestion ? " (suggested)" : ""}
+                      {ft.label(f.name, f.label)}
+                      {f.name === suggestion ? ` ${t("picker.suggestedMark")}` : ""}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {f.description}
-                      {f.unit ? ` · ${f.unit}` : ""}
+                      {f.unit ? ` · ${ft.unit(f.name, f.unit)}` : ""}
                     </span>
                   </span>
                 </CommandItem>
@@ -664,6 +661,7 @@ function FieldPicker({
 }
 
 function ValidationErrors({ errors }: { errors: ImportJob["validation"]["errors"] }) {
+  const t = useTranslations("imports");
   const [column, setColumn] = useState<string>("all");
   const columns = useMemo(
     () => [...new Set(errors.map((e) => e.column ?? "row"))].sort(),
@@ -674,17 +672,17 @@ function ValidationErrors({ errors }: { errors: ImportJob["validation"]["errors"
     <section aria-labelledby="validation" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 id="validation" className="engraved">
-          Validation
+          {t("validation.title")}
         </h2>
         {errors.length ? (
           <label className="flex items-center gap-2 text-sm">
-            Column
+            {t("validation.column")}
             <select
               className="min-h-11 rounded-md border bg-background px-2"
               value={column}
               onChange={(e) => setColumn(e.target.value)}
             >
-              <option value="all">All columns</option>
+              <option value="all">{t("validation.allColumns")}</option>
               {columns.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -695,29 +693,29 @@ function ValidationErrors({ errors }: { errors: ImportJob["validation"]["errors"
         ) : null}
       </div>
       {errors.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Every row passed validation.</p>
+        <p className="text-sm text-muted-foreground">{t("validation.allPassed")}</p>
       ) : (
         <Table>
-          <TableCaption className="sr-only">Validation errors by row and column</TableCaption>
+          <TableCaption className="sr-only">{t("validation.caption")}</TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead className="text-right">Row</TableHead>
-              <TableHead>Column</TableHead>
-              <TableHead>Value</TableHead>
-              <TableHead>Message</TableHead>
+              <TableHead className="text-end">{t("validation.row")}</TableHead>
+              <TableHead>{t("validation.column")}</TableHead>
+              <TableHead>{t("validation.value")}</TableHead>
+              <TableHead>{t("validation.message")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {shown.slice(0, 200).map((e, i) => (
               <TableRow key={`${e.row}-${e.column}-${i}`}>
-                <TableCell className="text-right font-mono tabular-nums">
+                <TableCell className="text-end font-mono tabular-nums">
                   {e.row === null ? "—" : e.row + 1}
                 </TableCell>
-                <TableCell>{e.column ?? "Whole row"}</TableCell>
+                <TableCell>{e.column ?? t("validation.wholeRow")}</TableCell>
                 <TableCell className="font-mono text-13">{e.value ?? "—"}</TableCell>
                 <TableCell>
                   {e.kind === "blocked" ? (
-                    <StatusPill status="info" label="Cell blocked; row still imports" />
+                    <StatusPill status="info" label={t("validation.blocked")} />
                   ) : (
                     e.message
                   )}
@@ -743,23 +741,23 @@ function Preview({
     for (const r of rows) for (const k of Object.keys(r.cells)) seen.add(k);
     return fields.map((f) => f.name).filter((n) => seen.has(n));
   }, [rows, fields]);
+  const t = useTranslations("imports");
+  const ft = useFieldText();
   if (!rows.length) return null;
-  const label = (n: string) => fields.find((f) => f.name === n)?.label ?? n;
+  const label = (n: string) => ft.label(n, fields.find((f) => f.name === n)?.label);
   return (
     <section aria-labelledby="preview" className="flex flex-col gap-3">
       <h2 id="preview" className="engraved">
-        Preview (first {rows.length} rows)
+        {t("preview.title", { count: rows.length })}
       </h2>
-      <p className="text-13 text-muted-foreground">
-        Highlighted cells were normalized; hover or focus one to see the value in your file.
-      </p>
+      <p className="text-13 text-muted-foreground">{t("preview.hint")}</p>
       <TooltipProvider>
         <div className="overflow-x-auto rounded-lg border">
           <Table>
-            <TableCaption className="sr-only">Transformed rows as they will be stored</TableCaption>
+            <TableCaption className="sr-only">{t("preview.caption")}</TableCaption>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-right">Row</TableHead>
+                <TableHead className="text-end">{t("validation.row")}</TableHead>
                 {cols.map((c) => (
                   <TableHead key={c} className="whitespace-nowrap">
                     {label(c)}
@@ -770,14 +768,14 @@ function Preview({
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.row}>
-                  <TableCell className="text-right font-mono tabular-nums">{r.row + 1}</TableCell>
+                  <TableCell className="text-end font-mono tabular-nums">{r.row + 1}</TableCell>
                   {cols.map((c) => {
                     const cell = r.cells[c];
                     if (!cell) return <TableCell key={c} />;
                     if (cell.hidden)
                       return (
                         <TableCell key={c} className="italic text-muted-foreground">
-                          text (hidden)
+                          {t("preview.hidden")}
                         </TableCell>
                       );
                     const text = cell.value === null ? "—" : String(cell.value);
@@ -789,12 +787,17 @@ function Preview({
                               <span
                                 tabIndex={0}
                                 className="rounded-sm bg-status-info-bg px-1 text-status-info"
-                                aria-label={`${text}, was ${cell.original}`}
+                                aria-label={t("preview.was", {
+                                  text,
+                                  original: String(cell.original),
+                                })}
                               >
                                 {text}
                               </span>
                             </TooltipTrigger>
-                            <TooltipContent>In your file: {cell.original}</TooltipContent>
+                            <TooltipContent>
+                              {t("preview.inFile", { original: String(cell.original) })}
+                            </TooltipContent>
                           </Tooltip>
                         ) : (
                           text

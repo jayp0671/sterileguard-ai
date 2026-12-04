@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ReauthDialog } from "@/components/auth/reauth-dialog";
 import { DataTable, dataTableColumns } from "@/components/data-table";
@@ -48,23 +49,32 @@ import {
   useShifts,
   useTransition,
 } from "@/hooks/use-shifts";
+import { useFormats } from "@/lib/use-formats";
 
 const LEADS = ["supervisor", "dept_admin"];
-const STATUS_LABEL: Record<ShiftStatus, string> = {
-  draft: "Draft",
-  submitted: "Submitted",
-  approved: "Approved",
-};
-const ROLE_LABEL: Record<string, string> = {
-  technician: "Technician",
-  supervisor: "Supervisor",
-  dept_admin: "Dept admin",
-  data_steward: "Data steward",
-  platform_admin: "Platform admin",
-};
-const h = (v: number | null | undefined) => (v === null || v === undefined ? "–" : v.toFixed(1));
-const signed = (v: number | null | undefined) =>
-  v === null || v === undefined ? "–" : `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+const ROLES = ["technician", "supervisor", "dept_admin", "data_steward", "platform_admin"];
+
+/** One-decimal hours ("–" when missing) and the signed error, in the user's locale. */
+function useHourText() {
+  const { hours } = useFormats();
+  return useMemo(
+    () => ({
+      h: (v: number | null | undefined) => (v === null || v === undefined ? "–" : hours(v)),
+      signed: (v: number | null | undefined) =>
+        v === null || v === undefined ? "–" : `${v > 0 ? "+" : ""}${hours(v)}`,
+    }),
+    [hours],
+  );
+}
+
+/** Role names (roles.<role>), "–" for none or unknown. */
+export function useRoleLabel() {
+  const t = useTranslations("roles");
+  return useCallback(
+    (role: string | null | undefined) => (role && ROLES.includes(role) ? t(role) : "–"),
+    [t],
+  );
+}
 
 function isoDaysAgo(days: number): string {
   const d = new Date();
@@ -75,6 +85,10 @@ function isoDaysAgo(days: number): string {
 type Row = ShiftOut & { select: string; actions: string };
 
 export function ShiftHistory({ departmentId, roles }: { departmentId: string; roles: string[] }) {
+  const t = useTranslations("shiftHistory");
+  const tc = useTranslations("common");
+  const roleLabel = useRoleLabel();
+  const { h, signed } = useHourText();
   const isLead = roles.some((r) => LEADS.includes(r));
   const isAdmin = roles.includes("dept_admin");
   const router = useRouter();
@@ -108,14 +122,14 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
       ...(isLead
         ? [
             col.accessor("select", {
-              header: "Select",
+              header: t("col.select"),
               enableSorting: false,
               cell: (c) =>
                 c.row.original.status === "submitted" ? (
                   <input
                     type="checkbox"
                     className="size-5"
-                    aria-label={`Select ${c.row.original.shift_date}`}
+                    aria-label={t("selectDay", { date: c.row.original.shift_date })}
                     checked={selected.has(c.row.original.id)}
                     onChange={() => toggle(c.row.original.id)}
                   />
@@ -123,20 +137,20 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
             }),
           ]
         : []),
-      col.accessor("shift_date", { header: "Date" }),
+      col.accessor("shift_date", { header: t("col.date") }),
       col.accessor("ot_labor_hours", {
-        header: "Overtime h",
+        header: t("col.overtime"),
         meta: { numeric: true },
         cell: (c) => h(c.getValue()),
       }),
       col.accessor((r) => r.forecast?.ot_p50 ?? null, {
         id: "predicted",
-        header: "Predicted h",
+        header: t("col.predicted"),
         meta: { numeric: true },
         cell: (c) => h(c.getValue()),
       }),
       col.accessor("error", {
-        header: "Error h",
+        header: t("col.error"),
         meta: { numeric: true },
         cell: (c) => signed(c.getValue()),
       }),
@@ -149,43 +163,43 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
               : "no",
         {
           id: "inside",
-          header: "In range",
+          header: t("col.inRange"),
           cell: (c) => <RangeIcon inside={c.row.original.inside_range} />,
         },
       ),
       col.accessor("status", {
-        header: "Status",
+        header: t("col.status"),
         cell: (c) => (
           <span className="inline-flex items-center gap-1.5">
             <Badge variant={c.getValue() === "approved" ? "default" : "secondary"}>
-              {STATUS_LABEL[c.getValue()]}
+              {t(`status.${c.getValue()}`)}
             </Badge>
             {c.row.original.source === "simulated" ? (
-              <span className="text-13 text-muted-foreground">Simulated</span>
+              <span className="text-13 text-muted-foreground">{t("simulated")}</span>
             ) : null}
           </span>
         ),
       }),
-      col.accessor((r) => ROLE_LABEL[r.author_role ?? ""] ?? "–", {
+      col.accessor((r) => roleLabel(r.author_role), {
         id: "author",
-        header: "Logged by",
+        header: t("col.loggedBy"),
       }),
       col.accessor("actions", {
-        header: "Details",
+        header: t("col.details"),
         enableSorting: false,
         cell: (c) => (
           <Button
             variant="ghost"
             className="min-h-11"
             onClick={() => setOpen(c.row.original.id)}
-            aria-label={`Details for ${c.row.original.shift_date}`}
+            aria-label={t("detailsFor", { date: c.row.original.shift_date })}
           >
-            Open
+            {t("open")}
           </Button>
         ),
       }),
     ]);
-  }, [isLead, selected]);
+  }, [isLead, selected, t, h, signed, roleLabel]);
 
   async function approveSelected() {
     const ids = [...selected];
@@ -195,8 +209,8 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
     const ok = results.filter((r) => r.status === "fulfilled").length;
     setSelected(new Set());
     setConfirmBulk(false);
-    if (ok === ids.length) toast.success(`${ok} shift${ok === 1 ? "" : "s"} approved`);
-    else toast.error(`${ok} of ${ids.length} approved; the rest changed or were not submitted`);
+    if (ok === ids.length) toast.success(t("approvedToast", { count: ok }));
+    else toast.error(t("approvedPartial", { ok, total: ids.length }));
   }
 
   async function download(token: string) {
@@ -211,26 +225,26 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      toast.error(err instanceof ApiError ? (err.detail ?? err.title) : "Export failed");
+      toast.error(err instanceof ApiError ? (err.detail ?? err.title) : t("exportFailed"));
     }
   }
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Shift history"
-        title="Predicted vs actual"
-        description="Each logged day with the forecast made for it: the error and whether the actual fell inside the 80% range."
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        description={t("description")}
         actions={
           <>
             <Button asChild className="min-h-11">
               <Link href="/app/log">
-                <PencilLine aria-hidden /> Log a shift
+                <PencilLine aria-hidden /> {t("logShift")}
               </Link>
             </Button>
             {isLead ? (
               <Button variant="outline" className="min-h-11" onClick={() => setReauth(true)}>
-                <Download aria-hidden /> Export CSV
+                <Download aria-hidden /> {t("exportCsv")}
               </Button>
             ) : null}
           </>
@@ -239,7 +253,7 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <Label htmlFor="f-status">Status</Label>
+          <Label htmlFor="f-status">{t("col.status")}</Label>
           <select
             id="f-status"
             className="h-11 rounded-md border bg-card px-3 text-sm"
@@ -248,14 +262,14 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
               setFilters((f) => ({ ...f, status: (e.target.value || undefined) as ShiftStatus }))
             }
           >
-            <option value="">All</option>
-            <option value="draft">Draft</option>
-            <option value="submitted">Submitted</option>
-            <option value="approved">Approved</option>
+            <option value="">{t("all")}</option>
+            <option value="draft">{t("status.draft")}</option>
+            <option value="submitted">{t("status.submitted")}</option>
+            <option value="approved">{t("status.approved")}</option>
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="f-from">From</Label>
+          <Label htmlFor="f-from">{t("from")}</Label>
           <Input
             id="f-from"
             type="date"
@@ -265,7 +279,7 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
           />
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="f-to">To</Label>
+          <Label htmlFor="f-to">{t("to")}</Label>
           <Input
             id="f-to"
             type="date"
@@ -280,7 +294,7 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
             disabled={selected.size === 0}
             onClick={() => setConfirmBulk(true)}
           >
-            <CheckCheck aria-hidden /> Approve selected ({selected.size})
+            <CheckCheck aria-hidden /> {t("approveSelected", { count: selected.size })}
           </Button>
         ) : null}
       </div>
@@ -289,53 +303,44 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
         <Skeleton className="h-96" aria-busy="true" />
       ) : shifts.isError ? (
         <ErrorState
-          title="The shift history could not be loaded"
+          title={t("loadFailed")}
           detail={shifts.error instanceof ApiError ? shifts.error.detail : undefined}
           onRetry={() => void shifts.refetch()}
         />
       ) : data.length === 0 ? (
-        <EmptyState
-          icon={History}
-          title="No shifts logged in this range"
-          description="Log what happened after a shift to compare it with the forecast."
-        />
+        <EmptyState icon={History} title={t("emptyTitle")} description={t("emptyDescription")} />
       ) : (
-        <DataTable data={data} columns={columns} caption="Shift history" pageSize={20} />
+        <DataTable data={data} columns={columns} caption={t("eyebrow")} pageSize={20} />
       )}
       {isLead && approvable.length > 0 && selected.size === 0 ? (
         <p className="text-13 text-muted-foreground">
-          {approvable.length} submitted shift{approvable.length === 1 ? "" : "s"} waiting for
-          approval.
+          {t("waiting", { count: approvable.length })}
         </p>
       ) : null}
 
       <Dialog open={confirmBulk} onOpenChange={setConfirmBulk}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              Approve {selected.size} shift{selected.size === 1 ? "" : "s"}?
-            </DialogTitle>
-            <DialogDescription>
-              Approved rows are locked. Only a department admin can reopen one, with a reason.
-            </DialogDescription>
+            <DialogTitle>{t("approveTitle", { count: selected.size })}</DialogTitle>
+            <DialogDescription>{t("approveDescription")}</DialogDescription>
           </DialogHeader>
           <ul className="flex flex-col gap-1 text-sm">
             {data
               .filter((s) => selected.has(s.id))
               .map((s) => (
                 <li key={s.id} className="tabular">
-                  {s.shift_date}: {h(s.ot_labor_hours)} h
+                  {t("dayHours", { date: s.shift_date, hours: h(s.ot_labor_hours) })}
                 </li>
               ))}
           </ul>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline" className="min-h-11">
-                Cancel
+                {tc("cancel")}
               </Button>
             </DialogClose>
             <Button className="min-h-11" onClick={() => void approveSelected()}>
-              Approve
+              {t("approve")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -344,7 +349,7 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
       <ReauthDialog
         open={reauth}
         onOpenChange={setReauth}
-        action="export shift history"
+        action={t("reauthAction")}
         onVerified={(token) => void download(token)}
       />
 
@@ -360,20 +365,21 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
 }
 
 function RangeIcon({ inside }: { inside: boolean | null | undefined }) {
+  const t = useTranslations("shiftHistory");
   if (inside === null || inside === undefined)
     return (
       <span className="inline-flex items-center gap-1 text-muted-foreground">
         <Minus className="size-4" aria-hidden />
-        <span className="sr-only">No forecast</span>
+        <span className="sr-only">{t("noForecast")}</span>
       </span>
     );
   return inside ? (
     <span className="inline-flex items-center gap-1 text-status-good">
-      <CircleCheck className="size-4" aria-hidden /> Yes
+      <CircleCheck className="size-4" aria-hidden /> {t("yes")}
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 text-status-warning">
-      <CircleX className="size-4" aria-hidden /> No
+      <CircleX className="size-4" aria-hidden /> {t("no")}
     </span>
   );
 }
@@ -391,6 +397,10 @@ function ShiftDrawer({
   isLead: boolean;
   isAdmin: boolean;
 }) {
+  const t = useTranslations("shiftHistory");
+  const roleLabel = useRoleLabel();
+  const { h, signed } = useHourText();
+  const { dateTime } = useFormats();
   const shift = useShift(departmentId, id);
   const transition = useTransition(departmentId);
   const [reason, setReason] = useState("");
@@ -402,7 +412,11 @@ function ShiftDrawer({
         onSuccess: () => {
           setReason("");
           toast.success(
-            action === "reopen" ? "Reopened" : action === "approve" ? "Approved" : "Submitted",
+            action === "reopen"
+              ? t("reopened")
+              : action === "approve"
+                ? t("status.approved")
+                : t("status.submitted"),
           );
           void shift.refetch();
         },
@@ -410,28 +424,42 @@ function ShiftDrawer({
     );
   const fields: [string, string][] = s
     ? [
-        ["Overtime", `${h(s.ot_labor_hours)} h`],
+        [t("field.overtime"), t("hoursValue", { hours: h(s.ot_labor_hours) })],
         [
-          "Forecast",
+          t("field.forecast"),
           s.forecast
-            ? `${h(s.forecast.ot_p50)} h (range ${h(s.forecast.ot_p10)} to ${h(s.forecast.ot_p90)})`
-            : "None for this date",
+            ? t("forecastValue", {
+                p50: h(s.forecast.ot_p50),
+                p10: h(s.forecast.ot_p10),
+                p90: h(s.forecast.ot_p90),
+              })
+            : t("noForecastDate"),
         ],
-        ["Error", s.error === null || s.error === undefined ? "–" : `${signed(s.error)} h`],
-        ["Emergency and intake", String(s.emergency_intake_patients ?? "–")],
-        ["Returned unused", String(s.returned_unused_estimate ?? "–")],
-        ["Downtime", s.equipment_downtime_minutes ? `${s.equipment_downtime_minutes} min` : "–"],
-        ["Status", STATUS_LABEL[s.status]],
-        ["Logged by", ROLE_LABEL[s.author_role ?? ""] ?? "–"],
-        ["Source", s.source === "real" ? "Real" : "Simulated"],
+        [
+          t("field.error"),
+          s.error === null || s.error === undefined
+            ? "–"
+            : t("hoursValue", { hours: signed(s.error) }),
+        ],
+        [t("field.emergency"), String(s.emergency_intake_patients ?? "–")],
+        [t("field.returned"), String(s.returned_unused_estimate ?? "–")],
+        [
+          t("field.downtime"),
+          s.equipment_downtime_minutes
+            ? t("minutesValue", { minutes: s.equipment_downtime_minutes })
+            : "–",
+        ],
+        [t("col.status"), t(`status.${s.status}`)],
+        [t("col.loggedBy"), roleLabel(s.author_role)],
+        [t("field.source"), s.source === "real" ? t("real") : t("simulated")],
       ]
     : [];
   return (
     <Sheet open={Boolean(id)} onOpenChange={(o) => (o ? null : onClose())}>
       <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>{s ? `Shift ${s.shift_date}` : "Shift"}</SheetTitle>
-          <SheetDescription>Every field, and who changed what.</SheetDescription>
+          <SheetTitle>{s ? t("shiftTitle", { date: s.shift_date }) : t("shift")}</SheetTitle>
+          <SheetDescription>{t("drawerDescription")}</SheetDescription>
         </SheetHeader>
         {shift.isPending ? (
           <Skeleton className="h-64" />
@@ -447,29 +475,31 @@ function ShiftDrawer({
             </dl>
             {s.notes ? (
               <div>
-                <p className="engraved">Notes</p>
+                <p className="engraved">{t("notes")}</p>
                 <p className="text-sm">{s.notes}</p>
               </div>
             ) : null}
             {s.reopen_reason ? (
-              <p className="text-13 text-muted-foreground">Reopened: {s.reopen_reason}</p>
+              <p className="text-13 text-muted-foreground">
+                {t("reopenedReason", { reason: s.reopen_reason })}
+              </p>
             ) : null}
 
             <div className="flex flex-wrap gap-2">
               {s.status === "draft" && (s.mine || isLead) ? (
                 <Button className="min-h-11" onClick={() => act("submit")}>
-                  Submit
+                  {t("submit")}
                 </Button>
               ) : null}
               {s.status === "submitted" && isLead ? (
                 <Button className="min-h-11" onClick={() => act("approve")}>
-                  Approve
+                  {t("approve")}
                 </Button>
               ) : null}
             </div>
             {s.status === "approved" && isAdmin ? (
               <div className="flex flex-col gap-2 border-t pt-3">
-                <Label htmlFor="reopen-reason">Reason to reopen</Label>
+                <Label htmlFor="reopen-reason">{t("reopenReason")}</Label>
                 <Textarea
                   id="reopen-reason"
                   value={reason}
@@ -482,7 +512,7 @@ function ShiftDrawer({
                   disabled={reason.trim().length < 3}
                   onClick={() => act("reopen")}
                 >
-                  Reopen
+                  {t("reopen")}
                 </Button>
               </div>
             ) : null}
@@ -490,7 +520,7 @@ function ShiftDrawer({
               <p role="alert" className="text-sm text-destructive">
                 {transition.error instanceof ApiError
                   ? (transition.error.detail ?? transition.error.title)
-                  : "The change could not be saved."}
+                  : t("saveFailed")}
               </p>
             ) : null}
 
@@ -500,18 +530,22 @@ function ShiftDrawer({
                 className="flex flex-col gap-2 border-t pt-3"
               >
                 <h3 id="audit-heading" className="engraved">
-                  Audit trail
+                  {t("auditTrail")}
                 </h3>
                 <ol className="flex flex-col gap-2 text-13">
                   {s.audit.map((a) => (
                     <li key={`${a.occurred_at}-${a.action}`} className="rounded-md border p-2">
                       <p className="font-medium">
-                        {a.action} · {new Date(a.occurred_at).toLocaleString("en-US")}
+                        {a.action} · {dateTime(a.occurred_at)}
                       </p>
                       <ul className="text-muted-foreground">
                         {Object.entries(a.changes).map(([field, [from, to]]) => (
                           <li key={field}>
-                            {field}: {String(from ?? "–")} to {String(to ?? "–")}
+                            {t("auditChange", {
+                              field,
+                              from: String(from ?? "–"),
+                              to: String(to ?? "–"),
+                            })}
                           </li>
                         ))}
                       </ul>
@@ -522,7 +556,7 @@ function ShiftDrawer({
             ) : null}
           </div>
         ) : (
-          <p className="px-4 text-sm text-muted-foreground">This shift could not be loaded.</p>
+          <p className="px-4 text-sm text-muted-foreground">{t("shiftLoadFailed")}</p>
         )}
       </SheetContent>
     </Sheet>

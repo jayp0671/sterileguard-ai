@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 import en from "@/messages/en.json";
-import { LOCALE_COOKIE, PSEUDO_LOCALE, resolveLocale, withFallback } from "./config";
+import { LOCALE_COOKIE, PSEUDO_LOCALE, resolveLocale, TIME_ZONE, withFallback } from "./config";
 
 type Tree = Parameters<typeof withFallback>[0];
 
@@ -13,12 +13,13 @@ export default getRequestConfig(async () => {
     acceptLanguage: hdrs.get("accept-language"),
     allowPseudo: process.env.NEXT_PUBLIC_APP_ENV !== "production",
   });
-  if (locale === "en") return { locale, messages: en };
+  if (locale === "en") return { locale, messages: en, timeZone: TIME_ZONE };
   const loaded = (await import(`../messages/${locale}.json`).catch(() => ({ default: {} })))
     .default as Tree;
   return {
     // The pseudo-locale renders as English for Intl formatting.
     locale: locale === PSEUDO_LOCALE ? "en" : locale,
     messages: withFallback(en as unknown as Tree, loaded),
+    timeZone: TIME_ZONE,
   };
 });

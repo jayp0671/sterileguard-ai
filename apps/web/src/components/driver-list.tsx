@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export type Driver = { sentence: string; hours: number };
@@ -9,6 +10,8 @@ export type Driver = { sentence: string; hours: number };
  * value carry the direction too, so color is never the only cue.
  */
 export function DriverList({ drivers, className }: { drivers: Driver[]; className?: string }) {
+  const t = useTranslations("forecastDrivers");
+  const format = useFormatter();
   const max = Math.max(0.1, ...drivers.map((d) => Math.abs(d.hours)));
   return (
     <ul className={cn("flex flex-col divide-y rounded-lg border bg-card", className)}>
@@ -42,8 +45,11 @@ export function DriverList({ drivers, className }: { drivers: Driver[]; classNam
                 <ArrowDown className="size-3.5" aria-hidden />
               )}
               {up ? "+" : "−"}
-              {Math.abs(d.hours).toFixed(1)} h
-              <span className="sr-only">{up ? " more overtime" : " less overtime"}</span>
+              {format.number(Math.abs(d.hours), {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              })}{" "}
+              h<span className="sr-only"> {up ? t("moreOvertime") : t("lessOvertime")}</span>
             </span>
           </li>
         );
