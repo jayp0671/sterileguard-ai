@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from sg_api.core.errors import ApiError
 from sg_api.core.roles import ALL_ROLES, DepartmentAccess, require_role
+from sg_api.core.text_guard import require_clean
 from sg_api.deps import get_gateway
 from sg_api.services import forecasts as fc_svc
 from sg_api.services import scenarios as sc_svc
@@ -39,6 +40,23 @@ class BriefingOut(BaseModel):
             "An AI model rewrote the forecast numbers above into plain sentences. It does not "
             "predict, and its answer is checked so it can only use numbers from the forecast."
         )
+    )
+
+
+class TranslateIn(BaseModel):
+    department_id: UUID
+    text: str = Field(min_length=1, max_length=1000)
+    target: Literal["en", "es"]
+
+
+class TranslateOut(BaseModel):
+    text: str
+    source: Literal["llm", "unavailable"]
+    model: str | None = None
+    prompt_version: str
+    notice: str = Field(
+        default="Machine translation. The original note is the record.",
+        description="Shown with every translation.",
     )
 
 
@@ -85,3 +103,17 @@ async def create_briefing(
     mc = await _minimum_change(gw, access.principal.token, access.department_id, forecast)
     out = await agents.briefing(forecast.model_dump(mode="json"), body.locale, mc)
     return BriefingOut(**out)
+
+
+@router.post("/translate", response_model=TranslateOut)
+async def translate_text(
+    body: TranslateIn,
+    access: DepartmentAccess = Depends(READ),
+    agents: AgentService = Depends(get_agent_service),
+) -> TranslateOut:
+    """Translate a shift note into English or Spanish (SG-27). The PHI guard runs first: text
+    that looks like it holds identifiers is refused (422) and never leaves the API. Without
+    NVIDIA NIM the answer is `unavailable` with the original text."""
+    await require_clean(body.text, "text")
+    out = await agents.translate(body.text, body.target)
+    return TranslateOut(**out)

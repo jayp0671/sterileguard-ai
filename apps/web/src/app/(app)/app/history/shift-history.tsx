@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { ReauthDialog } from "@/components/auth/reauth-dialog";
 import { DataTable, dataTableColumns } from "@/components/data-table";
 import { EmptyState, ErrorState, PageHeader } from "@/components/states";
+import { TranslatedNote } from "@/components/translated-note";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -476,7 +477,7 @@ function ShiftDrawer({
             {s.notes ? (
               <div>
                 <p className="engraved">{t("notes")}</p>
-                <p className="text-sm">{s.notes}</p>
+                <TranslatedNote departmentId={departmentId} text={s.notes} />
               </div>
             ) : null}
             {s.reopen_reason ? (

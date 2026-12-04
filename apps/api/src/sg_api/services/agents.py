@@ -14,7 +14,7 @@ from typing import Any
 
 from cachetools import TTLCache
 
-from sg_agents import briefing, mapping
+from sg_agents import briefing, mapping, translation
 from sg_agents.nim import NimClient, cache_key, load_config
 from sg_api.core.config import Settings
 from sg_api.core.logging import get_logger
@@ -105,6 +105,62 @@ class AgentService:
             log.info("briefing_fallback", reasons=out.rejected)
         if out.source == "llm":  # templates are free to rebuild; only cache paid answers
             await self._cache_put(key, briefing.AGENT, value)
+        return value
+
+    async def translate(self, text: str, target: translation.Locale) -> dict[str, Any]:
+        """Translate an already guarded note. Cached in translations_cache (service role) by
+        input hash; only answers that passed the guardrail are cached."""
+        payload = translation.build_input(text, target)
+        key = translation.input_hash(self.client, payload)
+        if (cached := self.memory.get(key)) is not None:
+            return cached
+        if self.service is not None:
+            try:
+                rows = await self.service.select(
+                    "translations_cache",
+                    {
+                        "select": "translated,model,prompt_version",
+                        "key": f"eq.{key}",
+                        "expires_at": "gt.now()",
+                    },
+                )
+            except Exception:
+                rows = []
+            if rows:
+                value = {
+                    "text": rows[0]["translated"],
+                    "source": "llm",
+                    "model": rows[0]["model"],
+                    "prompt_version": rows[0]["prompt_version"],
+                }
+                self.memory[key] = value
+                return value
+        out = await translation.translate(self.client, payload, _identity)
+        value = {
+            "text": out.text,
+            "source": out.source,
+            "model": out.model,
+            "prompt_version": out.prompt_version,
+        }
+        if out.rejected:
+            log.info("translation_unavailable", reasons=out.rejected)
+        if out.source == "llm":
+            self.memory[key] = value
+            if self.service is not None:
+                try:
+                    await self.service.insert(
+                        "translations_cache",
+                        {
+                            "key": key,
+                            "target_locale": target,
+                            "translated": out.text,
+                            "model": out.model,
+                            "prompt_version": out.prompt_version,
+                        },
+                        upsert_on="key",
+                    )
+                except Exception:
+                    log.warning("translations_cache_write_failed")
         return value
 
     async def suggest_mapping(

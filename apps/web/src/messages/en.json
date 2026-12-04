@@ -1242,5 +1242,14 @@
     "template": "Template for an academic prototype. Not legal advice.",
     "machineTranslation": "Machine translation. The English version prevails.",
     "onThisPage": "On this page"
+  },
+  "translate": {
+    "button": "Translate",
+    "hide": "Hide translation",
+    "working": "Translating…",
+    "notice": "Machine translation. The original note above is the record.",
+    "unavailable": "Translation is not available right now. The note is shown as written.",
+    "blocked": "This note was not sent for translation because it may contain identifiers.",
+    "failed": "The translation could not be loaded."
   }
 }

@@ -174,3 +174,56 @@ def test_other_department_gets_404(make_api: Any) -> None:
 def test_spanish_template(make_api: Any) -> None:
     body = ask(make_api(None, mode="off"), locale="es").json()
     assert body["text"].endswith("Estimación del modelo.") and "11,8" in body["text"]
+
+
+# SG-27: POST /v1/agents/translate
+
+
+def translate(api: TestClient, text: str, target: str = "es", dept: str = DEPT) -> Any:
+    return api.post(
+        "/v1/agents/translate",
+        json={"department_id": dept, "text": text, "target": target},
+        headers=auth_h(TECH),
+    )
+
+
+def test_translate_without_nim_returns_the_original(make_api: Any) -> None:
+    res = translate(make_api(None, mode="off"), "Washer 2 down for 45 min")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["source"] == "unavailable" and body["text"] == "Washer 2 down for 45 min"
+    assert body["notice"].startswith("Machine translation")
+
+
+def test_translate_uses_and_caches_a_good_answer(make_api: Any) -> None:
+    t = Scripted("Lavadora 2 fuera de servicio durante 45 min")
+    api = make_api(t)
+    first = translate(api, "Washer 2 down for 45 min").json()
+    second = translate(api, "Washer 2 down for 45 min").json()
+    assert first["source"] == "llm" and first["text"].startswith("Lavadora 2")
+    assert second == first and t.calls == 1
+
+
+def test_translate_guards_phi_before_anything_leaves(make_api: Any) -> None:
+    t = Scripted("x")
+    res = translate(make_api(t), "Call me at jane.doe@example.com about washer 2")
+    assert res.status_code == 422
+    assert res.json()["type"].endswith("/phi-detected")
+    assert "example.com" not in res.text
+    assert t.calls == 0
+
+
+def test_translate_rejects_a_bad_answer(make_api: Any) -> None:
+    body = translate(make_api(Scripted("Lavadora 7 fuera de servicio")), "Washer 2 down").json()
+    assert body["source"] == "unavailable" and body["text"] == "Washer 2 down"
+
+
+def test_translate_needs_membership(make_api: Any) -> None:
+    res = translate(
+        make_api(None, mode="off"), "Washer 2 down", dept="7" * 8 + "-0000-4000-8000-" + "0" * 12
+    )
+    assert res.status_code in (403, 404)
+
+
+def test_translate_validates_the_target(make_api: Any) -> None:
+    assert translate(make_api(None, mode="off"), "Washer 2 down", target="fr").status_code == 422

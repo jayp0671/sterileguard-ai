@@ -465,6 +465,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"translations_cache": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"key": string,"model": string,"prompt_version": string,"target_locale": string,"translated": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string,"key": string,"model": string,"prompt_version": string,"target_locale": string,"translated": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"key"?: string,"model"?: string,"prompt_version"?: string,"target_locale"?: string,"translated"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {

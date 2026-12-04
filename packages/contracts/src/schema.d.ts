@@ -246,6 +246,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agents/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translate Text
+         * @description Translate a shift note into English or Spanish (SG-27). The PHI guard runs first: text
+         *     that looks like it holds identifiers is refused (422) and never leaves the API. Without
+         *     NVIDIA NIM the answer is `unavailable` with the original text.
+         */
+        post: operations["translate_text_v1_agents_translate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/audit/auth-event": {
         parameters: {
             query?: never;
@@ -2657,6 +2679,41 @@ export interface components {
              */
             source: string;
         };
+        /** TranslateIn */
+        TranslateIn: {
+            /**
+             * Department Id
+             * Format: uuid
+             */
+            department_id: string;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "en" | "es";
+            /** Text */
+            text: string;
+        };
+        /** TranslateOut */
+        TranslateOut: {
+            /** Model */
+            model?: string | null;
+            /**
+             * Notice
+             * @description Shown with every translation.
+             * @default Machine translation. The original note is the record.
+             */
+            notice: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "llm" | "unavailable";
+            /** Text */
+            text: string;
+        };
         /** Validation */
         Validation: {
             /**
@@ -3186,6 +3243,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BriefingOut"];
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    translate_text_v1_agents_translate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslateOut"];
                 };
             };
             /** @description Problem */
