@@ -95,7 +95,8 @@ def _custom_recognizers() -> list[Any]:
                 )
             ],
         ),
-        # The small spaCy model misses short names after a title ("Dr. Han's clinic").
+        # The small spaCy model misses short names after a title ("Dr. Han's clinic"). Spanish
+        # titles too (SG-27, ADR-0017): the English model does not know "Dra." or "Sra.".
         PatternRecognizer(
             supported_entity="PERSON",
             patterns=[
@@ -103,7 +104,13 @@ def _custom_recognizers() -> list[Any]:
                     "titled_name",
                     r"\b(?:Dr|Mr|Mrs|Ms|Miss|Mx|Prof|Nurse)\.?\s+[A-Z][a-z]+(?:[-'][A-Za-z]+)?",
                     0.7,
-                )
+                ),
+                Pattern(
+                    "titled_name_es",
+                    r"\b(?:Dra|Sra|Srta|Sr|Lic|Enf|Enfermer[oa]|Doña|Profa?)\.?\s+"
+                    r"[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+(?:[-'][A-Za-zÁÉÍÓÚÑáéíóúñü]+)?",
+                    0.7,
+                ),
             ],
         ),
         PatternRecognizer(
