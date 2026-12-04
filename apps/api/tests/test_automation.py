@@ -231,11 +231,13 @@ async def test_cleanup_deletes_old_import_files(service: ModelService) -> None: 
 
 
 def test_service_gateway_uses_the_service_key() -> None:
-    s = Settings(env="test", supabase_anon_key="anon", supabase_service_role_key="svc")
+    s = Settings(
+        _env_file=None, env="test", supabase_anon_key="anon", supabase_service_role_key="svc"
+    )
     headers = auto.ServiceGateway(s)._headers("ignored")
     assert headers["apikey"] == "svc" and headers["Authorization"] == "Bearer svc"
     with pytest.raises(ApiError):
-        auto.ServiceGateway(Settings(env="test"))._headers("x")
+        auto.ServiceGateway(Settings(_env_file=None, env="test"))._headers("x")
 
 
 @pytest.fixture
