@@ -257,6 +257,109 @@ def import_cmd(
     result.finish()
 
 
+# Inputs from shift_plans and outcomes from shift_actuals; never notes or user ids.
+_PLAN_COLS = (
+    "regular_patients",
+    "morning_staff_present",
+    "mf_cases",
+    "student_clinic_sessions",
+    "aft_11_staff",
+    "aft_13_staff",
+    "aft_15_staff",
+    "outside_support_staff",
+    "ot_available_staff",
+    "washers_up",
+    "sterilizers_up",
+    "carryover_backlog_estimate",
+    "is_holiday",
+    "academic_event",
+)
+_ACTUAL_COLS = (
+    "ot_labor_hours",
+    "emergency_intake_patients",
+    "returned_unused_estimate",
+    "equipment_downtime_minutes",
+)
+
+
+def report_sql() -> str:
+    """One row per date: plans full-joined to actuals, so days missing either side show up."""
+    plan = ", ".join(f"p.{c}" for c in _PLAN_COLS)
+    actual = ", ".join(f"a.{c}" for c in _ACTUAL_COLS)
+    return (
+        f"select coalesce(p.plan_date, a.shift_date) as date, {plan}, {actual} "
+        "from (select * from public.shift_plans where department_id = %(dept)s "
+        "and source = %(source)s) p "
+        "full outer join (select * from public.shift_actuals where department_id = %(dept)s "
+        "and source = %(source)s) a on a.shift_date = p.plan_date"
+    )
+
+
+def _load_report_rows(env: str, department: str, source: str) -> Any:
+    import pandas as pd
+    import psycopg
+
+    with psycopg.connect(db_url(env)) as conn:
+        cur = conn.execute("select id from public.departments where slug = %s", (department,))
+        dept = cur.fetchone()
+        if dept is None:
+            raise typer.BadParameter(f"no department with slug {department!r} on {env}")
+        cur = conn.execute(report_sql(), {"dept": dept[0], "source": source})
+        cols = [c.name for c in cur.description or []]
+        return pd.DataFrame(cur.fetchall(), columns=cols)
+
+
+@app.command(
+    "report", help="Data quality report (aggregates only) for real or simulated days (SG-29)."
+)
+def report_cmd(
+    source: str = typer.Option("real", "--source", help="real | simulated"),
+    env: str = typer.Option("local", "--env", help="local | staging"),
+    department: str = typer.Option("dental-cs", "--department"),
+    csv: Path | None = typer.Option(
+        None, "--csv", help="Read a private local CSV instead of the database (never copied)"
+    ),
+    out: Path | None = typer.Option(
+        None, "--out", help="Default: ops/reports/data/<source>-quality.md"
+    ),
+) -> None:
+    import pandas as pd
+
+    from sg_data.quality import quality_report, to_markdown
+
+    if source not in ("real", "simulated"):
+        raise typer.BadParameter("--source must be real or simulated")
+    if env not in ("local", "staging"):
+        raise typer.BadParameter("--env must be local or staging (never prod)")
+    result = core.Result("data", "report")
+    if csv is not None:
+        if not csv.is_file():
+            raise typer.BadParameter(f"{csv} is not a file")
+        df = pd.read_csv(csv)
+        origin = f"file {csv.name}"
+    else:
+        df = _load_report_rows(env, department, source)
+        origin = f"{env} database, department {department}"
+    rep = quality_report(df, source)
+    target = out or core.repo_root() / "ops" / "reports" / "data" / f"{source}-quality.md"
+    if core.OPTIONS.dry_run:
+        result.add(f"dry run: would write {target}")
+    else:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(to_markdown(rep), encoding="utf-8")
+        result.add(f"wrote {target}")
+    cov = rep["coverage"]
+    result.add(
+        f"{source} days from {origin}: {rep['rows']} rows, {cov['distinct_dates']} dates "
+        f"({cov.get('date_from')} to {cov.get('date_to')}), "
+        f"{rep['duplicates']['duplicate_dates']} duplicate dates"
+    )
+    for w in rep["warnings"]:
+        result.add(f"warning: {w}")
+    result.data.update(source=source, out=str(target), report=rep)
+    result.finish()
+
+
 @app.command(
     "synth-messy", help="Write messy synthetic import fixtures with expected.json (SG-22)."
 )
