@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { AuthCard, FormError } from "@/components/auth/auth-card";
 import { NewPasswordForm } from "@/components/auth/new-password-form";
@@ -12,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 
 function RequestStep() {
+  const t = useTranslations("auth");
   const [email, setEmail] = useState("");
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -20,20 +22,20 @@ function RequestStep() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!captcha) return setError("Please complete the security check.");
+    if (!captcha) return setError(t("captchaRequired"));
     const { error: err } = await createClient().auth.resetPasswordForEmail(email, {
       captchaToken: captcha,
     });
     setResetKey((k) => k + 1);
-    if (err && err.status === 429) return setError("Too many requests. Try again later.");
+    if (err && err.status === 429) return setError(t("tooManyRequests"));
     setSent(true);
   }
 
-  if (sent) return <p role="status">If that email has an account, a reset link is on its way.</p>;
+  if (sent) return <p role="status">{t("resetSent")}</p>;
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t("email")}</Label>
         <Input
           id="email"
           type="email"
@@ -45,31 +47,32 @@ function RequestStep() {
       </div>
       <Turnstile onToken={setCaptcha} resetKey={resetKey} />
       <FormError message={error} />
-      <Button type="submit">Send reset link</Button>
+      <Button type="submit">{t("sendResetLink")}</Button>
     </form>
   );
 }
 
 function ResetPassword() {
   const router = useRouter();
+  const t = useTranslations("auth");
   const confirmStep = useSearchParams().get("step") === "confirm";
 
   async function setPassword(password: string) {
     const { error } = await createClient().auth.updateUser({ password });
-    if (error) return "Could not update the password. The link may have expired.";
+    if (error) return t("resetFailed");
     router.replace("/mfa/challenge?next=%2Fapp");
     return null;
   }
 
   return (
-    <AuthCard title={confirmStep ? "Choose a new password" : "Reset your password"}>
+    <AuthCard title={confirmStep ? t("chooseNewPassword") : t("resetTitle")}>
       {confirmStep ? (
-        <NewPasswordForm submitLabel="Update password" onSubmit={setPassword} />
+        <NewPasswordForm submitLabel={t("updatePassword")} onSubmit={setPassword} />
       ) : (
         <RequestStep />
       )}
       <Link href="/sign-in" className="text-sm underline">
-        Back to sign in
+        {t("backToSignIn")}
       </Link>
     </AuthCard>
   );

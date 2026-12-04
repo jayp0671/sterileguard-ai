@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { AuthCard, FormError } from "@/components/auth/auth-card";
 import { Turnstile } from "@/components/auth/turnstile";
@@ -10,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 
 export default function MagicLinkPage() {
+  const t = useTranslations("auth");
   const [email, setEmail] = useState("");
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -18,7 +20,7 @@ export default function MagicLinkPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!captcha) return setError("Please complete the security check.");
+    if (!captcha) return setError(t("captchaRequired"));
     setError(null);
     const { error: err } = await createClient().auth.signInWithOtp({
       email,
@@ -28,19 +30,19 @@ export default function MagicLinkPage() {
     setResetKey((k) => k + 1);
     // Same message either way, so the form does not reveal which emails have accounts.
     if (err && err.status !== 400 && err.status !== 422) {
-      return setError("Could not send the link. Try again in a minute.");
+      return setError(t("magicLinkFailed"));
     }
     setSent(true);
   }
 
   return (
-    <AuthCard title="Email me a sign-in link">
+    <AuthCard title={t("magicLinkTitle")}>
       {sent ? (
-        <p role="status">If that email has an account, a sign-in link is on its way.</p>
+        <p role="status">{t("magicLinkSent")}</p>
       ) : (
         <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("email")}</Label>
             <Input
               id="email"
               type="email"
@@ -52,11 +54,11 @@ export default function MagicLinkPage() {
           </div>
           <Turnstile onToken={setCaptcha} resetKey={resetKey} />
           <FormError message={error} />
-          <Button type="submit">Send link</Button>
+          <Button type="submit">{t("sendLink")}</Button>
         </form>
       )}
       <Link href="/sign-in" className="text-sm underline">
-        Back to sign in
+        {t("backToSignIn")}
       </Link>
     </AuthCard>
   );

@@ -1,0 +1,83 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useId, useTransition } from "react";
+import {
+  isLocale,
+  LOCALE_COOKIE,
+  LOCALE_COOKIE_MAX_AGE_S,
+  LOCALES,
+  type Locale,
+  NATIVE_NAMES,
+} from "@/i18n/config";
+import { createClient } from "@/lib/supabase/client";
+
+export function writeLocaleCookie(locale: string): void {
+  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE_S}; samesite=lax`;
+}
+
+/** Change the language: cookie now, profile too when signed in, then re-render on the server. */
+export function useSwitchLocale(userId?: string) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const switchTo = useCallback(
+    (locale: Locale) => {
+      writeLocaleCookie(locale);
+      start(async () => {
+        if (userId) {
+          // RLS lets users update only their own profile row (0001_tenancy).
+          await createClient().from("profiles").update({ locale }).eq("user_id", userId);
+        }
+        router.refresh();
+      });
+    },
+    [router, userId],
+  );
+  return { switchTo, pending };
+}
+
+/**
+ * Profile first (SG-27 resolution order): after sign-in, if the saved profile language differs
+ * from the cookie, adopt the profile's and re-render once.
+ */
+export function useLocaleFromProfile(profileLocale: string | undefined) {
+  const current = useLocale();
+  const router = useRouter();
+  useEffect(() => {
+    if (!isLocale(profileLocale) || profileLocale === current) return;
+    writeLocaleCookie(profileLocale);
+    router.refresh();
+  }, [profileLocale, current, router]);
+}
+
+/** Native-name language picker for public pages (footer). */
+export function LanguageSelect({ className }: { className?: string }) {
+  const t = useTranslations("language");
+  const locale = useLocale();
+  const id = useId();
+  const { switchTo, pending } = useSwitchLocale();
+  return (
+    <span className={className}>
+      <label htmlFor={id} className="sr-only">
+        {t("label")}
+      </label>
+      <select
+        id={id}
+        value={isLocale(locale) ? locale : "en"}
+        disabled={pending}
+        onChange={(e) => {
+          const next = e.target.value;
+          if (isLocale(next)) switchTo(next);
+        }}
+        className="min-h-8 rounded-md border bg-background px-2 text-xs"
+      >
+        {LOCALES.map((l) => (
+          <option key={l} value={l} lang={l}>
+            {NATIVE_NAMES[l]}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+}

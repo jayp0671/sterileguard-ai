@@ -132,3 +132,14 @@ export function navFor(
       }),
   })).filter((section) => section.items.length > 0);
 }
+
+/** Message key for a nav label ("Tomorrow's plan" -> "tomorrowsPlan"), in the `nav` namespace. */
+export function navKey(label: string): string {
+  const words = label
+    .replace(/['’]/g, "")
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean);
+  return words
+    .map((w, i) => (i === 0 ? w.toLowerCase() : w[0]?.toUpperCase() + w.slice(1).toLowerCase()))
+    .join("");
+}

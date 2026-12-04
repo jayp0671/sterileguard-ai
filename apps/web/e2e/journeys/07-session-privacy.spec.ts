@@ -52,5 +52,19 @@ test.describe("idle timeout", () => {
   });
 });
 
-// TODO(SG-27): switching to Spanish updates the UI. Enable when es messages and locale routing land.
-test.fixme("switching to Spanish updates the UI", async () => {});
+// SG-27: the footer language picker switches the UI to Spanish and remembers it.
+test("switching to Spanish updates the UI", async ({ page }) => {
+  await page.goto("/sign-in");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await page.getByLabel("Language").selectOption("es");
+  await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.getByRole("link", { name: "Privacidad" })).toBeVisible();
+  await expect(page.getByLabel("Correo electrónico")).toBeVisible();
+  const cookie = (await page.context().cookies()).find((c) => c.name === "NEXT_LOCALE");
+  expect(cookie?.value).toBe("es");
+  await page.goto("/trust");
+  await expect(page.getByRole("link", { name: "Centro de confianza" })).toBeVisible();
+  await page.getByLabel("Idioma").selectOption("en");
+  await expect(page.getByRole("link", { name: "Trust Center" })).toBeVisible();
+});

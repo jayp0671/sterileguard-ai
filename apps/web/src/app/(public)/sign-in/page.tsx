@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { AuthCard, FormError } from "@/components/auth/auth-card";
 import { Turnstile } from "@/components/auth/turnstile";
@@ -13,17 +14,15 @@ import { safeNext } from "@/lib/auth/route-guard";
 import { markSessionStarted } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/client";
 
-const REASONS: Record<string, string> = {
-  idle: "You were signed out after 15 minutes without activity.",
-  expired: "Your session reached the 12-hour limit. Please sign in again.",
-  link: "That sign-in link is invalid or has expired.",
-};
+const REASONS = ["idle", "expired", "link"] as const;
 
 function SignInForm() {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
-  const reason = REASONS[params.get("reason") ?? ""];
+  const t = useTranslations("auth");
+  const reasonKey = REASONS.find((r) => r === params.get("reason"));
+  const reason = reasonKey ? t(`reason.${reasonKey}`) : undefined;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [captcha, setCaptcha] = useState<string | null>(null);
@@ -33,7 +32,7 @@ function SignInForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!captcha) return setError("Please complete the security check.");
+    if (!captcha) return setError(t("captchaRequired"));
     setBusy(true);
     setError(null);
     const supabase = createClient();
@@ -46,7 +45,7 @@ function SignInForm() {
     if (err) {
       setBusy(false);
       await postAuthEvent("sign_in_failure");
-      return setError("Email or password is incorrect.");
+      return setError(t("signInFailed"));
     }
     markSessionStarted();
     const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -55,7 +54,7 @@ function SignInForm() {
   }
 
   return (
-    <AuthCard title="Sign in" description="Invite-only. Two-factor authentication is required.">
+    <AuthCard title={t("signInTitle")} description={t("signInDescription")}>
       {reason ? (
         <p role="status" className="text-sm">
           {reason}
@@ -63,7 +62,7 @@ function SignInForm() {
       ) : null}
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("email")}</Label>
           <Input
             id="email"
             type="email"
@@ -74,7 +73,7 @@ function SignInForm() {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("password")}</Label>
           <Input
             id="password"
             type="password"
@@ -87,15 +86,15 @@ function SignInForm() {
         <Turnstile onToken={setCaptcha} resetKey={resetKey} />
         <FormError message={error} />
         <Button type="submit" disabled={busy}>
-          {busy ? "Signing in..." : "Sign in"}
+          {busy ? t("signingIn") : t("signIn")}
         </Button>
       </form>
       <nav className="flex justify-between text-sm">
         <Link href="/magic-link" className="underline">
-          Email me a sign-in link
+          {t("magicLinkTitle")}
         </Link>
         <Link href="/reset-password" className="underline">
-          Forgot password?
+          {t("forgotPassword")}
         </Link>
       </nav>
     </AuthCard>

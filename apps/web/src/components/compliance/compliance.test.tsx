@@ -1,14 +1,21 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuditDiff } from "@/components/admin/admin-views";
 import { diffKeys } from "@/hooks/use-admin";
 import { CONSENT_COOKIE, currentConsent, openCookieSettings, parseConsent } from "@/lib/consent";
 import { inline, legalIndex, parseFrontmatter, parseMarkdown, readLegal } from "@/lib/legal";
 import { API, server } from "@/test/msw";
+import { IntlProvider } from "@/test/render";
 import { CookieBanner } from "./cookie-banner";
 import { PolicyDialog } from "./policy-gate";
 import { FOOTER_NOTICE, SiteFooter } from "./site-footer";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+
+// SG-27: the footer and banner read their text from messages.
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper: IntlProvider });
 
 function clearCookie() {
   document.cookie = `${CONSENT_COOKIE}=; Max-Age=0; Path=/`;
