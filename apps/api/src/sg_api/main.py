@@ -93,6 +93,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # One NIM client per process: limiter and breaker are per process (SG-23).
     app.state.agent_service = AgentService(settings)
     app.state.mapping_suggester = app.state.agent_service.suggest_mapping
+    # SG-28: uploads are parsed in a child process with a timeout outside unit tests.
+    app.state.import_parse_isolation = settings.env != "test"
     # add_middleware wraps: the last one added runs first. Idempotency sits inside GZip so it
     # stores plain JSON; rate limiting runs after request ids are bound.
     app.add_middleware(IdempotencyMiddleware)

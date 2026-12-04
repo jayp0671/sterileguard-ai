@@ -203,8 +203,10 @@ def reports(result: ImportResult, suggestions: Mapping[str, Any] | None = None) 
 
 
 class ImportService:
-    def __init__(self, gw: ImportGateway, suggester: Any = None) -> None:
+    def __init__(self, gw: ImportGateway, suggester: Any = None, isolate: bool = False) -> None:
         self.gw = gw
+        # SG-28: parse uploads in a child process with a 30 s timeout (off in unit tests).
+        self.isolate = isolate
         # SG-23 mapping agent: async (unmapped, profile, taken) -> {column: suggestion}
         self.suggester = suggester
 
@@ -246,6 +248,7 @@ class ImportService:
             settings=settings,
             templates=templates,
             mapping_override=override,
+            isolate=self.isolate,
         )
         return result, settings
 
@@ -291,7 +294,7 @@ class ImportService:
         templates = await self._templates(token, dept)
         try:
             result = await asyncio.to_thread(
-                run, data, name, settings=settings, templates=templates
+                run, data, name, settings=settings, templates=templates, isolate=self.isolate
             )
         except ParseError as exc:
             await self.gw.storage_delete(token, BUCKET, path)

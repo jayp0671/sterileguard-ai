@@ -145,7 +145,8 @@ class TemplateOut(BaseModel):
 
 def get_import_service(request: Request, gw: Gateway = Depends(get_gateway)) -> ImportService:
     suggester = getattr(request.app.state, "mapping_suggester", None)
-    return ImportService(gw, suggester)  # type: ignore[arg-type]
+    isolate = getattr(request.app.state, "import_parse_isolation", False)
+    return ImportService(gw, suggester, isolate=isolate)  # type: ignore[arg-type]
 
 
 def summary(row: dict[str, Any], user_id: str) -> ImportSummary:
