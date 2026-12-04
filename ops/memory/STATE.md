@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 6 (Nov 16-22, run Dec 3-4) Hardening and Real Data: SG-27 part 2 in progress; Sprints 7-9 next, each in its own session
-- Branch: chore/sprint-6-close
-- Latest migration: 0015_automation.sql
+- Branch: sg-27/memory
+- Latest migration: 0016_translations_cache.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (SG-30)
-- Next up (from handoff): Jay: INTERNAL_TOKEN_STAGING secret, SMTP_* on Render, age key and BACKUP_AGE_RECIPIENT, SUPABASE_URL_STAGING and SUPABASE_SERVICE_ROLE_KEY_STAGING; then three nights on staging and the restore drill
+- Next up (from handoff): Jay: approve adding es-core-news-sm (ADR-0017 steps 1-5; the auto-mode check refused the download), NIM_API_KEY for live translations; a Spanish speaker reviews es.json then sets _meta.reviewed; drawer screenshot and signed-in overflow pages once demo users exist
 
 ## Tickets
 
@@ -45,8 +45,8 @@
 
 ## Tests
 
-- affected-python: 391 passed, 0 failed, 0 skipped (dc96f97)
-- db-staging: 899 passed, 0 failed, 0 skipped (e90c7b2)
+- affected-python: 96 passed, 0 failed, 2 skipped (617f1a9)
+- db-staging: 941 passed, 0 failed, 0 skipped (fd3d2f2)
 
 ## Deployed URLs
 
@@ -63,13 +63,13 @@
 
 ## Last 10 commits
 
+- 9468dba Jay Patel: docs(adr): ADR-0017 Spanish text in the PHI guard; Spanish titled names [SG-27] (#56)
+- 5f7a611 Jay Patel: [SG-27] Translate endpoint for shift notes, translations_cache (0016) (#55)
+- e9d4460 Jay Patel: [SG-27] CI i18n job: pseudo-locale build and overflow screenshots (#54)
+- fd3d2f2 Jay Patel: feat(web): move all UI strings to messages, locale formatters, Spanish legal banner [SG-27] (#53)
+- a13fac4 Jay Patel: chore(memory): Sprint 6 progress: SG-27 part 1, SG-28, SG-30, presentation checklist (#52)
 - dcb3b1f Jay Patel: [SG-30] Nightly forecasts, alerts, cleanup, encrypted backups, weekly retrain (#49)
 - 18ea456 Jay Patel: [SG-27] Locale switching EN/ES, sg i18n tooling, Spanish drafts (part 1) (#48)
 - 08e3812 Jay Patel: chore(memory): SG-29 handoff entry [SG-29] (#51)
 - 16c2bd1 Jay Patel: [SG-29] Synthetic-only tooling: data quality report, sim-to-real evaluation, threshold freezing (#50)
 - 1278c06 Jay Patel: [SG-28] Accessibility: axe checks, Lighthouse CI, audit doc (#42)
-- 198167f Jay Patel: [SG-28] Security scanning, dependency fixes, upload and log hardening, threat model and ASVS (#39)
-- 2cc01de Jay Patel: [SG-28] Security headers on web and API; nonce CSP report-only (ADR-0013) (#38)
-- 8e69041 Jay Patel: [SG-28] Upgrade Next.js 16.4.2 to 16.4.6 (security advisories) (#37)
-- 4d7b7a7 Jay Patel: chore(memory): close Sprint 5 (STATE, TASKS, handoff, decisions, environments) (#36)
-- 817e91a Jay Patel: [SG-26] Tests: every role's end-to-end journey across browsers, and AI agent evals (#35)
