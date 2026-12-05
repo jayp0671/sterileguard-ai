@@ -581,6 +581,9 @@ isOneToOne: false
 "is_aal2":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_invited":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "is_member":
 { Args: { "dept": string }; Returns: boolean
                            },
