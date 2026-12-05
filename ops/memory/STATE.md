@@ -7,7 +7,7 @@
 - Latest migration: 0019_is_invited.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Jay: run uv run sg i18n translate --all once NIM_API_KEY is set; native speakers review the 12 languages; register the Microsoft and Google apps and set NEXT_PUBLIC_OAUTH_PROVIDERS (ops/runbooks/oauth.md); review ADR-0018 and ADR-0019; run a Lighthouse PWA audit on staging. ClickUp in progress until then.
+- Next up (from handoff): Plan any demo-safety freeze (SG-34 code freeze) around Dec 16. CSP enforce stays until after Dec 16.
 
 ## Tickets
 
@@ -70,6 +70,9 @@
 
 ## Last 10 commits
 
+- fe75b39 jayp0671: chore(memory): presentation moved to Dec 16 [SG-35]
+- b81be59 jayp0671: chore(memory): Sprint 7 close: handoff, tasks, environments, AI usage [SG-31] [SG-32] [SG-33]
+- f9a08f2 Jay Patel: [SG-32] Part A follow-up: Arabic RTL visual baselines (#69)
 - 665a2a8 Jay Patel: [SG-32] Part C: Microsoft and Google sign-in (invite-only, TOTP) (#68)
 - 9e5f25a Jay Patel: [SG-26] Fix policy dialog Accept button and harden E2E global setup (#70)
 - d0e2c04 Jay Patel: [SG-32] Part B: offline PWA (#66)
@@ -77,6 +80,3 @@
 - 375742d Jay Patel: [SG-32] Part D: notifications, bell and alert preferences (#65)
 - a2bcd9e Jay Patel: [SG-31] Part C: visual regression (#63)
 - 097f1c0 Jay Patel: feat(web): 12 machine-translated languages, grouped switcher and RTL [SG-32] (#64)
-- 0eed4f0 Jay Patel: test(ops): k6 load tests, sg test load and the load workflow [SG-31] (#61)
-- 41f9211 Jay Patel: [SG-33] Drift and accuracy monitoring (#59)
-- 8e3ce89 Jay Patel: [SG-31] Part A: automated fix loop (sg fix, autofix workflow) (#60)
