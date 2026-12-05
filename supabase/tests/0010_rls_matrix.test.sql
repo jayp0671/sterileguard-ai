@@ -89,6 +89,11 @@ insert into public.alert_log (department_id, target_date, recipients, status)
 values ('40000000-0000-4000-8000-00000000000a', '2026-11-10', 1, 'sent');
 insert into public.model_monitoring (id, model_version, status)
 values ('40000000-0000-4000-8000-0000000000d7', 'mx-20261026-0000-abc1234', 'ok');
+insert into public.notifications (id, user_id, department_id, type, payload)
+values ('40000000-0000-4000-8000-0000000000d8', '40000000-0000-4000-8000-0000000000a1',
+        '40000000-0000-4000-8000-00000000000a', 'high_overtime', '{}');
+insert into public.notification_prefs (user_id, email_alerts)
+values ('40000000-0000-4000-8000-0000000000a1', true);
 
 -- ---------------------------------------------------------------------------
 -- Actors and rules
@@ -299,6 +304,24 @@ insert into rules values
   ('model_monitoring', 'update', $q$with t as (update public.model_monitoring set status = 'drift' where id = '40000000-0000-4000-8000-0000000000d7' returning 1) select count(*) from t$q$,
    array[]::text[]),
   ('model_monitoring', 'delete', $q$with t as (delete from public.model_monitoring where id = '40000000-0000-4000-8000-0000000000d7' returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  -- notifications (SG-32): own rows only; users only mark them read; triggers and the API write
+  ('notifications', 'select', $q$select count(*) from public.notifications where id = '40000000-0000-4000-8000-0000000000d8'$q$,
+   array['tech_a']),
+  ('notifications', 'insert', $q$with t as (insert into public.notifications (user_id, type) values ((select auth.uid()), 'high_overtime') returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  ('notifications', 'update', $q$with t as (update public.notifications set read_at = now() where id = '40000000-0000-4000-8000-0000000000d8' returning 1) select count(*) from t$q$,
+   array['tech_a']),
+  ('notifications', 'delete', $q$with t as (delete from public.notifications where id = '40000000-0000-4000-8000-0000000000d8' returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  -- notification_prefs (SG-32): own row only. tech_a already has one, so its insert conflicts.
+  ('notification_prefs', 'select', $q$select count(*) from public.notification_prefs where user_id = '40000000-0000-4000-8000-0000000000a1'$q$,
+   array['tech_a']),
+  ('notification_prefs', 'insert', $q$with t as (insert into public.notification_prefs (user_id, email_alerts) values ((select auth.uid()), false) returning 1) select count(*) from t$q$,
+   array['sup_a','admin_a','steward_a','platform','tech_b']),
+  ('notification_prefs', 'update', $q$with t as (update public.notification_prefs set email_alerts = false where user_id = '40000000-0000-4000-8000-0000000000a1' returning 1) select count(*) from t$q$,
+   array['tech_a']),
+  ('notification_prefs', 'delete', $q$with t as (delete from public.notification_prefs where user_id = '40000000-0000-4000-8000-0000000000a1' returning 1) select count(*) from t$q$,
    array[]::text[]),
   -- alert_log (SG-30): nightly alert de-duplication; API service role only
   ('alert_log', 'select', $q$select count(*) from public.alert_log where target_date = '2026-11-10'$q$,

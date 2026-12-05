@@ -35,6 +35,9 @@ class NightGateway(ForecastGateway):
             {"email": "sup@example.test", "locale": "en"},
             {"email": "jefe@example.test", "locale": "es"},
         ]
+        # SG-32: per-user preferences by email address (defaults when absent)
+        self.prefs: dict[str, dict[str, Any]] = {}
+        self.notifications: list[dict[str, Any]] = []
         self.purge: dict[str, Any] = {}
         self.deleted: list[str] = []
         self.updates: list[tuple[str, dict[str, str], dict[str, Any]]] = []
@@ -48,6 +51,9 @@ class NightGateway(ForecastGateway):
                     "facilities": {"timezone": "America/New_York"},
                 }
             ]
+        if table == "notifications":
+            day = params.get("payload->>target_date", "").removeprefix("eq.")
+            return [n for n in self.notifications if n["payload"]["target_date"] == day]
         if table == "shift_plans" and params.get("status") == "eq.final":
             row = self.plans.get((DEPT, params["plan_date"].removeprefix("eq.")))
             return [row] if row and row["status"] == "final" else []
@@ -61,6 +67,14 @@ class NightGateway(ForecastGateway):
             self.alert_log[key] = {**row, "status": "pending"}
             return self.alert_log[key]
         return await super().insert(token_, table, row)
+
+    async def insert_many(
+        self, token_: str, table: str, rows: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        if table == "notifications":
+            self.notifications += rows
+            return rows
+        return await super().insert_many(token_, table, rows)
 
     async def update(
         self, token_: str, table: str, params: dict[str, str], patch: dict[str, Any]
@@ -77,6 +91,16 @@ class NightGateway(ForecastGateway):
     async def rpc(self, token_: str, fn: str, args: dict[str, Any] | None = None) -> Any:
         if fn == "alert_recipients":
             return self.recipients
+        if fn == "alert_recipients_with_prefs":
+            return [
+                {
+                    "user_id": f"u-{r['email']}",
+                    **r,
+                    "email_alerts": self.prefs.get(r["email"], {}).get("email_alerts", True),
+                    "threshold_override": self.prefs.get(r["email"], {}).get("override"),
+                }
+                for r in self.recipients
+            ]
         if fn == "purge_expired":
             return self.purge
         return await super().rpc(token_, fn, args)
@@ -155,6 +179,46 @@ async def test_no_alert_below_threshold_or_without_smtp(service: ModelService) -
     run = await make(gw, service, smtp=False).run_nightly()
     assert run.departments[0].alert == "skipped"
     assert gw.alert_log == {}
+
+
+async def test_alert_respects_preferences_and_notifies_in_app(
+    service: ModelService,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # SG-32: the supervisor turned email off; the Spanish-speaking admin raised their own
+    # threshold above any forecast. Only the supervisor gets an in-app notice and nobody an email.
+    gw = NightGateway({"alert_threshold_hours": 0})
+    gw.prefs = {
+        "sup@example.test": {"email_alerts": False},
+        "jefe@example.test": {"override": 99},
+    }
+    # Threshold only (this fixture's forecast also has P(High) >= 0.5, which alerts everyone).
+    monkeypatch.setattr(
+        auto, "needs_alert", lambda f, st: f.ot_p50 >= float(st["alert_threshold_hours"])
+    )
+    gw.plan(THURSDAY)
+    a = make(gw, service)
+    run = await a.run_nightly()
+    assert [n["user_id"] for n in gw.notifications] == ["u-sup@example.test"]
+    assert gw.notifications[0]["type"] == "high_overtime"
+    assert set(gw.notifications[0]["payload"]) == {
+        "forecast_id",
+        "target_date",
+        "ot_p50",
+        "burden_class",
+    }
+    assert run.departments[0].alert == "no_recipients" and a.mailer.sent == []
+
+    await a.run_nightly()
+    assert len(gw.notifications) == 1, "one in-app notice per person and date"
+
+
+async def test_in_app_notice_without_smtp(service: ModelService) -> None:  # noqa: F811
+    gw = NightGateway({"alert_threshold_hours": 0})
+    gw.plan(THURSDAY)
+    run = await make(gw, service, smtp=False).run_nightly()
+    assert run.departments[0].alert == "skipped"
+    assert len(gw.notifications) == 2
 
 
 def test_needs_alert_rules() -> None:

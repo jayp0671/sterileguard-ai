@@ -21,6 +21,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { BrandMark, Wordmark } from "@/components/brand";
 import { useLocaleFromProfile, useSwitchLocale } from "@/components/language-switcher";
 import { DepartmentProvider, useDepartment } from "@/components/shell/department-context";
+import { NotificationBell } from "@/components/shell/notification-bell";
 import { ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import {
@@ -183,6 +184,7 @@ function TopBar({
           <span className="hidden sm:inline">{t("goTo")}</span>
           <kbd className="tabular hidden rounded-sm border px-1.5 text-xs sm:inline">Ctrl K</kbd>
         </Button>
+        <NotificationBell />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-11" aria-label={t("language")}>

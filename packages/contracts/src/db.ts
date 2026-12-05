@@ -359,6 +359,40 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"notification_prefs": {
+                  Row: {
+                    "alert_threshold_override": number | null,"email_alerts": boolean,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alert_threshold_override"?: number | null,"email_alerts"?: boolean,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "alert_threshold_override"?: number | null,"email_alerts"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"notifications": {
+                  Row: {
+                    "created_at": string,"department_id": string | null,"id": string,"payload": NonNullable<Json>,"read_at": string | null,"type": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"department_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"type": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"department_id"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"type"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_department_id_fkey"
+      columns: ["department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"organizations": {
                   Row: {
                     "allowed_email_domains": (string)[],"created_at": string,"id": string,"name": string
@@ -530,6 +564,11 @@ isOneToOne: false
               "email": string,"locale": string
             }[]
                            },
+"alert_recipients_with_prefs":
+{ Args: { "dept": string }; Returns: {
+              "email": string,"email_alerts": boolean,"locale": string,"threshold_override": number,"user_id": string
+            }[]
+                           },
 "commit_import":
 { Args: { "p_actuals": Json,"p_job_id": string,"p_overwrite"?: boolean,"p_plans": Json }; Returns: Json
                            },
@@ -547,6 +586,9 @@ isOneToOne: false
                            },
 "is_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"notify_department":
+{ Args: { "body": Json,"dept": string,"kind": string,"roles": (Database["public"]['Enums']["app_role"])[] }; Returns: number
                            },
 "purge_expired":
 { Args: Record<PropertyKey, never>; Returns: Json

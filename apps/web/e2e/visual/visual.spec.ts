@@ -14,6 +14,7 @@ const PAGES = [
   { name: "forecast", path: "/app", ready: "[data-testid=forecast-card], main h1" },
   { name: "plan", path: "/app/plan", ready: "form" },
   { name: "scenarios", path: "/app/scenarios", ready: "main h1" },
+  { name: "notifications", path: "/app/notifications", ready: "main h1" },
 ] as const;
 
 type Variant = { name: string; colorScheme: "light" | "dark"; locale: string };

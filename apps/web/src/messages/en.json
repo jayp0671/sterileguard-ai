@@ -219,7 +219,10 @@
     "sessions": "Sessions",
     "sessionsHelp": "Sign out everywhere, including other tablets and browsers.",
     "signOut": "Sign out",
-    "signOutAll": "Sign out of all devices"
+    "signOutAll": "Sign out of all devices",
+    "notifications": "Notifications",
+    "notificationsHelp": "Choose whether the nightly overtime alert emails you, and at what level.",
+    "notificationsLink": "Notification preferences"
   },
   "shell": {
     "mainNav": "Main",
@@ -1290,5 +1293,34 @@
     "unavailable": "Translation is not available right now. The note is shown as written.",
     "blocked": "This note was not sent for translation because it may contain identifiers.",
     "failed": "The translation could not be loaded."
+  },
+  "notifications": {
+    "bell": "Notifications",
+    "unreadCount": "{count, plural, =0 {No unread notifications} one {# unread notification} other {# unread notifications}}",
+    "unread": "Unread:",
+    "empty": "No notifications yet.",
+    "loadFailed": "Notifications could not be loaded",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "viewAll": "All notifications",
+    "title": "Notifications",
+    "description": "Tomorrow's high-overtime forecasts, shifts waiting for approval, committed imports and new model candidates.",
+    "types": {
+      "high_overtime": "High overtime forecast for {date}: about {hours} hours (model estimate)",
+      "shift_awaiting_approval": "A shift log for {date} is waiting for approval",
+      "import_committed": "An import was committed",
+      "model_candidate": "Model candidate {version} is ready to review"
+    },
+    "prefs": {
+      "title": "Preferences",
+      "inAppNote": "In-app notifications are always on. These settings control the nightly overtime email.",
+      "emailAlerts": "Email me when tomorrow's overtime is high",
+      "thresholdLabel": "My alert level (overtime hours)",
+      "thresholdHelp": "Leave empty to use your department's level.",
+      "thresholdInvalid": "Enter a number from 0 to 100, or leave it empty.",
+      "save": "Save preferences",
+      "saved": "Preferences saved",
+      "failed": "Preferences were not saved"
+    }
   }
 }

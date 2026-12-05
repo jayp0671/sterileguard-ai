@@ -968,7 +968,33 @@
       "translate.blocked": "ce96e4798ff4",
       "translate.failed": "495b864ce365",
       "language.machineTranslated": "e174e770c127",
-      "language.machineNote": "08fbe6b19eed"
+      "language.machineNote": "08fbe6b19eed",
+      "notifications.bell": "788011833a5a",
+      "notifications.unreadCount": "307a35e8e026",
+      "notifications.unread": "c99b9beabfa0",
+      "notifications.empty": "ca02c722b098",
+      "notifications.loadFailed": "5a1247ecd820",
+      "notifications.markAllRead": "d7592650e1c9",
+      "notifications.markRead": "50c8b81faf51",
+      "notifications.viewAll": "456384cb3355",
+      "notifications.title": "788011833a5a",
+      "notifications.description": "a352d6b93cbe",
+      "notifications.types.high_overtime": "02e5f3039f22",
+      "notifications.types.shift_awaiting_approval": "ab8f288f60c1",
+      "notifications.types.import_committed": "4879a37c011f",
+      "notifications.types.model_candidate": "75f1d0806d52",
+      "notifications.prefs.title": "66962f72a088",
+      "notifications.prefs.inAppNote": "092ae05465ed",
+      "notifications.prefs.emailAlerts": "600f3a960fd8",
+      "notifications.prefs.thresholdLabel": "2fe07e5186d6",
+      "notifications.prefs.thresholdHelp": "51ddf338b890",
+      "notifications.prefs.thresholdInvalid": "975f72ccd1e9",
+      "notifications.prefs.save": "089e57e38f93",
+      "notifications.prefs.saved": "3490b97459d0",
+      "notifications.prefs.failed": "ad46a1a7d46c",
+      "settings.notifications": "788011833a5a",
+      "settings.notificationsHelp": "4ebec9f05262",
+      "settings.notificationsLink": "19a58710832b"
     }
   },
   "common": {
@@ -1191,7 +1217,10 @@
     "sessions": "Sesiones",
     "sessionsHelp": "Cerrar sesión en todas partes, incluidas otras tabletas y navegadores.",
     "signOut": "Cerrar sesión",
-    "signOutAll": "Cerrar sesión en todos los dispositivos"
+    "signOutAll": "Cerrar sesión en todos los dispositivos",
+    "notifications": "Notificaciones",
+    "notificationsHelp": "Elija si la alerta nocturna de horas extra le envía un correo y a partir de qué nivel.",
+    "notificationsLink": "Preferencias de notificaciones"
   },
   "shell": {
     "mainNav": "Principal",
@@ -2262,5 +2291,34 @@
     "unavailable": "La traducción no está disponible en este momento. La nota se muestra tal como se escribió.",
     "blocked": "Esta nota no se envió a traducir porque podría contener identificadores.",
     "failed": "No se pudo cargar la traducción."
+  },
+  "notifications": {
+    "bell": "Notificaciones",
+    "unreadCount": "{count, plural, =0 {No hay notificaciones sin leer} one {# notificación sin leer} other {# notificaciones sin leer}}",
+    "unread": "Sin leer:",
+    "empty": "Aún no hay notificaciones.",
+    "loadFailed": "No se pudieron cargar las notificaciones",
+    "markAllRead": "Marcar todas como leídas",
+    "markRead": "Marcar como leída",
+    "viewAll": "Todas las notificaciones",
+    "title": "Notificaciones",
+    "description": "Pronósticos de muchas horas extra para mañana, turnos pendientes de aprobación, importaciones confirmadas y nuevos modelos candidatos.",
+    "types": {
+      "high_overtime": "Pronóstico de muchas horas extra para el {date}: unas {hours} horas (estimación del modelo)",
+      "shift_awaiting_approval": "Un registro de turno del {date} espera aprobación",
+      "import_committed": "Se confirmó una importación",
+      "model_candidate": "El modelo candidato {version} está listo para revisión"
+    },
+    "prefs": {
+      "title": "Preferencias",
+      "inAppNote": "Las notificaciones en la aplicación siempre están activas. Estas opciones controlan el correo nocturno de horas extra.",
+      "emailAlerts": "Enviarme un correo cuando las horas extra de mañana sean altas",
+      "thresholdLabel": "Mi nivel de alerta (horas extra)",
+      "thresholdHelp": "Déjelo vacío para usar el nivel de su departamento.",
+      "thresholdInvalid": "Escriba un número de 0 a 100 o déjelo vacío.",
+      "save": "Guardar preferencias",
+      "saved": "Preferencias guardadas",
+      "failed": "No se guardaron las preferencias"
+    }
   }
 }

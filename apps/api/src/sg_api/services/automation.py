@@ -5,7 +5,9 @@ user here, so these jobs use the service role, which bypasses row-level security
 module together with sg_api.db.service_client. They touch only what the job needs:
 
 - forecasts: departments with a final real plan for their next workday;
-- alerts: one email per department and date (alert_log), to supervisors and department admins;
+- alerts: one email per department and date (alert_log), to supervisors and department admins
+  who kept email alerts on, at their own threshold if set; plus an in-app notification each
+  (SG-32);
 - cleanup: public.purge_expired() and import files older than 24 hours.
 
 Logs carry counts and department ids only: never addresses, plan values or forecast numbers.
@@ -252,8 +254,8 @@ class Automation:
             department_id=dept_id, target_date=day, status="forecast", forecast_id=forecast.id
         )
         run.briefing = await self._briefing(forecast, settings)
-        if alerts and needs_alert(forecast, settings):
-            run.alert = await self._alert(forecast)
+        if alerts:
+            run.alert = await self._alert(forecast, settings)
         return run
 
     async def _briefing(
@@ -301,16 +303,76 @@ class Automation:
             {"status": status, "recipients": recipients},
         )
 
+    async def _recipients(
+        self, forecast: forecasts.ForecastOut, settings: dict[str, Any]
+    ) -> list[dict[str, Any]]:
+        """Supervisors and admins who want this alert: their own threshold (SG-32) or the
+        department's."""
+        rows = await self.gw.rpc(
+            self.token, "alert_recipients_with_prefs", {"dept": forecast.department_id}
+        )
+        out = []
+        for r in rows or []:
+            override = r.get("threshold_override")
+            mine = settings if override is None else {**settings, "alert_threshold_hours": override}
+            if needs_alert(forecast, mine):
+                out.append(r)
+        return out
+
+    async def _notify_in_app(
+        self, forecast: forecasts.ForecastOut, recipients: list[dict[str, Any]]
+    ) -> int:
+        """One high-overtime notification per person and target date (SG-32 Part D)."""
+        day = forecast.target_date.isoformat()
+        seen = await self.gw.select(
+            self.token,
+            "notifications",
+            {
+                "select": "user_id",
+                "type": "eq.high_overtime",
+                "department_id": f"eq.{forecast.department_id}",
+                "payload->>target_date": f"eq.{day}",
+            },
+        )
+        done = {str(r["user_id"]) for r in seen}
+        payload = {
+            "forecast_id": forecast.id,
+            "target_date": day,
+            "ot_p50": round(float(forecast.ot_p50), 1),
+            "burden_class": forecast.burden_class,
+        }
+        rows = [
+            {
+                "user_id": str(r["user_id"]),
+                "department_id": forecast.department_id,
+                "type": "high_overtime",
+                "payload": payload,
+            }
+            for r in recipients
+            if r.get("user_id") and str(r["user_id"]) not in done
+        ]
+        if rows:
+            await self.gw.insert_many(self.token, "notifications", rows)
+        return len(rows)
+
     async def _alert(
-        self, forecast: forecasts.ForecastOut
-    ) -> Literal["sent", "already_sent", "no_recipients", "skipped", "failed"]:
+        self, forecast: forecasts.ForecastOut, settings: dict[str, Any]
+    ) -> Literal["sent", "not_needed", "already_sent", "no_recipients", "skipped", "failed"]:
+        wanting = await self._recipients(forecast, settings)
+        if not wanting:
+            return "not_needed"
+        await self._notify_in_app(forecast, wanting)
         if not self.mailer.configured:
             log.info("nightly_alert_skipped", department_id=forecast.department_id, reason="smtp")
             return "skipped"
         if not await self._claim_alert(forecast):
             return "already_sent"
-        rows = await self.gw.rpc(self.token, "alert_recipients", {"dept": forecast.department_id})
-        recipients = [(r["email"], r.get("locale") or "en") for r in rows or [] if r.get("email")]
+        # Email only to people who left email alerts on (notification_prefs).
+        recipients = [
+            (r["email"], r.get("locale") or "en")
+            for r in wanting
+            if r.get("email") and r.get("email_alerts", True)
+        ]
         if not recipients:
             await self._finish_alert(forecast, "skipped", 0)
             return "no_recipients"

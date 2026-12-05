@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { LocaleOptions, useSwitchLocale } from "@/components/language-switcher";
@@ -38,6 +39,15 @@ export default function SettingsPage() {
           <LocaleOptions />
         </select>
         <p className="text-xs text-muted-foreground">{tl("machineNote")}</p>
+      </section>
+      <section aria-labelledby="notifications" className="mt-8 flex flex-col gap-3">
+        <h2 id="notifications" className="font-medium">
+          {t("notifications")}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t("notificationsHelp")}</p>
+        <Link href="/app/notifications" className="text-sm underline underline-offset-4">
+          {t("notificationsLink")}
+        </Link>
       </section>
       <section aria-labelledby="sessions" className="mt-8 flex flex-col gap-3">
         <h2 id="sessions" className="font-medium">
