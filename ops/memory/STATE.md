@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5: release tooling, bug bash and regression done; prod creation, rc tag and B5 fix listed in handoff.md. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: chore/sprint-8-close
+- Branch: chore/b5-records
 - Latest migration: 0019_is_invited.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Manual steps for Jay: (1) fix B5 first (app logs plans/shifts as source='real' even in the demo department; 8 shift_actuals + 4 shift_plans on staging) or the preflight real-data gate fails; (2) create the Supabase prod project, Vercel sterileguard-ai-prod and Render sterileguard-api-prod, set the names in .env.production.example (ops/runbooks/production-launch.md sections 0-6); (3) from your checkout: uv run sg release preflight --env staging --version v1.0.0-rc.1, then uv run sg release tag --version v1.0.0-rc.1; (4) review ADR-0020; (5) after Dec 16: B6 (Next nonce missing on Vercel) and B7 (Turnstile versioned loader) before CSP_MODE=enforce; (6) Dependabot #41 #43-#47 after the demo; close drill issue #62. Simulator finding for Leo: +1.2 h OT per extra morning person, +5.0 h per volunteer on the grid.
+- Next up (from handoff): Jay, in this order: (1) uv run sg db relabel-demo --env staging (trial, expect actuals 4 relabelled + 4 deleted, plans 1 + 3, 0 real left), then the same with --apply; keep the printed tag. (2) uv run sg release preflight --env staging --version v1.0.0-rc.1, then uv run sg release tag --version v1.0.0-rc.1. (3) Review ADR-0021 and ADR-0020. (4) After Dec 16: B6 diagnostic on staging, B7, then CSP_MODE=enforce.
 
 ## Tickets
 
@@ -49,7 +49,7 @@
 
 ## Tests
 
-- affected-python: 317 passed, 0 failed, 0 skipped (de8ba38)
+- affected-python: 406 passed, 0 failed, 0 skipped (a160725)
 
 ## Deployed URLs
 
@@ -70,13 +70,13 @@
 
 ## Last 10 commits
 
+- c045f4a Jay Patel: fix(api): demo department entries are simulated, not real (ADR-0021) [SG-34] (#83)
+- 6d48f86 Jay Patel: [SG-26] Onboarding journey on a local stack in CI (#76)
+- e764a70 Jay Patel: fix(web): notification badge shows the count its name reads [SG-28] (#82)
+- 3e2bb8f Jay Patel: chore(memory): Sprint 8 close, regression report and bug bash [SG-34] (#81)
 - 21feb00 Jay Patel: [SG-28] CSP nonce for next-themes and Turnstile; Zod jitless (CSP stays report-only) (#80)
 - fe9f87d Jay Patel: [SG-34] Fill the last sg stubs: ops, docs, ml explain/model-card, sim scenario-grid (#78)
 - db889dc Jay Patel: [SG-26] Fix CSV downloads and the last staging journey failures (#79)
 - ceb7378 Jay Patel: [SG-34] Bug bash: robots.txt, public status page, no API docs in prod (#77)
 - cfe4928 Jay Patel: [SG-34] Release tooling, prod config and launch runbook (Part A) (#75)
 - c2b6541 Jay Patel: [SG-26] Fix staging E2E failures: a11y, rate-limit CORS, journey collisions, downloads (#74)
-- 7718089 Jay Patel: [SG-23] Thinking off for minimax agents so AI briefings are not empty (#73)
-- f4db274 Jay Patel: [SG-31] [SG-32] [SG-33] chore(memory): Sprint 7 close, presentation Dec 16, pgTAP isolation fix (#72)
-- 607ea0e Jay Patel: [SG-23] Use NIM models that still exist; fix sg agents ping (#71)
-- f9a08f2 Jay Patel: [SG-32] Part A follow-up: Arabic RTL visual baselines (#69)
