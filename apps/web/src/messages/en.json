@@ -285,7 +285,9 @@
     "reason": {
       "idle": "You were signed out after 15 minutes without activity.",
       "expired": "Your session reached the 12-hour limit. Please sign in again.",
-      "link": "That sign-in link is invalid or has expired."
+      "link": "That sign-in link is invalid or has expired.",
+      "uninvited": "Your account hasn't been invited.",
+      "oauth": "Sign-in with that account did not finish. Try again, or use your email and password."
     },
     "captchaRequired": "Please complete the security check.",
     "signInFailed": "Email or password is incorrect.",
@@ -318,7 +320,11 @@
     "sixDigitCode": "6-digit code",
     "verify": "Verify",
     "lostAuthenticator": "Lost your authenticator? Ask your department admin to reset two-factor for your account.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "or": "or",
+    "continueWithMicrosoft": "Continue with Microsoft",
+    "continueWithGoogle": "Continue with Google",
+    "oauthNote": "Only invited accounts can sign in. You will still be asked for your authenticator code."
   },
   "burden": {
     "low": "Low burden",
