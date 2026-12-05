@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { decide, SESSION_STARTED_COOKIE } from "@/lib/auth/route-guard";
 import { CONSENT_VERSION, parseConsent } from "@/lib/consent";
 import { env } from "@/lib/env";
-import { buildCsp, type CspMode, cspHeaderName, makeNonce } from "@/lib/security-headers";
+import { buildCsp, type CspMode, makeNonce, responseCspHeaders } from "@/lib/security-headers";
 
 const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "";
 const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com";
@@ -36,11 +36,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("content-security-policy", csp);
-  // Next reads the nonce from either header. B6: on Vercel the first does not seem to reach the
-  // renderer, so send the policy under the report-only name too (a request header, not enforced).
+  // Next reads the nonce from either header (request headers only; nothing is enforced here).
   requestHeaders.set("content-security-policy-report-only", csp);
   const withCsp = (res: NextResponse): NextResponse => {
-    res.headers.set(cspHeaderName(CSP_MODE), csp);
+    for (const [name, value] of responseCspHeaders(CSP_MODE, csp)) res.headers.set(name, value);
     return res;
   };
   let response = NextResponse.next({ request: { headers: requestHeaders } });

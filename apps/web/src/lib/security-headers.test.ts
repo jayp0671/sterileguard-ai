@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCsp,
-  cspHeaderName,
   ENFORCED_CSP,
   makeNonce,
+  responseCspHeaders,
   STATIC_SECURITY_HEADERS,
 } from "./security-headers";
 
@@ -68,7 +68,16 @@ describe("static headers", () => {
     expect(byKey["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
     expect(byKey["Permissions-Policy"]).toBe("camera=(), microphone=(), geolocation=()");
     expect(byKey["X-Content-Type-Options"]).toBe("nosniff");
-    expect(byKey["Content-Security-Policy"]).toBe(ENFORCED_CSP);
+    // B6: no CSP from next.config on pages: on Vercel it reached the request and hid the nonce.
+    expect(byKey["Content-Security-Policy"]).toBeUndefined();
+  });
+
+  it("the proxy enforces the safe CSP and reports the full one, or enforces the full one", () => {
+    expect(responseCspHeaders("report", "FULL")).toEqual([
+      ["Content-Security-Policy", ENFORCED_CSP],
+      ["Content-Security-Policy-Report-Only", "FULL"],
+    ]);
+    expect(responseCspHeaders("enforce", "FULL")).toEqual([["Content-Security-Policy", "FULL"]]);
   });
 
   it("the enforced CSP never restricts scripts, styles or connections", () => {
@@ -77,11 +86,6 @@ describe("static headers", () => {
 });
 
 describe("helpers", () => {
-  it("names the header by mode", () => {
-    expect(cspHeaderName("report")).toBe("Content-Security-Policy-Report-Only");
-    expect(cspHeaderName("enforce")).toBe("Content-Security-Policy");
-  });
-
   it("makes a fresh base64 nonce", () => {
     const a = makeNonce();
     expect(a).toMatch(/^[A-Za-z0-9+/]{22}==$/);

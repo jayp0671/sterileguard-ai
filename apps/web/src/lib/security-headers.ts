@@ -2,8 +2,10 @@
  * Security headers (SG-28 Part A, plan §14.3).
  *
  * Two layers, so a CSP mistake cannot break the live demo (ADR-0013):
- * - STATIC_SECURITY_HEADERS (next.config.ts) are enforced on every route, including an
- *   enforced CSP that only holds directives that cannot block the app's own scripts or calls.
+ * - STATIC_SECURITY_HEADERS (next.config.ts) are enforced on every route. The proxy adds an
+ *   enforced CSP that only holds directives that cannot block the app's own scripts or calls
+ *   (responseCspHeaders). It is not in next.config: on Vercel a config CSP also reached the
+ *   request, and Next took it (no script-src, so no nonce) over the proxy's policy (B6).
  * - buildCsp() is the full nonce policy from the ticket. The proxy sends it as
  *   Content-Security-Policy-Report-Only until it has been checked signed-in on staging, then
  *   flips it to enforced by setting CSP_MODE to "enforce".
@@ -25,8 +27,26 @@ export const STATIC_SECURITY_HEADERS: { key: string; value: string }[] = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: ENFORCED_CSP },
 ];
+
+/** Paths the proxy never sees (static files, worker, manifest) keep the enforced CSP here. */
+export const PROXY_EXCLUDED_SOURCES = [
+  "/_next/static/:path*",
+  "/_next/image",
+  "/favicon.ico",
+  "/sw.js",
+  "/manifest.webmanifest",
+];
+
+/** CSP response headers the proxy sets on every page and redirect. */
+export function responseCspHeaders(mode: CspMode, policy: string): [string, string][] {
+  return mode === "enforce"
+    ? [["Content-Security-Policy", policy]]
+    : [
+        ["Content-Security-Policy", ENFORCED_CSP],
+        ["Content-Security-Policy-Report-Only", policy],
+      ];
+}
 
 export type CspInput = {
   nonce: string;
@@ -91,10 +111,6 @@ export function buildCsp(input: CspInput): string {
 
 /** "report" sends the full policy as Report-Only; "enforce" replaces the enforced CSP. */
 export type CspMode = "report" | "enforce";
-
-export function cspHeaderName(mode: CspMode): string {
-  return mode === "enforce" ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
-}
 
 export function makeNonce(): string {
   const bytes = new Uint8Array(16);
