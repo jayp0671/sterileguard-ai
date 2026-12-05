@@ -189,6 +189,7 @@ export function PlanForm({
   const [conflict, setConflict] = useState(false);
   const keyRef = useRef<string>(crypto.randomUUID());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const finalizing = useRef(false);
 
   const reset = useCallback((p: PlanOut | undefined) => {
     setValues(p ? { ...(p.values as PlanValues) } : {});
@@ -217,11 +218,17 @@ export function PlanForm({
 
   const persist = useCallback(
     (status: "draft" | "final", current: PlanValues) => {
-      if (!departmentId || Object.keys(fieldErrors(current)).length > 0) return;
+      if (!departmentId || Object.keys(fieldErrors(current)).length > 0) {
+        if (status === "final") finalizing.current = false;
+        return;
+      }
       const body = { ...current, status } as PlanPut;
       save.mutate(
         { departmentId, date, body, idempotencyKey: keyRef.current },
         {
+          onSettled: () => {
+            if (status === "final") finalizing.current = false;
+          },
           onSuccess: () => {
             setDirty(false);
             toast.success(status === "final" ? t("finalized") : t("draftSaved"));
@@ -245,6 +252,9 @@ export function PlanForm({
   };
 
   const finalize = () => {
+    // A double click fires twice before the disabled state renders; each would get a fresh key.
+    if (finalizing.current) return;
+    finalizing.current = true;
     if (timer.current) clearTimeout(timer.current);
     // Finalizing is a new request: reusing the last draft's key with status "final" is a
     // different body under the same key, which the API refuses (409).
