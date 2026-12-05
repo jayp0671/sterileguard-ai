@@ -34,3 +34,12 @@ Each user is paced under the API's per-user limits (120 reads a minute, 30 forec
 scenarios a minute), so a 429 is a real error. The free tiers bound what "load" means here: one
 Render free instance (0.1 CPU) and the Supabase free plan. The report lists these limits; use the
 numbers to compare changes, not as capacity promises.
+
+## Public mode and the per-IP limit
+
+Every k6 virtual user shares the runner's IP, and the API allows one IP 120 requests a minute.
+The first public run (2026-12-05, run 47474426136) ramped to 20 users and got 76% 429s: it
+measured the limiter, not the API. Latency was still fine (p95 495 ms). Public mode now sends a
+steady 100 requests a minute (k6 `constant-arrival-rate`), under the limit with room for the
+warm-up. The authenticated mode spreads requests over the E2E users' own limits and keeps the
+20-user ramp.
