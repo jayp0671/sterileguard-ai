@@ -178,6 +178,41 @@ def test_replay_reads_cassettes_and_missing_one_fails(tmp_path: Path) -> None:
         asyncio.run(c.chat("briefing", "v1", MSGS, input_hash="missing"))
 
 
+def test_per_agent_request_options_reach_the_transport() -> None:
+    """models.yaml can switch a reasoning model's thinking off and raise one agent's budget."""
+    seen: list[dict[str, Any]] = []
+
+    class Capture:
+        async def complete(
+            self, model: str, messages: list[dict[str, str]], **kw: Any
+        ) -> Completion:
+            seen.append(kw)
+            return Completion("ok")
+
+    cfg = Config(
+        models={"briefing": "m/a", "coding": "m/b"},
+        extra_body={"briefing": {"chat_template_kwargs": {"enable_thinking": False}}},
+        max_tokens={"briefing": 600},
+    )
+    clock = FakeClock()
+    c = NimClient(
+        cfg, mode="live", api_key="k", transport=Capture(), clock=clock, sleep=clock.sleep
+    )
+    asyncio.run(c.chat("briefing", "v1", MSGS, input_hash="h1"))
+    asyncio.run(c.chat("coding", "v1", MSGS, input_hash="h2", max_tokens=50))
+    assert seen[0]["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
+    assert seen[0]["max_tokens"] == 600
+    assert seen[1]["extra_body"] is None and seen[1]["max_tokens"] == 50
+
+
+def test_models_yaml_switches_thinking_off_for_minimax_agents() -> None:
+    cfg = load_config()
+    off = {"chat_template_kwargs": {"enable_thinking": False}}
+    for agent in ("briefing", "mapping", "translation"):
+        assert cfg.extra_body.get(agent) == off, agent
+    assert cfg.max_tokens.get("briefing", 0) >= 600
+
+
 def test_record_mode_writes_the_cassette(tmp_path: Path) -> None:
     clock = FakeClock()
     c = NimClient(

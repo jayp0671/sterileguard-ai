@@ -88,6 +88,10 @@ class Config:
     max_retries: int = 3
     breaker_failures: int = 5
     breaker_open_s: float = 300.0
+    # Per-agent request options from models.yaml: provider fields sent as extra_body (for
+    # example thinking off on a reasoning model) and a max_tokens override.
+    extra_body: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    max_tokens: Mapping[str, int] = field(default_factory=dict)
 
     def model(self, agent: str) -> str:
         if agent not in self.models:
@@ -105,6 +109,8 @@ def load_config(path: Path | None = None) -> Config:
         max_retries=int(raw.get("max_retries", 3)),
         breaker_failures=int(raw.get("breaker_failures", 5)),
         breaker_open_s=float(raw.get("breaker_open_s", 300)),
+        extra_body={k: dict(v) for k, v in (raw.get("extra_body") or {}).items()},
+        max_tokens={k: int(v) for k, v in (raw.get("max_tokens") or {}).items()},
     )
 
 
@@ -228,6 +234,7 @@ class Transport(Protocol):
         temperature: float,
         max_tokens: int,
         timeout: float,
+        extra_body: Mapping[str, Any] | None = None,
     ) -> Completion: ...
 
 
@@ -248,6 +255,7 @@ class OpenAITransport:
         temperature: float,
         max_tokens: int,
         timeout: float,
+        extra_body: Mapping[str, Any] | None = None,
     ) -> Completion:
         import openai
 
@@ -258,6 +266,7 @@ class OpenAITransport:
                 temperature=temperature,
                 max_tokens=max_tokens,
                 timeout=timeout,
+                extra_body=dict(extra_body) if extra_body else None,
             )
         except openai.APIStatusError as exc:
             raise TransportError(exc.status_code, "NIM returned an error") from exc
@@ -405,8 +414,9 @@ class NimClient:
                     model,
                     messages,
                     temperature=temperature,
-                    max_tokens=max_tokens,
+                    max_tokens=self.config.max_tokens.get(agent, max_tokens),
                     timeout=self.config.timeout_s,
+                    extra_body=self.config.extra_body.get(agent),
                 )
             except TransportError as exc:
                 last = exc
