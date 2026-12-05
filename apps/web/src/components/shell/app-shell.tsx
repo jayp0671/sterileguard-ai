@@ -45,7 +45,7 @@ import {
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/hooks/use-me";
-import { isLocale, LOCALES, NATIVE_NAMES } from "@/i18n/config";
+import { directionOf, isLocale, LOCALE_GROUPS, NATIVE_NAMES } from "@/i18n/config";
 import { signOut } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { type NavSection, navFor, navKey } from "@/lib/nav";
@@ -130,6 +130,7 @@ function TopBar({
   const { me, departmentId, departmentName, setDepartmentId } = useDepartment();
   const { resolvedTheme, setTheme } = useTheme();
   const t = useTranslations("shell");
+  const tl = useTranslations("language");
   const locale = useLocale();
   const { switchTo } = useSwitchLocale(me?.id);
   const memberships = me?.memberships ?? [];
@@ -196,12 +197,22 @@ function TopBar({
                 if (isLocale(v)) switchTo(v);
               }}
             >
-              {LOCALES.map((l) => (
-                <DropdownMenuRadioItem key={l} value={l} lang={l}>
+              {LOCALE_GROUPS.reviewed.map((l) => (
+                <DropdownMenuRadioItem key={l} value={l} lang={l} dir={directionOf(l)}>
+                  {NATIVE_NAMES[l]}
+                </DropdownMenuRadioItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                {tl("machineTranslated")}
+              </DropdownMenuLabel>
+              {LOCALE_GROUPS.machine.map((l) => (
+                <DropdownMenuRadioItem key={l} value={l} lang={l} dir={directionOf(l)}>
                   {NATIVE_NAMES[l]}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
+            <p className="max-w-56 px-2 pb-1 text-xs text-muted-foreground">{tl("machineNote")}</p>
           </DropdownMenuContent>
         </DropdownMenu>
         <Button
@@ -379,7 +390,11 @@ function ShellFrame({ children, failed }: { children: ReactNode; failed: boolean
           aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
           aria-expanded={!collapsed}
         >
-          {collapsed ? <ChevronsRight /> : <ChevronsLeft />}
+          {collapsed ? (
+            <ChevronsRight className="rtl:-scale-x-100" />
+          ) : (
+            <ChevronsLeft className="rtl:-scale-x-100" />
+          )}
         </Button>
       </aside>
       <Sheet open={navOpen} onOpenChange={setNavOpen}>

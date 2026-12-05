@@ -131,3 +131,31 @@ def test_translation_prompt_has_glossary_and_rules() -> None:
 def test_pseudo_keeps_rich_text_tags() -> None:
     out = i18n.pseudo_text("See the <link>Cookie Policy</link>.")
     assert "<link>" in out and "</link>" in out
+
+
+def test_partial_draft_may_miss_keys_but_not_break_placeholders(tmp_path: Path) -> None:
+    # SG-32 / ADR-0019: a partial draft shows English for missing keys; errors still fail.
+    write_messages(
+        tmp_path,
+        {"a": {"hi": "Hi {name}", "bye": "Bye"}},
+        {"_meta": {"partial": True}, "a": {"hi": "Hola {nombre}", "old": "Viejo"}},
+    )
+    problems = i18n.check_messages(tmp_path)
+    assert not any("missing key" in p for p in problems)
+    assert any("stale key a.old" in p for p in problems)
+    assert any("a.hi: placeholders" in p for p in problems)
+    assert i18n.coverage(tmp_path) == {"es": 0.5}
+
+
+def test_merge_drops_partial_once_complete() -> None:
+    source = {"a.x": "One", "a.y": "Two"}
+    partial = {"_meta": {"partial": True}, "a": {"x": "Uno"}}
+    still = i18n.merge_translations(partial, source, {})
+    assert still["_meta"]["partial"] is True
+    done = i18n.merge_translations(partial, source, {"a.y": "Dos"})
+    assert "partial" not in done["_meta"]
+
+
+def test_prompt_names_the_language() -> None:
+    assert "to Haitian Creole for" in i18n.translation_prompt("ht", {}, {"k": "Hi"})
+    assert set(i18n.LANGUAGES) >= {"pt", "ht", "fr", "zh-CN", "hi", "gu", "tl", "vi", "ko", "ar"}

@@ -183,7 +183,9 @@
     "templateNote": "Written from a fixed template using the forecast numbers. No AI was used for this summary."
   },
   "language": {
-    "label": "Language"
+    "label": "Language",
+    "machineTranslated": "Machine translated",
+    "machineNote": "Machine-translated languages are drafts and may contain mistakes. Untranslated text shows in English."
   },
   "footer": {
     "legal": "Legal",

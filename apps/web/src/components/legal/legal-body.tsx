@@ -72,7 +72,7 @@ export function LegalBody({ blocks }: { blocks: Block[] }) {
             );
           case "ul":
             return (
-              <ul key={key} className="flex max-w-prose list-disc flex-col gap-1 pl-5">
+              <ul key={key} className="flex max-w-prose list-disc flex-col gap-1 ps-5">
                 {b.items.map((item, j) => (
                   <li key={j}>
                     <Inlines parts={item} />
@@ -83,7 +83,7 @@ export function LegalBody({ blocks }: { blocks: Block[] }) {
           case "table":
             return (
               <div key={key} className="overflow-x-auto rounded-lg border">
-                <table className="w-full text-left text-13">
+                <table className="w-full text-start text-13">
                   <thead className="bg-muted">
                     <tr>
                       {b.head.map((h, j) => (

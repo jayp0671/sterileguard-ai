@@ -11,7 +11,7 @@ import { authFile, type Role } from "./roles";
 // NEXT_PUBLIC_APP_ENV, since the pseudo-locale is off in production.
 
 const OUT = path.join(__dirname, "..", "test-results", "i18n-screenshots");
-const LOCALES = ["xx", "es"] as const;
+const LOCALES = ["xx", "es", "ar"] as const;
 const WIDTHS = [375, 1280] as const;
 
 const PUBLIC_PAGES = [

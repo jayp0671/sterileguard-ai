@@ -8,9 +8,12 @@ the source. Other locales carry `_meta` (machine_translated, reviewed, source_ha
   allows (the baseline only goes down; `extract --update-baseline` rewrites it).
 - `extract`: list hard-coded JSX strings per file.
 - `pseudo`: build the `xx` pseudo-locale (accented, 30% longer, bracketed) for overflow checks.
-- `translate --locale es`: send new or changed English keys to NIM in batches of 50 with the
-  glossary in ops/prompts/i18n/glossary.yaml, keep ICU placeholders, and mark the result
-  machine translated and unreviewed.
+- `translate --locale es` (or `--all`): send new or changed English keys to NIM in batches of
+  50 with the glossary in ops/prompts/i18n/glossary.yaml, keep ICU placeholders, and mark the
+  result machine translated and unreviewed.
+
+A draft marked `_meta.partial: true` (SG-32, ADR-0019) may miss keys: they show in English, and
+`check` reports its coverage instead of failing. Stale keys and placeholder errors still fail.
 """
 
 from __future__ import annotations
@@ -32,6 +35,22 @@ app = typer.Typer(no_args_is_help=True)
 
 SOURCE = "en"
 META = "_meta"
+# Prompt names for the target languages (SG-32 Part A); the code stays the file name.
+LANGUAGES = {
+    "es": "Spanish",
+    "pt": "Portuguese (Brazil)",
+    "ht": "Haitian Creole",
+    "fr": "French",
+    "zh-CN": "Simplified Chinese",
+    "hi": "Hindi",
+    "gu": "Gujarati",
+    "tl": "Tagalog",
+    "vi": "Vietnamese",
+    "ko": "Korean",
+    "ar": "Arabic",
+    "pl": "Polish",
+    "ru": "Russian",
+}
 BATCH = 50
 # Text that may stay literal in JSX: brand, units and symbols.
 ALLOW = re.compile(
@@ -168,6 +187,19 @@ def literal_counts(root: Path) -> dict[str, list[str]]:
 
 
 # -- checks --------------------------------------------------------------------------------
+def coverage(root: Path) -> dict[str, float]:
+    """Share of English keys each locale translates (1.0 for complete files)."""
+    folder = messages_dir(root)
+    source = flatten(load(folder / f"{SOURCE}.json"))
+    out: dict[str, float] = {}
+    for path in sorted(folder.glob("*.json")):
+        if path.stem in (SOURCE, "xx"):
+            continue
+        flat = flatten(load(path))
+        out[path.stem] = round(len(set(source) & set(flat)) / max(len(source), 1), 3)
+    return out
+
+
 def check_messages(root: Path) -> list[str]:
     folder = messages_dir(root)
     source = flatten(load(folder / f"{SOURCE}.json"))
@@ -181,9 +213,12 @@ def check_messages(root: Path) -> list[str]:
         locale = path.stem
         if locale in (SOURCE, "xx"):
             continue
-        flat = flatten(load(path))
-        for key in sorted(set(source) - set(flat)):
-            problems.append(f"{locale}: missing key {key}")
+        tree = load(path)
+        flat = flatten(tree)
+        partial = bool((tree.get(META) or {}).get("partial"))
+        if not partial:
+            for key in sorted(set(source) - set(flat)):
+                problems.append(f"{locale}: missing key {key}")
         for key in sorted(set(flat) - set(source)):
             problems.append(f"{locale}: stale key {key} (not in {SOURCE}.json)")
         for key in sorted(set(source) & set(flat)):
@@ -222,10 +257,14 @@ def check() -> None:
         result.add(f"- FAIL {p}")
     counts = literal_counts(root)
     remaining = sum(len(v) for v in counts.values())
+    cov = coverage(root)
+    for locale, share in cov.items():
+        if share < 1:
+            result.add(f"- {locale}: {share:.0%} translated (partial draft, rest shows in English)")
     if not problems:
         result.add(f"ok: message files agree; {remaining} hard-coded strings left (baseline)")
     result.ok = not problems
-    result.data.update(problems=problems, hard_coded_remaining=remaining)
+    result.data.update(problems=problems, hard_coded_remaining=remaining, coverage=cov)
     result.finish()
 
 
@@ -344,7 +383,8 @@ def pending(source: dict[str, str], target_tree: dict[str, Any]) -> dict[str, st
 def translation_prompt(locale: str, terms: dict[str, str], batch: dict[str, str]) -> str:
     rules = "\n".join(f'- "{en}" -> "{tr}"' for en, tr in terms.items())
     return (
-        f"Translate the JSON values from English to {locale} for a hospital sterile processing "
+        f"Translate the JSON values from English to {LANGUAGES.get(locale, locale)} for a "
+        "hospital sterile processing "
         "staffing app. Keep every ICU placeholder and plural/select keyword exactly as it is "
         "(text inside {...} that names an argument, and keywords like plural, one, other). "
         "Keep the keys. Use these required terms:\n"
@@ -368,22 +408,37 @@ def merge_translations(
         note="Draft, needs human review. Machine translated from en.json.",
         source_hash={k: hashes[k] for k in flat if k in hashes},
     )
+    if set(source) <= set(flat):
+        meta.pop("partial", None)
+    else:
+        meta["partial"] = True
     tree = unflatten(flat)
     return {META: meta, **tree}
 
 
 @app.command("translate", help="Translate new or changed English keys with NIM (needs key).")
-def translate(locale: str = typer.Option(..., "--locale", help="Target locale, e.g. es")) -> None:
+def translate(
+    locale: str = typer.Option("", "--locale", help="Target locale, e.g. es"),
+    all_locales: bool = typer.Option(False, "--all", help="Every locale in LANGUAGES."),
+) -> None:
     root = core.repo_root()
     result = core.Result("i18n", "translate")
+    if not locale and not all_locales:
+        result.ok = False
+        result.add("pass --locale <code> or --all")
+        result.finish()
+        return
+    targets = list(LANGUAGES) if all_locales else [locale]
     folder = messages_dir(root)
     source = flatten(load(folder / f"{SOURCE}.json"))
-    path = folder / f"{locale}.json"
-    target_tree = load(path) if path.exists() else {}
-    todo = pending(source, target_tree)
-    result.add(f"{len(todo)} keys to translate into {locale} (batches of {BATCH})")
-    result.data.update(pending=len(todo))
-    if core.OPTIONS.dry_run or not todo:
+    plans = {}
+    for loc in targets:
+        path = folder / f"{loc}.json"
+        tree = load(path) if path.exists() else {}
+        plans[loc] = (path, tree, pending(source, tree))
+        result.add(f"{len(plans[loc][2])} keys to translate into {loc} (batches of {BATCH})")
+    result.data.update(pending={loc: len(p[2]) for loc, p in plans.items()})
+    if core.OPTIONS.dry_run or not any(p[2] for p in plans.values()):
         result.finish()
         return
     key = os.environ.get("NIM_API_KEY") or core.env_value("NIM_API_KEY")
@@ -394,8 +449,21 @@ def translate(locale: str = typer.Option(..., "--locale", help="Target locale, e
         return
     from sg_agents.nim import NimClient, load_config
 
-    terms = glossary(root).get(locale, {})
     client = NimClient(load_config(), mode="live", api_key=key)
+    for loc, (path, target_tree, todo) in plans.items():
+        if not todo:
+            continue
+        done = _translate_locale(client, root, loc, todo, result)
+        dump(path, merge_translations(target_tree, source, done))
+        rel = path.relative_to(root).as_posix()
+        result.add(f"wrote {len(done)} keys to {rel}; review the diff")
+    result.finish()
+
+
+def _translate_locale(
+    client: Any, root: Path, locale: str, todo: dict[str, str], result: core.Result
+) -> dict[str, str]:
+    terms = glossary(root).get(locale, {})
     items = list(todo.items())
     done: dict[str, str] = {}
 
@@ -417,15 +485,13 @@ def translate(locale: str = typer.Option(..., "--locale", help="Target locale, e
             got = asyncio.run(run_batch(batch))
         except Exception as exc:
             result.ok = False
-            result.add(f"- FAIL batch {start // BATCH + 1}: {type(exc).__name__}")
+            result.add(f"- FAIL {locale} batch {start // BATCH + 1}: {type(exc).__name__}")
             continue
         for k, v in got.items():
             if k not in batch:
                 continue
             if icu_arguments(v) != icu_arguments(batch[k]):
-                result.add(f"- skipped {k}: placeholders changed")
+                result.add(f"- skipped {locale} {k}: placeholders changed")
                 continue
             done[k] = v
-    dump(path, merge_translations(target_tree, source, done))
-    result.add(f"wrote {len(done)} keys to {path.relative_to(root).as_posix()}; review the diff")
-    result.finish()
+    return done

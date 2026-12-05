@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
-import { fromAcceptLanguage, NATIVE_NAMES, resolveLocale, withFallback } from "./config";
+import {
+  directionOf,
+  fromAcceptLanguage,
+  LOCALES,
+  NATIVE_NAMES,
+  resolveLocale,
+  withFallback,
+} from "./config";
 
 describe("locale resolution", () => {
   it("prefers the cookie, then Accept-Language, then English", () => {
     expect(resolveLocale({ cookie: "es", acceptLanguage: "en-US" })).toBe("es");
-    expect(resolveLocale({ cookie: "fr", acceptLanguage: "es-MX,es;q=0.9" })).toBe("es");
-    expect(resolveLocale({ acceptLanguage: "fr-FR,de;q=0.5" })).toBe("en");
+    // SG-32 added French; German stays unsupported, so it still falls through.
+    expect(resolveLocale({ cookie: "de", acceptLanguage: "es-MX,es;q=0.9" })).toBe("es");
+    expect(resolveLocale({ acceptLanguage: "de-DE,it;q=0.5" })).toBe("en");
     expect(resolveLocale({})).toBe("en");
   });
 
@@ -22,8 +30,21 @@ describe("locale resolution", () => {
     expect(fromAcceptLanguage(null)).toBeNull();
   });
 
+  it("matches region tags and Chinese to zh-CN", () => {
+    expect(fromAcceptLanguage("pt-BR,pt;q=0.9")).toBe("pt");
+    expect(fromAcceptLanguage("zh-TW,zh;q=0.8")).toBe("zh-CN");
+    expect(fromAcceptLanguage("zh-cn")).toBe("zh-CN");
+    expect(resolveLocale({ cookie: "zh-CN" })).toBe("zh-CN");
+  });
+
   it("names languages in their own language", () => {
-    expect(NATIVE_NAMES).toEqual({ en: "English", es: "Español" });
+    expect(Object.keys(NATIVE_NAMES)).toEqual([...LOCALES]);
+    expect(NATIVE_NAMES.es).toBe("Español");
+    expect(NATIVE_NAMES.ar).toBe("العربية");
+  });
+
+  it("only Arabic is right to left", () => {
+    expect(LOCALES.filter((l) => directionOf(l) === "rtl")).toEqual(["ar"]);
   });
 });
 
@@ -37,6 +58,18 @@ describe("messages", () => {
     expect(es._meta.machine_translated).toBe(true);
     expect(es._meta.reviewed).toBe(false);
     expect(es._meta.note).toMatch(/needs human review/);
+  });
+
+  it("every new language is an unreviewed machine draft", async () => {
+    for (const locale of LOCALES.filter((l) => l !== "en" && l !== "es")) {
+      const file = (await import(`@/messages/${locale}.json`)).default as {
+        _meta: { machine_translated: boolean; reviewed: boolean; partial: boolean };
+        common: { modelEstimate: string };
+      };
+      expect(file._meta.machine_translated, locale).toBe(true);
+      expect(file._meta.reviewed, locale).toBe(false);
+      expect(file.common.modelEstimate, locale).toBeTruthy();
+    }
   });
 
   it("Spanish covers every English namespace", () => {

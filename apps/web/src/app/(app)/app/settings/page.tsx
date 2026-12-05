@@ -2,15 +2,16 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
-import { useSwitchLocale } from "@/components/language-switcher";
+import { LocaleOptions, useSwitchLocale } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 import { useMe } from "@/hooks/use-me";
-import { isLocale, LOCALES, NATIVE_NAMES } from "@/i18n/config";
+import { isLocale } from "@/i18n/config";
 import { signOut } from "@/lib/auth/session";
 
 export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const t = useTranslations("settings");
+  const tl = useTranslations("language");
   const locale = useLocale();
   const me = useMe();
   const { switchTo, pending } = useSwitchLocale(me.data?.id);
@@ -34,12 +35,9 @@ export default function SettingsPage() {
           }}
           className="min-h-11 w-56 rounded-md border bg-background px-3 text-sm"
         >
-          {LOCALES.map((l) => (
-            <option key={l} value={l} lang={l}>
-              {NATIVE_NAMES[l]}
-            </option>
-          ))}
+          <LocaleOptions />
         </select>
+        <p className="text-xs text-muted-foreground">{tl("machineNote")}</p>
       </section>
       <section aria-labelledby="sessions" className="mt-8 flex flex-col gap-3">
         <h2 id="sessions" className="font-medium">

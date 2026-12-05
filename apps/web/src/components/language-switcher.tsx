@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useTransition } from "react";
 import {
+  directionOf,
   isLocale,
   LOCALE_COOKIE,
   LOCALE_COOKIE_MAX_AGE_S,
-  LOCALES,
+  LOCALE_GROUPS,
   type Locale,
   NATIVE_NAMES,
 } from "@/i18n/config";
@@ -72,12 +73,27 @@ export function LanguageSelect({ className }: { className?: string }) {
         }}
         className="min-h-8 rounded-md border bg-background px-2 text-xs"
       >
-        {LOCALES.map((l) => (
-          <option key={l} value={l} lang={l}>
-            {NATIVE_NAMES[l]}
-          </option>
-        ))}
+        <LocaleOptions />
       </select>
     </span>
+  );
+}
+
+/**
+ * <option>s in two groups, each language in its own name (SG-32 Part A): reviewed first, then
+ * machine-translated drafts under their own heading.
+ */
+export function LocaleOptions() {
+  const t = useTranslations("language");
+  const option = (l: Locale) => (
+    <option key={l} value={l} lang={l} dir={directionOf(l)}>
+      {NATIVE_NAMES[l]}
+    </option>
+  );
+  return (
+    <>
+      {LOCALE_GROUPS.reviewed.map(option)}
+      <optgroup label={t("machineTranslated")}>{LOCALE_GROUPS.machine.map(option)}</optgroup>
+    </>
   );
 }

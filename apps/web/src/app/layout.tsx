@@ -6,6 +6,7 @@ import { CookieBanner } from "@/components/compliance/cookie-banner";
 import { SiteFooter } from "@/components/compliance/site-footer";
 import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
+import { directionOf } from "@/i18n/config";
 import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({
@@ -44,6 +45,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html
       lang={locale}
+      dir={directionOf(locale)}
       suppressHydrationWarning
       className={`${plexSans.variable} ${plexMono.variable}`}
     >
