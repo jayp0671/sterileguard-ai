@@ -56,7 +56,8 @@ import { type NavSection, navFor, navKey } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 const COLLAPSE_KEY = "sg.sidebar.collapsed";
-const showDevOnly = env.appEnv !== "production";
+// The Style gallery stays reachable by URL on staging (visual tests), but only dev shows the link.
+const showDevOnly = env.appEnv === "development";
 
 function SideNav({
   sections,
