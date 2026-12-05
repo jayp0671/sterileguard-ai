@@ -9,6 +9,7 @@ A rejected or failed call falls back to a fixed template, so the page always has
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -18,6 +19,10 @@ from sg_agents.nim import NimClient, NimError, cache_key, canonical, load_prompt
 
 AGENT = "briefing"
 PROMPT_VERSION = "v1"
+# The whole LLM attempt, retries included, gets this long; then the template answers. The
+# client alone can take about 90 s (4 attempts of 20 s plus backoff) when NIM is slow or rate
+# limited, and the forecast page waits on this call.
+DEADLINE_S = 25.0
 MAX_CHARS = 600
 ENDINGS = {"en": "Model estimate.", "es": "Estimación del modelo."}
 CLASS_WORDS = {
@@ -196,17 +201,24 @@ async def generate(
     client: NimClient,
     payload: Mapping[str, Any],
     identity_check: Callable[[str, str], bool] | None = None,
+    deadline_s: float = DEADLINE_S,
 ) -> Briefing:
-    """LLM briefing if it passes every rule, else the template. Never raises for NIM trouble."""
+    """LLM briefing if it passes every rule, else the template. Never raises for NIM trouble,
+    and never takes longer than `deadline_s`."""
     fallback = template(payload)
     if not client.available:
         return Briefing(fallback, "template", None, PROMPT_VERSION, ["nim_unavailable"])
     try:
-        result = await client.chat(
-            AGENT, PROMPT_VERSION, messages(payload), input_hash=input_hash(client, payload)
+        result = await asyncio.wait_for(
+            client.chat(
+                AGENT, PROMPT_VERSION, messages(payload), input_hash=input_hash(client, payload)
+            ),
+            deadline_s,
         )
     except NimError:
         return Briefing(fallback, "template", None, PROMPT_VERSION, ["nim_error"])
+    except TimeoutError:
+        return Briefing(fallback, "template", None, PROMPT_VERSION, ["nim_timeout"])
     text = " ".join(result.text.split())
     verdict = check(text, payload, identity_check)
     if not verdict.ok:
