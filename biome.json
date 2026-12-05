@@ -20,6 +20,7 @@
       "!.claude/skills/webapp-testing",
       "!.agents/skills/webapp-testing",
       "!packages/sim/configs/*.calibrated.yaml",
+      "!pnpm-lock.yaml",
       "!**/*.md"
     ]
   },
