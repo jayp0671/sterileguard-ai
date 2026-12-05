@@ -14,6 +14,13 @@ updates:
       # Next.js majors need an ADR (SG-28); minors and patches are grouped above.
       - dependency-name: next
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 (the native compiler) has no JS compiler API, which openapi-typescript
+      # needs to generate packages/contracts/src/schema.d.ts. Revisit when it supports TS 7.
+      - dependency-name: typescript
+        versions: [">=7"]
+      # @types/node follows the Node runtime in .nvmrc (24), not the newest Node.
+      - dependency-name: "@types/node"
+        versions: [">=25"]
   # No uv entry: Dependabot's uv updater cannot fetch the spaCy model wheel (a GitHub release
   # URL in uv.lock) and fails every run, leaving a failed check on main that blocks Render's
   # checksPass deploys. Python advisories are covered by pip-audit in security.yml (weekly and on
