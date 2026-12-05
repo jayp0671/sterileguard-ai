@@ -42,7 +42,8 @@ test("technician logs, supervisor approves, the row locks", async ({ page, brows
 
   await page.goto("/app/history");
   await showOnly(page, date);
-  const mine = page.getByRole("row").filter({ hasText: date });
+  // Staging also holds simulated history on old dates: the logged shift is the real row.
+  const mine = page.getByRole("row").filter({ hasText: date }).filter({ hasNotText: "Simulated" });
   await expect(mine.getByText("Approved")).toBeVisible();
   await expect(mine).toContainText("3.5");
   await mine.getByRole("button", { name: `Open details for ${date}` }).click();

@@ -149,12 +149,12 @@ export async function exportShiftsCsv(
   to: string,
   freshToken: string,
 ): Promise<Blob> {
-  const { response } = await createApiClient(env.apiUrl, async () => freshToken).GET(
+  const { data } = await createApiClient(env.apiUrl, async () => freshToken).GET(
     "/v1/shifts/export",
     {
       params: { query: { department_id: departmentId, from, to } },
       parseAs: "blob",
     },
   );
-  return response.blob();
+  return data as Blob;
 }

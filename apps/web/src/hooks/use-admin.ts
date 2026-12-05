@@ -155,11 +155,11 @@ export async function exportAudit(
   filters: AuditFilters,
   token: string,
 ): Promise<Blob> {
-  const { response } = await fresh(token).GET("/v1/admin/audit/export.csv", {
+  const { data } = await fresh(token).GET("/v1/admin/audit/export.csv", {
     params: { query: { department_id: dept, ...filters } },
     parseAs: "blob",
   });
-  return response.blob();
+  return data as Blob;
 }
 
 /** Keys whose value changed between before and after (for the detail drawer). */

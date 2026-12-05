@@ -46,12 +46,12 @@ test.describe("idle timeout", () => {
     await page.clock.install();
     await page.goto("/app");
     // The idle timer starts when the page hydrates; WebKit can hydrate after `load`, and a jump
-    // before that only moves its starting point. The command palette opens once hydrated.
-    await page.getByRole("button", { name: /^Go to/ }).click();
-    const palette = page.getByRole("dialog", { name: "Command palette" });
-    await expect(palette).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(palette).toHaveCount(0);
+    // before that only moves its starting point. React marks hydrated nodes with a fiber key.
+    // (Opening the command palette instead crashes the page under the fake clock.)
+    await page.waitForFunction(() => {
+      const main = document.querySelector("main");
+      return main !== null && Object.keys(main).some((k) => k.startsWith("__reactFiber"));
+    });
     await page.clock.fastForward("14:01");
     await expect(page.getByRole("dialog", { name: "Still there?" })).toBeVisible();
     await page.clock.fastForward("01:00");
