@@ -47,4 +47,13 @@ describe("NotificationBell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
     await waitFor(() => expect(marked).toEqual([{ ids: [], all: true }]));
   });
+
+  it("puts the badge number in the button's name above nine unread", async () => {
+    server.use(
+      http.get(`${API}/v1/notifications`, () => HttpResponse.json({ ...list, unread: 12 })),
+    );
+    render(<NotificationBell />, { wrapper: Providers });
+    const button = await screen.findByRole("button", { name: /12 unread notifications/ });
+    expect(button.textContent).toBe("12");
+  });
 });

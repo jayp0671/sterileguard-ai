@@ -71,6 +71,8 @@ export function NotificationBell() {
           variant="ghost"
           size="icon"
           className="relative size-11"
+          // The badge shows the same number the name reads (axe label-content-name-mismatch:
+          // a "9+" badge with "12 unread" in the name failed every app page on staging).
           aria-label={`${t("bell")}. ${t("unreadCount", { count: unread })}`}
         >
           <Bell />
@@ -79,7 +81,7 @@ export function NotificationBell() {
               aria-hidden
               className="tabular absolute end-1.5 top-1.5 min-w-4 rounded-full bg-primary px-1 text-center text-[0.65rem] leading-4 text-primary-foreground"
             >
-              {unread > 9 ? "9+" : unread}
+              {unread > 99 ? "99+" : unread}
             </span>
           ) : null}
         </Button>
