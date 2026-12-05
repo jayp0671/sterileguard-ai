@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { navFor } from "@/lib/nav";
 
@@ -36,13 +38,22 @@ describe("navFor", () => {
 
   it("limits admin and platform sections to their roles", () => {
     expect(hrefs(["dept_admin"])).toContain("/app/admin/audit");
-    expect(hrefs(["dept_admin"])).not.toContain("/app/platform/models");
-    expect(hrefs(["platform_admin"])).toContain("/app/platform/models");
+    expect(hrefs(["technician"])).not.toContain("/app/admin/audit");
     expect(hrefs(["data_steward"])).toContain("/app/imports");
   });
 
   it("hides the style page unless dev-only items are allowed", () => {
     expect(hrefs(["technician"])).not.toContain("/app/style");
     expect(hrefs(["technician"], true)).toContain("/app/style");
+  });
+
+  it("links only to pages that exist", () => {
+    const all = hrefs(
+      ["technician", "supervisor", "dept_admin", "data_steward", "platform_admin"],
+      true,
+    );
+    const app = path.resolve(__dirname, "../app/(app)");
+    const missing = all.filter((href) => !existsSync(path.join(app, href, "page.tsx")));
+    expect(missing).toEqual([]);
   });
 });

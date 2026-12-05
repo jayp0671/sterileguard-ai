@@ -2,18 +2,15 @@ import type { components } from "@sg/contracts";
 import {
   Activity,
   Bell,
-  Building2,
   CalendarCheck,
   ClipboardList,
   Cog,
-  Database,
   FileClock,
   FlaskConical,
   Gauge,
   History,
   type LucideIcon,
   Palette,
-  ShieldCheck,
   Upload,
   Users,
 } from "lucide-react";
@@ -83,24 +80,6 @@ export const NAV: NavSection[] = [
       { href: "/app/admin/users", label: "Users and invites", icon: Users, roles: ADMINS },
       { href: "/app/admin/department", label: "Department settings", icon: Cog, roles: ADMINS },
       { href: "/app/admin/audit", label: "Audit log", icon: FileClock, roles: ADMINS },
-      { href: "/app/admin/retention", label: "Data retention", icon: Database, roles: ADMINS },
-    ],
-  },
-  {
-    label: "Platform",
-    items: [
-      {
-        href: "/app/platform/orgs",
-        label: "Organizations",
-        icon: Building2,
-        roles: ["platform_admin"],
-      },
-      {
-        href: "/app/platform/models",
-        label: "Model registry",
-        icon: ShieldCheck,
-        roles: ["platform_admin"],
-      },
     ],
   },
   {
