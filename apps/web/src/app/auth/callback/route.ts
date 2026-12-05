@@ -18,21 +18,20 @@ export async function GET(request: NextRequest) {
   const next = safeNext(url.searchParams.get("next"));
   const go = (path: string) => NextResponse.redirect(new URL(path, request.url));
 
-  const code = url.searchParams.get("code");
-  if (!code) {
-    const reason = oauthOutcome({
-      error: url.searchParams.get("error"),
-      description: url.searchParams.get("error_description"),
-    });
+  // The code is never trusted here: Supabase checks it (and the PKCE verifier) in the
+  // exchange, and an empty or forged one fails there. A provider error, when present, names
+  // the reason (for example sign-ups being off for an uninvited account).
+  const supabase = await createClient();
+  const { error } = await supabase.auth.exchangeCodeForSession(url.searchParams.get("code") ?? "");
+  if (error) {
+    const providerError = url.searchParams.get("error");
+    const reason = oauthOutcome(
+      providerError
+        ? { error: providerError, description: url.searchParams.get("error_description") }
+        : { error: error.code ?? "exchange", description: error.message },
+    );
     return go(`/sign-in?reason=${reason}`);
   }
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error)
-    return go(
-      `/sign-in?reason=${oauthOutcome({ error: error.code ?? "exchange", description: error.message })}`,
-    );
 
   const { data: invited } = await supabase.rpc("is_invited");
   if (invited !== true) {

@@ -60,15 +60,22 @@ describe("OAuth callback (SG-32 Part C)", () => {
   });
 
   it("reports Supabase's sign-ups-off refusal as not invited", async () => {
+    supabase.auth.exchangeCodeForSession.mockResolvedValue({
+      error: { code: "validation_failed", message: "invalid auth code" },
+    });
     const res = await call(
       "error=access_denied&error_description=Signups+not+allowed+for+this+instance",
     );
     expect(location(res)).toBe("/sign-in?reason=uninvited");
-    expect(supabase.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+    expect(supabase.rpc).not.toHaveBeenCalled();
   });
 
   it("reports any other provider error as a failed sign-in", async () => {
+    supabase.auth.exchangeCodeForSession.mockResolvedValue({
+      error: { code: "validation_failed", message: "invalid auth code" },
+    });
     expect(location(await call("error=server_error"))).toBe("/sign-in?reason=oauth");
+    expect(supabase.rpc).not.toHaveBeenCalled();
   });
 
   it("reports a failed code exchange as a failed sign-in", async () => {
