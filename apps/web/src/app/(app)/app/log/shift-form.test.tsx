@@ -147,4 +147,19 @@ describe("ShiftForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("EMAIL_ADDRESS");
   });
+
+  it("does not create the shift twice when submit beats the draft save", async () => {
+    const calls = setup();
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.change(screen.getByLabelText("Overtime labor-hours past 3:00 PM"), {
+      target: { value: "3.5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit for approval" }));
+    await waitFor(() => expect(calls.submits).toBe(1));
+    await new Promise((r) => setTimeout(r, 2000));
+    expect(calls.posts).toHaveLength(1);
+  });
 });

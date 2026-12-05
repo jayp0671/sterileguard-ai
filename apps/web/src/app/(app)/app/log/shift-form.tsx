@@ -87,21 +87,32 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
 
   // ...and on the server shortly after, once there is an overtime value. A backfill waits for
   // the review step: its plan is created together with the first save.
+  // Submit waits for a save in flight and cancels one not yet sent: otherwise both created the
+  // shift and the second answered "already logged" (SG-26 journey 3 on webkit).
   const saving = useRef(false);
+  const inFlight = useRef<Promise<string | null> | null>(null);
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (overtime === null || d.backfill || !d.savedAt) return;
     const timer = setTimeout(() => {
+      pending.current = null;
       if (saving.current) return;
       saving.current = true;
+      let settle: (id: string | null) => void = () => {};
+      inFlight.current = new Promise((resolve) => {
+        settle = resolve;
+      });
       save.mutate(
         { id: d.serverId, shiftDate: d.shiftDate, fields: draftBody(d) },
         {
           onSuccess: (s) => {
+            settle(s.id);
             setServerState("saved");
             setError(null);
             if (!d.serverId) setD((cur) => ({ ...cur, serverId: s.id }));
           },
           onError: (err) => {
+            settle(null);
             setServerState(err instanceof ApiError ? "error" : "offline");
             if (err instanceof ApiError) setError(problemText(err, offline));
             // SG-32 Part B: no connection. Queue this version; OfflineSync sends it when the
@@ -116,10 +127,12 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
           },
           onSettled: () => {
             saving.current = false;
+            inFlight.current = null;
           },
         },
       );
     }, SERVER_SAVE_MS);
+    pending.current = timer;
     return () => clearTimeout(timer);
   }, [d.savedAt]);
 
@@ -132,6 +145,10 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
 
   async function submit() {
     setError(null);
+    if (pending.current) clearTimeout(pending.current);
+    pending.current = null;
+    const autosaved = inFlight.current ? await inFlight.current : null;
+    saving.current = true;
     try {
       const plan = d.backfill
         ? Object.fromEntries(
@@ -141,7 +158,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
           )
         : null;
       const saved = await save.mutateAsync({
-        id: d.serverId,
+        id: d.serverId ?? autosaved,
         shiftDate: d.shiftDate,
         fields: draftBody(d),
         plan,
@@ -153,6 +170,8 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
       router.push(`/app/history?shift=${saved.id}`);
     } catch (err) {
       setError(problemText(err, offline));
+    } finally {
+      saving.current = false;
     }
   }
 
