@@ -22,3 +22,4 @@ Index of architecture decision records in `docs/adr/`. Create one with `sg memor
 | 0016 | [Burden thresholds frozen from terciles of real overtime](../../docs/adr/0016-burden-thresholds.md) | proposed |
 | 0017 | [Spanish text in the PHI guard: keep the English analyzer, add Spanish titles, propose es_core_news_sm](../../docs/adr/0017-spanish-text-in-the-phi-guard.md) | proposed |
 | 0018 | [Drift monitoring: PSI with a significance guard, global rows, card bins](../../docs/adr/0018-drift-monitoring.md) | proposed |
+| 0019 | [Machine-translated partial locales with English fallback](../../docs/adr/0019-machine-translated-partial-locales-with-english-fallback.md) | proposed |

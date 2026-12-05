@@ -24,11 +24,11 @@ export function DriverList({ drivers, className }: { drivers: Driver[]; classNam
           >
             <span className="text-sm">{d.sentence}</span>
             <span className="relative h-2 rounded-full bg-muted" aria-hidden>
-              <span className="absolute -inset-y-1 left-1/2 w-px bg-border" />
+              <span className="absolute -inset-y-1 start-1/2 w-px bg-border" />
               <span
                 className={cn(
                   "absolute inset-y-0 rounded-full",
-                  up ? "left-1/2 bg-status-warning" : "right-1/2 bg-status-good",
+                  up ? "start-1/2 bg-status-warning" : "end-1/2 bg-status-good",
                 )}
                 style={{ width: `${(Math.abs(d.hours) / max) * 50}%` }}
               />

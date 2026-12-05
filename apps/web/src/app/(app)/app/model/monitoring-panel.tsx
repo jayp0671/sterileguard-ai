@@ -90,7 +90,7 @@ export function MonitoringPanel({ monitoring }: { monitoring: Monitoring }) {
         </span>
       </div>
       {latest.reasons.length + latest.notes.length > 0 ? (
-        <ul className="list-disc pl-5 text-sm">
+        <ul className="list-disc ps-5 text-sm">
           {latest.reasons.map((r) => (
             <li key={r}>{r}</li>
           ))}

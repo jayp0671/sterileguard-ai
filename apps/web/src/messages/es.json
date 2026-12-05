@@ -966,7 +966,9 @@
       "translate.notice": "6e7dcf740130",
       "translate.unavailable": "b0d7069758f8",
       "translate.blocked": "ce96e4798ff4",
-      "translate.failed": "495b864ce365"
+      "translate.failed": "495b864ce365",
+      "language.machineTranslated": "e174e770c127",
+      "language.machineNote": "08fbe6b19eed"
     }
   },
   "common": {
@@ -1153,7 +1155,9 @@
     "templateNote": "Redactado con una plantilla fija a partir de las cifras del pronóstico. No se usó IA para este resumen."
   },
   "language": {
-    "label": "Idioma"
+    "label": "Idioma",
+    "machineTranslated": "Traducción automática",
+    "machineNote": "Los idiomas traducidos automáticamente son borradores y pueden contener errores. El texto sin traducir aparece en inglés."
   },
   "footer": {
     "legal": "Legal",
