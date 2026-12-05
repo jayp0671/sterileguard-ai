@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from pathlib import Path
 
 import pytest
 import typer
@@ -28,3 +29,13 @@ def test_prod_needs_the_explicit_flag() -> None:
         demo.target("prod", allow_prod=False)
     with pytest.raises(typer.BadParameter):
         demo.target("dev", allow_prod=False)
+
+
+def test_prod_demo_users_get_their_own_secrets_file(tmp_path: Path) -> None:
+    # SG-34 bug bash: seeding prod must not overwrite the staging logins and TOTP secrets.
+    demo.save_secrets(tmp_path, {"supervisor": {"user_id": "staging-user"}}, "staging")
+    demo.save_secrets(tmp_path, {"supervisor": {"user_id": "prod-user"}}, "prod")
+    assert demo.load_secrets(tmp_path, "staging")["supervisor"]["user_id"] == "staging-user"
+    assert demo.load_secrets(tmp_path, "prod")["supervisor"]["user_id"] == "prod-user"
+    assert demo.secrets_file("prod") != demo.secrets_file("staging")
+    assert str(demo.secrets_file("prod")).startswith("ops")  # gitignored ops/secrets/**

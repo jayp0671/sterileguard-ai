@@ -63,8 +63,8 @@ STUBS: dict[str, tuple[str, str, list[str]]] = {
     "contracts": ("SG-02", "OpenAPI spec and generated TS types.", ["gen", "check"]),
     "release": (
         "SG-34",
-        "Release tooling.",
-        ["version", "changelog", "deploy", "smoke", "rollback"],
+        "Release tooling: preflight, smoke, migration plan, notes, tag, rollback.",
+        ["preflight", "smoke", "plan", "notes", "tag", "rollback"],
     ),
     "ops": ("SG-30", "Operations.", ["keepalive", "status", "health", "report"]),
     "demo": ("SG-16", "Demo data.", ["seed-demo", "reset-demo"]),

@@ -1,4 +1,5 @@
--- Local and staging only. Never run against prod. Synthetic demo tenancy, no users
+-- Local and staging. Prod only through `sg db seed --env prod --allow-prod-demo` (ADR-0020: prod
+-- hosts the simulated demo department). Synthetic demo tenancy, no users
 -- (SG-16 creates demo users). Fixed UUIDs so tests and fixtures can refer to them.
 
 insert into public.organizations (id, name, allowed_email_domains)

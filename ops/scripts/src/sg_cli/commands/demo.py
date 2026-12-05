@@ -40,6 +40,9 @@ ROLES = ("technician", "supervisor", "dept_admin", "data_steward", "platform_adm
 OTHER_DEPARTMENT = "00000000-0000-4000-8000-0000000000d2"
 OUTSIDER = "outsider"
 SECRETS_FILE = Path("ops/secrets/demo-totp.json")
+# Prod users are different Auth users with their own TOTP secrets: they get their own file, so
+# seeding prod never overwrites the staging logins (SG-34 bug bash).
+PROD_SECRETS_FILE = Path("ops/secrets/demo-totp.prod.json")
 ENV_VARS = {
     "local": ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"),
     "staging": ("SUPABASE_URL_STAGING", "SUPABASE_SERVICE_ROLE_KEY_STAGING"),
@@ -80,17 +83,26 @@ def target(env: str, allow_prod: bool) -> dict[str, str]:
         raise SystemExit("refusing to seed demo data in prod without --allow-prod-demo (SG-34)")
     url_var, key_var = ENV_VARS[env]
     found = core.require_env(url_var, key_var)
-    return {"db": db_url(env), "url": found[url_var].rstrip("/"), "key": found[key_var]}
+    return {
+        "db": db_url(env),
+        "url": found[url_var].rstrip("/"),
+        "key": found[key_var],
+        "env": env,
+    }
 
 
-def load_secrets(root: Path) -> dict[str, Any]:
-    path = root / SECRETS_FILE
+def secrets_file(env: str = "staging") -> Path:
+    return PROD_SECRETS_FILE if env == "prod" else SECRETS_FILE
+
+
+def load_secrets(root: Path, env: str = "staging") -> dict[str, Any]:
+    path = root / secrets_file(env)
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     return data
 
 
-def save_secrets(root: Path, data: dict[str, Any]) -> None:
-    path = root / SECRETS_FILE
+def save_secrets(root: Path, data: dict[str, Any], env: str = "staging") -> None:
+    path = root / secrets_file(env)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
@@ -206,7 +218,8 @@ def seed_users(t: dict[str, str], root: Path) -> dict[str, Any]:
     import psycopg
 
     base = core.require_env("DEMO_EMAIL_BASE")["DEMO_EMAIL_BASE"]
-    store = load_secrets(root)
+    env = t.get("env", "staging")
+    store = load_secrets(root, env)
     auth = Auth(t["url"], t["key"])
     with psycopg.connect(t["db"]) as conn:
         for role in ROLES:
@@ -229,7 +242,7 @@ def seed_users(t: dict[str, str], root: Path) -> dict[str, Any]:
                 "totp_secret": secret,
                 "user_id": user["id"],
             }
-            save_secrets(root, store)  # after each user, so a failure keeps what worked
+            save_secrets(root, store, env)  # after each user, so a failure keeps what worked
         conn.execute(
             "insert into public.departments (id, facility_id, name, slug) "
             "select %s, facility_id, 'Demo Other Department', 'demo-other' from public.departments "
@@ -255,7 +268,7 @@ def seed_users(t: dict[str, str], root: Path) -> dict[str, Any]:
             "totp_secret": secret,
             "user_id": user["id"],
         }
-        save_secrets(root, store)
+        save_secrets(root, store, env)
         conn.commit()
     return store
 
@@ -423,11 +436,11 @@ def seed_demo(
         result.finish()
         return
     root = core.repo_root()
-    store = seed_users(t, root) if users else load_secrets(root)
+    store = seed_users(t, root) if users else load_secrets(root, env)
     created_by = (store.get("supervisor") or {}).get("user_id")
     data = reseed_data(t, days, _today(today), created_by)
     result.data.update(env=env, users=sorted(store), **data)
-    result.add(f"demo users: {', '.join(sorted(store)) or 'none'} (secrets in {SECRETS_FILE})")
+    result.add(f"demo users: {', '.join(sorted(store)) or 'none'} (secrets in {secrets_file(env)})")
     result.add(
         f"{data['days']} demo days {data['first']} to {data['last']}, model {data['model_version']}"
     )
@@ -507,7 +520,7 @@ def reset_demo(
         result.finish()
         return
     day = _today(today)
-    created_by = (load_secrets(core.repo_root()).get("supervisor") or {}).get("user_id")
+    created_by = (load_secrets(core.repo_root(), env).get("supervisor") or {}).get("user_id")
     data = reseed_data(t, days, day, created_by)
     fingerprint = checksum(t, days, day)
     result.data.update(env=env, checksum=fingerprint, **data)

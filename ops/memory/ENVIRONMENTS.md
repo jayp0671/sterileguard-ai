@@ -17,7 +17,8 @@ URL or the active model changes. No secrets here: keys live in .env and the host
 - Microsoft/Google sign-in (SG-32): code live, buttons hidden until NEXT_PUBLIC_OAUTH_PROVIDERS is set and the providers are on in Supabase (ops/runbooks/oauth.md)
 - QA workflows (SG-31): visual.yml on web PRs (Linux baselines via the visual-baseline label; light, dark, pseudo, Arabic RTL), load.yml by dispatch (public run 2026-12-05 passed, p95 241 ms), autofix.yml off until AUTOFIX_ENABLED
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Production: not created (SG-34)
+- Production: not created yet; Jay's steps in ops/runbooks/production-launch.md (SG-34, ADR-0020): Supabase sterileguard-ai-prod, Render sterileguard-api-prod and Vercel sterileguard-ai-prod, all from the `release` branch (moves only to a v* tag); names in .env.production.example
+- Release tooling (SG-34): sg release preflight / smoke / plan / notes / tag / rollback; release.yml smoke-tests on v* tags; freeze.yml enforces the Dec 12-17 demo freeze (release-fix label only)
 
 ## Where each setting lives
 
@@ -29,6 +30,10 @@ URL or the active model changes. No secrets here: keys live in .env and the host
 | SUPABASE_DB_URL_STAGING (secret), API_URL (variable) | GitHub Actions (keep-alive, nightly backups) |
 | INTERNAL_TOKEN_STAGING (secret, = Render's INTERNAL_TOKEN), BACKUP_AGE_RECIPIENT (variable), SUPABASE_URL_STAGING (variable), SUPABASE_SERVICE_ROLE_KEY_STAGING (secret) (none set yet) | GitHub Actions (nightly.yml, retrain.yml) |
 | SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (not set yet) | Render service env (alert emails, SG-30) |
+| Prod web: NEXT_PUBLIC_* (prod values), production branch `release` | Vercel project sterileguard-ai-prod (not created yet) |
+| Prod API: ENV=prod, SUPABASE_*, CORS_ORIGINS, INTERNAL_TOKEN, MODEL_BUCKET, SITE_URL | Render service sterileguard-api-prod, branch `release` (not created yet) |
+| SUPABASE_DB_URL_PROD, SUPABASE_URL_PROD, SUPABASE_SERVICE_ROLE_KEY_PROD, WEB_URL_PROD, API_URL_PROD | Main checkout .env (sg release, sg db migrate --env prod, sg demo, sg ml register) |
+| WEB_URL_PROD, API_URL_PROD (variables), SUPABASE_DB_URL_PROD (secret) | GitHub Actions (release.yml prod smoke, keepalive.yml prod ping; skipped until set) |
 | CSP_MODE (unset = report-only; enforce after the nonce work) | Vercel project env |
 | NEXT_PUBLIC_OAUTH_PROVIDERS (azure,google; not set yet) | Vercel project env (needs a redeploy) and .env |
 | AUTOFIX_ENABLED (variable), NIM_API_KEY (secret) (not set yet) | GitHub Actions (autofix.yml) |

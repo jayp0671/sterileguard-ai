@@ -1,0 +1,51 @@
+name: freeze
+
+# SG-34, ADR-0020: demo-safety freeze around the Dec 16, 2026 final presentation.
+# From Dec 12 00:00 to Dec 17 00:00 New York time, a PR that changes anything outside docs/,
+# ops/memory/, ops/reports/ or *.md fails this check unless it has the `release-fix` label (P0
+# fixes only). Docs-only PRs pass until Dec 15 00:00; from then until Dec 17 nothing passes
+# without the label. Outside the window the check always passes.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the freeze window
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          FREEZE_START: "2026-12-12T00:00:00-05:00"
+          DOCS_UNTIL: "2026-12-15T00:00:00-05:00"
+          FREEZE_END: "2026-12-17T00:00:00-05:00"
+        run: |
+          now=$(date -u +%s)
+          start=$(date -u -d "$FREEZE_START" +%s)
+          docs_until=$(date -u -d "$DOCS_UNTIL" +%s)
+          end=$(date -u -d "$FREEZE_END" +%s)
+          if [ "$now" -lt "$start" ] || [ "$now" -ge "$end" ]; then
+            echo "Outside the demo freeze (ADR-0020): pass." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          case ",$LABELS," in *,release-fix,*)
+            echo "release-fix label: allowed during the freeze." >> "$GITHUB_STEP_SUMMARY"; exit 0;;
+          esac
+          code=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' \
+            | grep -vE '^(docs/|ops/memory/|ops/reports/)|\.md$' || true)
+          if [ -z "$code" ] && [ "$now" -lt "$docs_until" ]; then
+            echo "Docs-only change before Dec 15: allowed." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          {
+            echo "Demo-safety freeze until Dec 17 (ADR-0020). Merge after the presentation, or"
+            echo "label the PR release-fix if it fixes a P0 bug."
+            if [ -n "$code" ]; then echo; echo "Code files:"; echo "$code" | head -50; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1

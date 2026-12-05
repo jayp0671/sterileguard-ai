@@ -23,3 +23,4 @@ Index of architecture decision records in `docs/adr/`. Create one with `sg memor
 | 0017 | [Spanish text in the PHI guard: keep the English analyzer, add Spanish titles, propose es_core_news_sm](../../docs/adr/0017-spanish-text-in-the-phi-guard.md) | proposed |
 | 0018 | [Drift monitoring: PSI with a significance guard, global rows, card bins](../../docs/adr/0018-drift-monitoring.md) | proposed |
 | 0019 | [Machine-translated partial locales with English fallback](../../docs/adr/0019-machine-translated-partial-locales-with-english-fallback.md) | proposed |
+| 0020 | [Production launch: simulated demo department in prod, release branch, demo-safety freeze](../../docs/adr/0020-production-launch-and-demo-freeze.md) | proposed |
