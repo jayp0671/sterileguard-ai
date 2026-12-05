@@ -37,7 +37,7 @@ test("a new user is invited, sets a password, enrolls TOTP and lands on the fore
         const id = (await res.json()).messages?.[0]?.ID;
         if (!id) return null;
         const msg = await (await request.get(`${MAILPIT}/api/v1/message/${id}`)).json();
-        link = /href="([^"]*accept-invite[^"]*)"/
+        link = /href="([^"]*(?:auth\/confirm\?[^"]*type=invite|accept-invite)[^"]*)"/
           .exec(msg.HTML ?? "")?.[1]
           ?.replaceAll("&amp;", "&");
         return link ?? null;
@@ -46,7 +46,14 @@ test("a new user is invited, sets a password, enrolls TOTP and lands on the fore
     )
     .not.toBeNull();
 
-  const fresh = await page.context().browser()?.newContext();
+  // A separate browser with no session: contexts created here would otherwise inherit the
+  // admin's storage state from asRole, and accept-invite would change the admin's password.
+  const fresh = await page
+    .context()
+    .browser()
+    ?.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
   const p = await fresh!.newPage();
   await p.goto(link!);
   await p.getByLabel("New password").fill("Corr3ct-Horse-Battery!");
