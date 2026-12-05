@@ -344,7 +344,7 @@ def reseed_data(
             (DEMO_DEPARTMENT, start, dataset_id),
         )
         cur.execute(
-            "delete from public.shift_plans where department_id = %s and source = 'real' "
+            "delete from public.shift_plans where department_id = %s and dataset_id is null "
             "and plan_date >= %s",
             (DEMO_DEPARTMENT, today),
         )
@@ -359,10 +359,10 @@ def reseed_data(
             (DEMO_DEPARTMENT, DEMO_DEPARTMENT),
         )
         # Shifts logged through the app by the demo users (journey 3 logs one per browser
-        # project) carry no dataset. The demo department holds synthetic data only, so they go.
+        # project) carry no dataset. The demo department holds synthetic data only, so they go,
+        # whatever their source (ADR-0021 labels them 'simulated', older ones 'real').
         cur.execute(
-            "delete from public.shift_actuals where department_id = %s and source = 'real' "
-            "and dataset_id is null",
+            "delete from public.shift_actuals where department_id = %s and dataset_id is null",
             (DEMO_DEPARTMENT,),
         )
         cur.execute(
