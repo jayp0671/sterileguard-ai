@@ -32,6 +32,7 @@ from sg_api.routers import (
     internal,
     me,
     models,
+    notifications,
     plans,
     scenarios,
     shifts,
@@ -51,6 +52,7 @@ v1.include_router(internal.router)
 v1.include_router(me.router)
 v1.include_router(models.router)
 v1.include_router(models.internal)
+v1.include_router(notifications.router)
 v1.include_router(plans.router)
 v1.include_router(scenarios.router)
 v1.include_router(shifts.router)
