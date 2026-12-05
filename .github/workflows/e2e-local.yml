@@ -46,7 +46,7 @@ jobs:
       NEXT_PUBLIC_APP_ENV: development
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       # The CLI reads [auth.email] enable_signup as "email provider enabled", so the committed
       # value turns off every email/password sign-in locally (422). Hosted projects keep the
@@ -112,7 +112,7 @@ jobs:
           mkdir -p apps/web/server-logs
           c=$(docker ps --format '{{.Names}}' | grep -m1 supabase_auth) &&             docker logs "$c" > apps/web/server-logs/auth.log 2>&1 || true
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-local-traces
           path: |
