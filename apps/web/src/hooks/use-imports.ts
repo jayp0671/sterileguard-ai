@@ -172,12 +172,13 @@ export function useSaveTemplate(departmentId: string, jobId: string) {
 }
 
 export async function downloadRejected(departmentId: string, jobId: string): Promise<Blob> {
-  const { response } = await api(accessToken).GET("/v1/imports/{job_id}/rejected.csv", {
+  // The client throws ApiError for any non-2xx; parseAs "blob" has already read the body, so
+  // the Blob is `data` (reading `response` again would throw "body already used").
+  const { data } = await api(accessToken).GET("/v1/imports/{job_id}/rejected.csv", {
     params: { path: { job_id: jobId }, query: { department_id: departmentId } },
     parseAs: "blob",
   });
-  if (!response.ok) throw await toApiError(response);
-  return response.blob();
+  return data as Blob;
 }
 
 /** "2 columns were removed because they looked like names or IDs. 3 cells were blocked." */
