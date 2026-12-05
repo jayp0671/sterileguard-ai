@@ -78,6 +78,23 @@ def test_live_metrics_join_latest_forecast_with_real_actuals() -> None:
     assert out["confusion"] is None  # provisional thresholds: no confusion matrix
 
 
+def test_demo_department_scores_its_own_simulated_logs() -> None:
+    """ADR-0021: a simulated demo department tracks predicted vs actual on its own entries."""
+    forecasts = [fc("2026-11-02", 6.0), fc("2026-11-03", 8.0)]
+    actuals = [act("2026-11-02", 6.5, "simulated"), act("2026-11-03", 10.0)]
+    out = perf.live_metrics(forecasts, actuals, 30, source="simulated")
+    assert out["days"] == 1
+    assert out["mae"] == pytest.approx(0.5)
+
+
+def test_entry_source_comes_from_department_settings() -> None:
+    from sg_api.services.plans import entry_source
+
+    assert entry_source({}) == "real"
+    assert entry_source({"data_source": "simulated"}) == "simulated"
+    assert entry_source({"data_source": "anything else"}) == "real"
+
+
 def test_confusion_matrix_only_with_real_thresholds() -> None:
     real = {"source": "real", "low_max": 4.0, "moderate_max": 9.0}
     forecasts = [

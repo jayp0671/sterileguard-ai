@@ -13,6 +13,17 @@ which has `.env`. The names to fill are in `.env.production.example`; values nev
 
 ## 0. Before you start (5 minutes)
 
+0. **Once only (ADR-0021, bug B5):** relabel the demo department's app entries on staging.
+   E2E runs and demo clicks logged them as `real`. Trial first (rolled back), then apply:
+   ```powershell
+   uv run sg db relabel-demo --env staging
+   uv run sg db relabel-demo --env staging --apply
+   ```
+   The trial should list 4 relabelled and 4 deleted shift_actuals, plus 1 relabelled and
+   3 deleted shift_plans (the deleted ones duplicate dates the simulated history already has).
+   It should also report `source = 'real' rows left: 0`. Keep the printed request tag: it undoes
+   the run with `uv run sg db relabel-demo --env staging --restore <tag> --apply`.
+   On a new prod project, `seed.sql` already sets `data_source`, so this step is not needed there.
 1. Pull main and check the release gate against staging:
    ```powershell
    git checkout main; git pull

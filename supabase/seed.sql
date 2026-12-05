@@ -37,7 +37,8 @@ values (
     "student_clinic_sessions_default": 4,
     "burden_thresholds": null,
     "alert_threshold_hours": null,
-    "retention_days_drafts": 90
+    "retention_days_drafts": 90,
+    "data_source": "simulated"
   }'::jsonb
 )
 on conflict (id) do nothing;

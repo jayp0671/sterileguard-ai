@@ -219,6 +219,29 @@ def test_supervisor_backfills_a_real_day(api: TestClient, gw: ShiftGateway) -> N
     assert plan["mf_cases__missing"] is False and plan["washers_up__missing"] is True
 
 
+def test_demo_department_entries_are_simulated(api: TestClient, gw: ShiftGateway) -> None:
+    """ADR-0021: a simulated demo department never writes source = 'real'."""
+    gw.dept_settings = {"data_source": "simulated"}
+    day = TODAY - dt.timedelta(days=20)
+    resp = log_shift(api, who=SUP, shift_date=day.isoformat(), plan=plan_inputs())
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["source"] == "simulated"
+    assert gw.plans[(DEPT, day.isoformat())]["source"] == "simulated"
+    # The duplicate check looks at the department's own source.
+    dup = log_shift(api, who=SUP, shift_date=day.isoformat())
+    assert dup.status_code == 409
+    assert all(r["source"] == "simulated" for r in gw.actuals.values())
+
+
+def test_a_real_row_does_not_block_a_demo_entry(api: TestClient, gw: ShiftGateway) -> None:
+    first = log_shift(api).json()
+    assert first["source"] == "real"
+    gw.dept_settings = {"data_source": "simulated"}
+    second = log_shift(api, who=SUP)
+    assert second.status_code == 201, second.text
+    assert second.json()["source"] == "simulated"
+
+
 def test_backfill_rules(api: TestClient, gw: ShiftGateway) -> None:
     day = TODAY - dt.timedelta(days=21)
     tech = log_shift(api, shift_date=day.isoformat(), plan=plan_inputs())

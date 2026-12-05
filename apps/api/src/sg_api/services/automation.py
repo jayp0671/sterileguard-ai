@@ -31,7 +31,7 @@ from pydantic import BaseModel
 from sg_api.core.config import Settings
 from sg_api.core.errors import ApiError
 from sg_api.core.logging import get_logger
-from sg_api.services import forecasts
+from sg_api.services import forecasts, plans
 from sg_api.services.models import ModelService
 from sg_api.services.supabase import SupabaseGateway
 
@@ -212,7 +212,7 @@ class Automation:
         )
         return rows
 
-    async def _final_plan(self, dept: str, day: dt.date) -> bool:
+    async def _final_plan(self, dept: str, day: dt.date, source: str = "real") -> bool:
         rows = await self.gw.select(
             self.token,
             "shift_plans",
@@ -220,7 +220,7 @@ class Automation:
                 "select": "id",
                 "department_id": f"eq.{dept}",
                 "plan_date": f"eq.{day.isoformat()}",
-                "source": "eq.real",
+                "source": f"eq.{source}",
                 "status": "eq.final",
                 "limit": "1",
             },
@@ -241,7 +241,7 @@ class Automation:
         tz = ZoneInfo((dept.get("facilities") or {}).get("timezone") or "America/New_York")
         day = forecasts.next_workday(self.now().astimezone(tz).date())
         settings = dict(dept.get("settings") or {})
-        if not await self._final_plan(dept_id, day):
+        if not await self._final_plan(dept_id, day, plans.entry_source(settings)):
             return DepartmentRun(department_id=dept_id, target_date=day, status="no_final_plan")
         try:
             forecast = await forecasts.compute(

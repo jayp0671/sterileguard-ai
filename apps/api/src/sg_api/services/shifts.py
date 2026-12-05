@@ -231,7 +231,8 @@ async def list_shifts(
 async def create(
     gw: Gateway, token: str, user_id: str, dept: str, roles: frozenset[str], body: Any
 ) -> ShiftOut:
-    _, tz = await plans.department(gw, token, dept)
+    settings, tz = await plans.department(gw, token, dept)
+    source = plans.entry_source(settings)
     day: dt.date = body.shift_date
     if day > plans.today_in(tz):
         raise ApiError(422, "a shift can be logged on or after its date, not before")
@@ -243,7 +244,7 @@ async def create(
             "select": "id",
             "department_id": f"eq.{dept}",
             "shift_date": f"eq.{day.isoformat()}",
-            "source": "eq.real",
+            "source": f"eq.{source}",
         },
     )
     if existing:
@@ -255,7 +256,7 @@ async def create(
     if body.plan is not None:
         if not roles & LEADS:
             raise ApiError(403, "only supervisors and department admins can backfill a plan")
-        if await plans._saved_row(gw, token, dept, day):
+        if await plans._saved_row(gw, token, dept, day, source):
             raise ApiError(409, f"a plan for {day.isoformat()} already exists; log the actual only")
         backfill = plans.PlanPut(**body.plan.model_dump(), status="final", backfill=True)
         await plans.save_plan(gw, token, user_id, dept, day, backfill)
@@ -266,7 +267,7 @@ async def create(
             "department_id": dept,
             "shift_date": day.isoformat(),
             **{k: getattr(body, k) for k in ACTUAL_FIELDS},
-            "source": "real",
+            "source": source,
             "status": "draft",
             "created_by": user_id,
             "created_by_role": author_role(roles),

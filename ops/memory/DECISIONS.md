@@ -24,3 +24,4 @@ Index of architecture decision records in `docs/adr/`. Create one with `sg memor
 | 0018 | [Drift monitoring: PSI with a significance guard, global rows, card bins](../../docs/adr/0018-drift-monitoring.md) | proposed |
 | 0019 | [Machine-translated partial locales with English fallback](../../docs/adr/0019-machine-translated-partial-locales-with-english-fallback.md) | proposed |
 | 0020 | [Production launch: simulated demo department in prod, release branch, demo-safety freeze](../../docs/adr/0020-production-launch-and-demo-freeze.md) | proposed |
+| 0021 | [Department data source: entries in the demo department are simulated](../../docs/adr/0021-department-data-source-for-demo-entries.md) | accepted for the prototype; Jay to review |
