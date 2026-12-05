@@ -3,7 +3,7 @@
 Mirror of ClickUp (SterileGuard workspace, folder SterileGuard AI). ClickUp is the source of truth.
 Edit with `sg memory task add|done`.
 
-Current sprint: Sprint 8 (release, SG-34) in its own session; Sprint 7 (Could items) closed Dec 5: coding done, Jay's keys and reviews listed in handoff.md
+Current sprint: Sprint 8 (release, SG-34) closed Dec 5: release tooling, bug bash and regression done; prod creation, rc tag and B5 fix listed in handoff.md. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
 
 | ID | Title | Lead | Status | PR |
 | --- | --- | --- | --- | --- |
@@ -35,9 +35,10 @@ Current sprint: Sprint 8 (release, SG-34) in its own session; Sprint 7 (Could it
 | SG-25 | Admin console, audit log viewer, Trust Center, policy acceptance, cookie consent | Jay | in progress: merged; staging migrated (0014); legal text needs human review; ADR-0012 needs review | #34 |
 | SG-26 | Role end-to-end journeys across browsers, AI agent evals | Carlos | in progress: journeys written, public checks pass; role journeys and flake run wait on demo users | #35 |
 | SG-27 | i18n EN/ES: messages, locale switching, Spanish drafts | Jay | in progress: coding merged (all 963 strings, i18n CI, Spanish legal banner, translate endpoint 0016, ADR-0014/0017); needs a Spanish review of es.json, es_core_news_sm approval, NIM_API_KEY | #48, #53, #54, #55, #56 |
-| SG-28 | Security and accessibility: headers, CSP, scanners, threat model, ASVS, axe, Lighthouse | Jay, Carlos | in progress: merged; CSP report-only until after Dec 4 (ADR-0013); signed-in axe/Lighthouse wait on demo users; manual a11y passes (Carlos) | #37, #38, #39, #42 |
+| SG-28 | Security and accessibility: headers, CSP, scanners, threat model, ASVS, axe, Lighthouse | Jay, Carlos | in progress: merged; nonce on next-themes and Turnstile, Zod jitless (#80); CSP report-only until after Dec 16 (ADR-0013); before enforce: Next nonce missing on Vercel (B6), Turnstile versioned loader (B7); signed-in axe/Lighthouse wait on demo users; manual a11y passes (Carlos) | #37, #38, #39, #42, #80 |
 | SG-29 | Real data: ingest, recalibrate, sim-to-real, freeze thresholds | Leo | in progress: synthetic-only tooling merged; no real data (team decision); ADR-0016 values pending | #50, #51 |
 | SG-30 | Automation: nightly forecasts, alerts, backups, cleanup, weekly retrain | Jay, Leo | in progress: merged; staging migrated (0015); needs INTERNAL_TOKEN_STAGING, SMTP_*, BACKUP_AGE_RECIPIENT, retrain secrets, restore drill (ADR-0015) | #49 |
 | SG-31 | QA extras: autofix loop, k6 load tests, visual regression | Carlos | in progress: all merged; visual stable 5/5 with Arabic RTL set; public load run passes (p95 241 ms); autofix live drill needs AUTOFIX_ENABLED + NIM_API_KEY; authed load run needs demo users + E2E_* secrets | #60, #61, #63, #67, #69 |
 | SG-32 | Product extras: 12 languages, offline PWA, Microsoft/Google sign-in, notifications | Jay | in progress: all merged; staging migrated (0018, 0019); needs NIM full translations (sg i18n translate --all), language reviews, OAuth app registrations + NEXT_PUBLIC_OAUTH_PROVIDERS, ADR-0019 review | #64, #65, #66, #68, #69 |
 | SG-33 | Drift and accuracy monitoring | Leo | done: merged; staging migrated (0017); drift drill opened issue #62 | #59 |
+| SG-34 | Release: prod config, sg release, migration plan, smoke, launch runbook, regression, bug bash | Jay | in progress: tooling merged; staging smoke 19/19; regression green on main 21feb00 (ops/reports/release/v1.0.0-regression.md); prod projects, rc tag (preflight needs Jay's .env and B5 fixed) and launch are Jay's (ops/runbooks/production-launch.md) | #75, #77, #78, #80 |
