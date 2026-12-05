@@ -239,11 +239,58 @@ def a11y(
     result.finish()
 
 
-@app.command("visual", help="Visual regression: Playwright specs tagged @visual (SG-31).")
-def visual(update: bool = typer.Option(False, "--update", help="Update snapshots.")) -> None:
+# SG-31 Part C: the visual build talks only to the mock backend (apps/web/e2e/visual).
+VISUAL_MOCK = "http://127.0.0.1:54399"
+VISUAL_ENV = {
+    "NEXT_PUBLIC_SUPABASE_URL": VISUAL_MOCK,
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "visual-placeholder",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "",
+    "NEXT_PUBLIC_API_URL": VISUAL_MOCK,
+    "NEXT_PUBLIC_APP_ENV": "development",
+    "NEXT_PUBLIC_POSTHOG_KEY": "",
+    "NEXT_PUBLIC_SENTRY_DSN": "",
+}
+
+
+def visual_args(update: bool) -> list[str]:
+    args = ["-c", "playwright.visual.config.ts"]
+    return args + (["--update-snapshots"] if update else [])
+
+
+@app.command(
+    "visual",
+    help="Visual regression against the mock backend (SG-31). Baselines are Linux screenshots "
+    "from CI: label a PR visual-baseline to make them (ops/runbooks/visual-tests.md).",
+)
+def visual(
+    update: bool = typer.Option(False, "--update", help="Write new baselines for this OS."),
+    build: bool = typer.Option(True, "--build/--no-build", help="Build the web app first."),
+    rtl: str = typer.Option("", "--rtl", help="Also screenshot this right-to-left locale."),
+) -> None:
     result = core.Result("test", "visual")
-    args = ["--grep=@visual", "--pass-with-no-tests"] + (["--update-snapshots"] if update else [])
-    result.ok = playwright_suite(result, "visual", args)
+    root = core.repo_root()
+    env = dict(VISUAL_ENV)
+    if rtl:
+        env["VISUAL_RTL_LOCALE"] = rtl
+    if build:
+        core.run(["uv", "run", "sg", "i18n", "pseudo"], cwd=root)
+        core.run(["pnpm", "--filter", "@sg/web", "build"], cwd=root, env=env)
+    junit = report_dir() / "junit-visual.xml"
+    cmd = ["pnpm", "--filter", "@sg/web", "exec", "playwright", "test", *visual_args(update)]
+    result.add(f"- visual: {' '.join(cmd)}")
+    if core.OPTIONS.dry_run:
+        core.run(cmd)
+        result.ok = True
+    else:
+        junit.unlink(missing_ok=True)
+        start = time.perf_counter()
+        code = core.run(cmd, cwd=root, env=env, check=False)
+        counts = junit_counts(junit)
+        if code != 0 and counts["failed"] == 0:
+            counts["failed"] = 1
+        record("visual", counts, time.perf_counter() - start)
+        result.add(f"  {counts['passed']} passed, {counts['failed']} failed")
+        result.ok = code == 0
     result.finish()
 
 

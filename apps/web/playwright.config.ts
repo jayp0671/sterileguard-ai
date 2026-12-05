@@ -10,6 +10,8 @@ const reportDir = path.resolve(__dirname, "../../ops/reports/test");
 
 export default defineConfig({
   testDir: "./e2e",
+  // Visual regression has its own config and mock backend (playwright.visual.config.ts).
+  testIgnore: ["visual/**"],
   outputDir: "./test-results",
   fullyParallel: true,
   forbidOnly: isCI,
