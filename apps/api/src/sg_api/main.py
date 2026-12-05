@@ -92,6 +92,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=__version__,
         description="Decision support only. Academic prototype. No patient data.",
         lifespan=lifespan,
+        # SG-34 bug bash: prod does not publish the interactive docs or the schema (smaller
+        # attack surface); local and staging keep them for the contract and ZAP checks.
+        docs_url=None if settings.env == "prod" else "/docs",
+        redoc_url=None if settings.env == "prod" else "/redoc",
+        openapi_url=None if settings.env == "prod" else "/openapi.json",
     )
     app.state.model_service = model_service_for(settings)
     # One NIM client per process: limiter and breaker are per process (SG-23).

@@ -139,3 +139,18 @@ def test_real_token_verifier_is_built_from_settings() -> None:
     first = auth.get_verifier(settings)
     assert first is auth.get_verifier(settings)
     assert first.issuer == "http://db.invalid:54321/auth/v1"
+
+
+def test_prod_hides_docs_and_schema(settings: Settings) -> None:
+    # SG-34 bug bash: interactive docs and the OpenAPI schema stay off in prod.
+    from sg_api.main import create_app
+
+    prod = create_app(settings.model_copy(update={"env": "prod"}))
+    with TestClient(prod) as c:
+        for path in ("/docs", "/redoc", "/openapi.json"):
+            assert c.get(path).status_code == 404, path
+        assert c.get("/health").status_code == 200
+
+
+def test_staging_keeps_the_schema(client: TestClient) -> None:
+    assert client.get("/openapi.json").status_code == 200
