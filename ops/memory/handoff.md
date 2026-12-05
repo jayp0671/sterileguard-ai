@@ -248,3 +248,9 @@ Add entries with `sg memory handoff --ticket SG-XX --done "..." --next "..." --g
 - Done: All four parts merged. A 12 machine-translated partial locales with grouped native-name switcher, RTL logical CSS, Arabic visual set with numeric LTR fixes (#64, #69, ADR-0019 proposed). B offline PWA (#66): Serwist configurator build (next build && serwist build), /offline public page, never caches API data, IndexedDB outbox with Idempotency-Keys and an Offline, will sync badge, Install app in the user menu; verified on staging (sw.js, manifest, CSP worker-src). C Microsoft/Google sign-in (#68): buttons behind NEXT_PUBLIC_OAUTH_PROVIDERS, /auth/callback with is_invited() (migration 0019, staging migrated) and TOTP still required; staging callback answers uninvited/oauth correctly. D notifications (#65): migration 0018 (staging migrated, matrix 926), bell with 60 s polling, /app/notifications preferences, nightly alert respects them.
 - Next: Jay: run uv run sg i18n translate --all once NIM_API_KEY is set; native speakers review the 12 languages; register the Microsoft and Google apps and set NEXT_PUBLIC_OAUTH_PROVIDERS (ops/runbooks/oauth.md); review ADR-0018 and ADR-0019; run a Lighthouse PWA audit on staging. ClickUp in progress until then.
 - Gotchas: Migration numbers drifted from the ticket (0013 -> 0018, plus 0019). The route guard is default-deny: any new public page (like /offline) must be in PUBLIC_PATHS. The API writes briefings and driver sentences only in en/es, so other locales show those in English. CodeQL flags user-controlled conditions in auth routes: let Supabase judge the code.
+
+## 2026-12-05 · jayp0671 · SG-35
+
+- Done: Schedule: the final presentation (demo day) moved from Dec 4 to Dec 16, 2026 (Jay). presentation-checklist updated.
+- Next: Plan any demo-safety freeze (SG-34 code freeze) around Dec 16. CSP enforce stays until after Dec 16.
+- Gotchas: Older notes saying Dec 4 are stale.
