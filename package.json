@@ -14,10 +14,10 @@
     "test": "turbo run test"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.2",
+    "@biomejs/biome": "2.6.9",
     "lefthook": "1.13.0",
     "supabase": "2.121.0",
-    "turbo": "2.9.14"
+    "turbo": "2.11.13"
   },
   "pnpm": {
     "overrides": {
