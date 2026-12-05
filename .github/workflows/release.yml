@@ -47,9 +47,9 @@ jobs:
             run=no
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: steps.decide.outputs.run == 'yes'
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         if: steps.decide.outputs.run == 'yes'
         with:
           enable-cache: true
@@ -65,7 +65,7 @@ jobs:
           echo "## Smoke: ${{ matrix.env }}" >> "$GITHUB_STEP_SUMMARY"
           cat ops/reports/release/*-smoke.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           mkdir -p out && cp ops/reports/release/*-smoke.md "out/smoke-${{ matrix.env }}.md" 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.decide.outputs.run == 'yes'
         with:
           name: smoke-${{ matrix.env }}

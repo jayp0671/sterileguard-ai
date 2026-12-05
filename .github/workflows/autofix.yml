@@ -64,7 +64,7 @@ jobs:
         run: |
           branch=$(gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --json headBranch --jq .headBranch)
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: steps.cap.outputs.skip == 'false'
         with:
           ref: ${{ steps.src.outputs.branch }}
@@ -126,7 +126,7 @@ jobs:
             { cat "$note"; echo; echo '<details><summary>Failure report</summary>'; echo; cat "$report"; echo '</details>'; } > body.md
             gh issue create --title "[autofix] CI run $RUN_ID on $base: report only" --body-file body.md
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.cap.outputs.skip == 'false'
         with:
           name: autofix-${{ env.RUN_ID }}

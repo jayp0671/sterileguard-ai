@@ -40,7 +40,7 @@ jobs:
       E2E_OUTSIDER_PASSWORD: ${{ secrets.E2E_OUTSIDER_PASSWORD }}
       E2E_OUTSIDER_TOTP_SECRET: ${{ secrets.E2E_OUTSIDER_TOTP_SECRET }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm --filter @sg/web exec playwright install --with-deps chromium ${{ matrix.project == 'tablet' && 'webkit' || matrix.project }}
       - name: 10 runs, no retries

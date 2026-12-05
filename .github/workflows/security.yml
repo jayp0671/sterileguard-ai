@@ -40,12 +40,12 @@ jobs:
       matrix:
         language: [javascript-typescript, python]
     steps:
-      - uses: actions/checkout@v5
-      - uses: github/codeql-action/init@v3
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           queries: security-extended
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}
 
@@ -55,7 +55,7 @@ jobs:
     container:
       image: semgrep/semgrep
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # Blocking findings (ERROR severity) fail the job; the rest are listed in the log.
       - run: >-
           semgrep scan --error --severity ERROR
@@ -66,10 +66,10 @@ jobs:
     if: github.event_name != 'deployment_status'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_SUMMARY: "true"
@@ -78,12 +78,12 @@ jobs:
     if: github.event_name != 'deployment_status'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
       - name: pnpm audit (high and critical fail)
         run: pnpm audit --audit-level high
       - name: pip-audit on the locked Python dependencies
@@ -95,7 +95,7 @@ jobs:
     if: github.event_name != 'deployment_status'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: docker build -f apps/api/Dockerfile --build-arg GIT_SHA=${{ github.sha }} -t sg-api:scan .
       - uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -115,8 +115,8 @@ jobs:
        contains(github.event.deployment_status.environment_url || github.event.deployment_status.target_url, 'vercel.app'))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: zaproxy/action-baseline@v0.14.0
+      - uses: actions/checkout@v7
+      - uses: zaproxy/action-baseline@v0.15.0
         env:
           # Vercel preview protection: the bypass header is sent with every request.
           ZAP_AUTH_HEADER: x-vercel-protection-bypass
