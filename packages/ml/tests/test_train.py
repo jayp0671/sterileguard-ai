@@ -96,3 +96,33 @@ def test_save_run_and_compare(
     assert cli.main(["compare", "--runs-dir", str(tmp_path / "runs"), "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
     assert rows[0]["feature_set"] == "full"
+
+
+def test_model_card_and_explain_cli(
+    result: TrainResult,
+    rows: pd.DataFrame,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # SG-34 gap fill: `sg ml model-card` and `sg ml explain` were stubs.
+    import sg_ml.data
+
+    runs = tmp_path / "runs"
+    out = save_run(result, runs, tmp_path / "reports")
+    run_id = result.run["run_id"]
+    assert cli.main(["model-card", "--run", run_id, "--runs-dir", str(runs)]) == 0
+    card = (out / "model_card.md").read_text(encoding="utf-8")
+    assert f"run {run_id}" in card and "Model estimate, not a guarantee." in card
+    assert "HIPAA compliant" not in card.replace("HIPAA-style", "")
+    capsys.readouterr()
+
+    monkeypatch.setattr(sg_ml.data, "load_dataset", lambda *_a, **_k: (rows, {"id": "synthetic"}))
+    assert cli.main(["explain", "--run", run_id, "--runs-dir", str(runs), "--row", "0"]) == 0
+    body = json.loads(capsys.readouterr().out)
+    total = body["expected_value"] + sum(d["contribution_hours"] for d in body["drivers"])
+    assert abs(total - body["prediction"]) < 1e-3
+    assert body["label"] == "Model estimate, not a guarantee."
+    assert any(d["sentence"] for d in body["drivers"])
+    with pytest.raises(SystemExit, match="--row"):
+        cli.main(["explain", "--run", run_id, "--runs-dir", str(runs), "--row", "999999"])

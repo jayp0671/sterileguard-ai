@@ -1,5 +1,5 @@
-"""python -m sg_sim {run,calibrate,validate}. Called by `sg sim ...`, which resolves the
-database URL through the sg db guards and passes it in SG_SIM_DB_URL (never prod)."""
+"""python -m sg_sim {run,calibrate,validate,scenario-grid}. Called by `sg sim ...`, which
+resolves the database URL through the sg db guards and passes it in SG_SIM_DB_URL (never prod)."""
 
 from __future__ import annotations
 
@@ -30,6 +30,13 @@ def main(argv: list[str] | None = None) -> int:
     cal.add_argument("--trials", type=int, default=200)
     cal.add_argument("--reps", type=int, default=30)
     cal.add_argument("--seed", type=int, default=42)
+    grid = sub.add_parser("scenario-grid")
+    grid.add_argument("--regular-patients", type=int, default=366)
+    grid.add_argument("--morning-staff", type=int, default=3)
+    grid.add_argument("--max-add", type=int, default=1)
+    grid.add_argument("--reps", type=int, default=30)
+    grid.add_argument("--seed", type=int, default=42)
+    grid.add_argument("--config", type=Path)
     val = sub.add_parser("validate")
     val.add_argument("--real-csv", type=Path)
     val.add_argument("--days", type=int, default=500)
@@ -57,6 +64,45 @@ def main(argv: list[str] | None = None) -> int:
             "ot_zero_share": round(float((df["ot_labor_hours"] == 0).mean()), 3),
         }
         print(json.dumps(summary))
+        return 0
+
+    if args.cmd == "scenario-grid":
+        import datetime as _dt
+
+        from sg_sim.grid import default_bounds, scenario_grid, sensitivity
+        from sg_sim.run import DayInputs as _Day
+        from sg_sim.run import complete_inputs
+
+        cfg = load_config(args.config)
+
+        base_day = complete_inputs(
+            _Day(
+                regular_patients=args.regular_patients,
+                morning_staff_present=args.morning_staff,
+                date=_dt.date(2026, 11, 3),
+            ),
+            cfg,
+        )
+        base = base_day.model_dump(exclude={"date"})
+        bounds = default_bounds(base, args.max_add)
+        t0 = time.time()
+        frame = scenario_grid(base, cfg, bounds, reps=args.reps, seed=args.seed)
+        REPORTS.mkdir(parents=True, exist_ok=True)
+        out = REPORTS / f"scenario-grid-p{args.regular_patients}-m{args.morning_staff}.csv"
+        frame.to_csv(out, index=False)
+        print(
+            json.dumps(
+                {
+                    "combinations": len(frame),
+                    "reps": args.reps,
+                    "seconds": round(time.time() - t0, 1),
+                    "csv": str(out.relative_to(ROOT)),
+                    "best": frame.iloc[0].to_dict(),
+                    "slope_hours_per_person": sensitivity(frame),
+                },
+                default=float,
+            )
+        )
         return 0
 
     from sg_sim.calibrate import (

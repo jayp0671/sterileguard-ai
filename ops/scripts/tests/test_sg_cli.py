@@ -144,11 +144,11 @@ def test_task_mark_done() -> None:
 
 
 def test_global_flags_anywhere_and_json(repo: Path) -> None:
-    # Uses a command that is still a stub (sg sim run became real in SG-09, sg ml train in SG-13,
-    # sg fix run in SG-31).
-    result = runner.invoke(app, ["--json", "--dry-run", "ops", "status"])
-    assert result.exit_code == 0
-    assert '"ticket": "SG-30"' in result.output and '"dry_run": true' in result.output
+    # SG-34 filled the last stubs, so this uses a real command in dry-run mode (it reads nothing
+    # hosted). The intent is unchanged: global flags work anywhere and --json prints the payload.
+    result = runner.invoke(app, ["--json", "--dry-run", "ops", "status", "--env", "staging"])
+    assert result.exit_code == 0, result.output
+    assert '"command": "ops status"' in result.output and '"dry_run": true' in result.output
 
 
 def test_help_lists_every_group() -> None:

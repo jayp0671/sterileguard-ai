@@ -230,3 +230,38 @@ def monitor(
     result.data.update(env=env, out=out, synthetic=synthetic_drift)
     result.add(f"wrote {out}")
     result.finish()
+
+
+@app.command("drift", help="Same as `sg ml monitor`: weekly drift (PSI) and accuracy check.")
+def drift(
+    env: str = typer.Option("none", "--env", help="none | local | staging"),
+    reference: str = typer.Option("latest", "--reference", help="dataset for fallback bins"),
+    synthetic_drift: bool = typer.Option(
+        False, "--synthetic-drift", help="drill: simulated plans with shifted patients"
+    ),
+    no_store: bool = typer.Option(False, "--no-store", help="do not write model_monitoring"),
+    out: str = typer.Option("monitoring-report.md", "--out"),
+) -> None:
+    monitor(env, reference, synthetic_drift, no_store, out)
+
+
+@app.command("explain", help="SHAP drivers and plain-language sentences for one holdout day.")
+def explain(
+    run: str = typer.Option(..., "--run", help="run id under data/runs/"),
+    row: int = typer.Option(0, "--row", help="holdout row index"),
+    top: int = typer.Option(5, "--top"),
+) -> None:
+    result = core.Result("ml", "explain")
+    core.run(_ml("explain", "--run", run, "--row", str(row), "--top", str(top)))
+    result.data.update(run=run, row=row)
+    result.add(f"explained holdout row {row} of {run} (Model estimate, not a guarantee.)")
+    result.finish()
+
+
+@app.command("model-card", help="Write model_card.md and model_card.json into a run folder.")
+def model_card(run: str = typer.Option(..., "--run", help="run id under data/runs/")) -> None:
+    result = core.Result("ml", "model-card")
+    core.run(_ml("model-card", "--run", run))
+    result.data.update(run=run)
+    result.add(f"wrote data/runs/{run}/model_card.md")
+    result.finish()

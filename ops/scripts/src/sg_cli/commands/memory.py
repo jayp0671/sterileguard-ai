@@ -153,6 +153,36 @@ def sync() -> None:
     result.finish()
 
 
+@app.command(
+    "snapshot",
+    help="One report with STATE, TASKS, ENVIRONMENTS and the handoff tail (ops/reports/memory).",
+)
+def snapshot(
+    entries: int = typer.Option(5, "--entries", help="Handoff entries to include."),
+) -> None:
+    root = core.repo_root()
+    mem = root / "ops" / "memory"
+    parts: list[str] = []
+    for name in ("STATE.md", "TASKS.md", "ENVIRONMENTS.md"):
+        path = mem / name
+        if path.exists():
+            parts.append(path.read_text(encoding="utf-8").strip())
+    handoff_path = mem / "handoff.md"
+    if handoff_path.exists():
+        nl = chr(10)
+        chunks = handoff_path.read_text(encoding="utf-8").split(nl + "## ")
+        tail = chunks[-entries:] if len(chunks) > 1 else []
+        body = (nl + nl).join("## " + c.strip() for c in tail)
+        parts.append("# Handoff (latest)" + nl + nl + body)
+    result = core.Result("memory", "snapshot")
+    for part in parts:
+        result.lines.append(part)
+    result.data["files"] = len(parts)
+    if not core.OPTIONS.json:
+        core.console.print(f"snapshot of {len(parts)} memory files written to ops/reports/memory/")
+    result.finish()
+
+
 @app.command("handoff", help="Append an entry to handoff.md.")
 def handoff(
     ticket: str = typer.Option(..., "--ticket", prompt=True),

@@ -650,7 +650,7 @@ All scripts live in `ops/scripts/` behind one command, `sg`, built with Python a
 | i18n | `extract`, `translate`, `check`, `pseudo` |
 | Compliance | `check` confirms every legal page exists and is versioned, the cookie banner works, security headers are set, and no patient fields exist in the schema. `licenses` |
 | Docs | `api` renders the API reference, `diagrams` builds Mermaid diagrams from code, `plan-sync` flags drift from this plan |
-| Release | `version`, `changelog`, `deploy`, `smoke`, `rollback` |
+| Release | `preflight`, `smoke`, `plan` (migration plan), `notes` (changelog), `tag` (version), `rollback`. Deploys are not a command: Vercel and Render build from the main branch (staging) and the release branch (prod), ADR-0020 |
 | Ops | `keepalive`, `status`, `health`, `report weekly` (progress from tasks, commits, and metrics, ready for presentations) |
 | Demo | `seed-demo` builds a realistic organization with 90 days of history, `reset-demo` |
  
