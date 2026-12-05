@@ -5,6 +5,7 @@ protected path is refused with a report and no code change."""
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -15,14 +16,23 @@ from sg_cli import core, fixloop
 from sg_cli.commands import fix
 
 
+def _clean_env() -> dict[str, str]:
+    """Inside a git hook (pre-push) GIT_DIR and friends point at the real repository: never let
+    them reach a git command run against the throwaway repo."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+
 def _git(repo: Path, *args: str) -> str:
     return subprocess.run(
-        ["git", *args], cwd=repo, check=True, capture_output=True, text=True
+        ["git", *args], cwd=repo, check=True, capture_output=True, text=True, env=_clean_env()
     ).stdout
 
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    # Also for the git commands sg fix runs through sg_cli.core (they inherit os.environ).
+    for var in [k for k in os.environ if k.startswith("GIT_")]:
+        monkeypatch.delenv(var)
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "config", "user.email", "t@example.test")
     _git(tmp_path, "config", "user.name", "t")
