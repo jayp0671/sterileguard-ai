@@ -65,3 +65,8 @@ docs/domain/*week*
 packages/ml/reports/
 apps/web/src/messages/xx.json
 backups/
+
+# SG-31 Part C: only CI (Linux) visual baselines are committed
+apps/web/e2e/visual/__screenshots__/win32/
+apps/web/e2e/visual/__screenshots__/darwin/
+apps/web/playwright-report-visual/

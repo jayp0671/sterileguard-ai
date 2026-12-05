@@ -1,0 +1,49 @@
+name: visual
+
+# SG-31 Part C: visual regression of the style page and the planning screens against the mock
+# backend (apps/web/e2e/visual). Baselines are Linux screenshots made here: label a PR
+# `visual-baseline` and this run writes new ones and uploads them as the `visual-baselines`
+# artifact to commit (ops/runbooks/visual-tests.md). Without the label it compares.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "apps/web/**"
+      - "packages/contracts/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/visual.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UV_PYTHON: "3.12"
+      UPDATE: ${{ contains(github.event.pull_request.labels.*.name, 'visual-baseline') && '--update' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter @sg/web exec playwright install --with-deps chromium
+      - name: Visual tests
+        run: uv run sg test visual $UPDATE
+      - if: env.UPDATE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: apps/web/e2e/visual/__screenshots__/
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diffs
+          path: apps/web/test-results/visual/
+          if-no-files-found: ignore
