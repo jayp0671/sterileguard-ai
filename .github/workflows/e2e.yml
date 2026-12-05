@@ -5,7 +5,8 @@ name: e2e
 # once a preview succeeds. Journeys that need a signed-in role skip themselves until the demo
 # users exist (sg demo seed-demo, then sg demo e2e-secrets --apply); the public privacy checks
 # of journey 7 always run. Journey 1 (onboarding) needs the local Supabase stack: see
-# e2e-local.yml.
+# e2e-local.yml. Render also reports its API deploys as deployment_status, so the job only
+# runs for vercel.app URLs (otherwise it tested the API host and every page failed).
 
 on:
   deployment_status:
@@ -29,7 +30,9 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.deployment_status.state == 'success' &&
-       github.event.deployment_status.environment != 'Production')
+       github.event.deployment_status.environment != 'Production' &&
+       (contains(github.event.deployment_status.environment_url, '.vercel.app') ||
+        contains(github.event.deployment_status.target_url, '.vercel.app')))
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
