@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CookieBanner } from "@/components/compliance/cookie-banner";
@@ -43,6 +44,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = await getLocale();
   const t = await getTranslations("common");
+  // SG-28: the proxy sets a per-request nonce; inline scripts (next-themes) must carry it.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang={locale}
@@ -52,7 +55,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     >
       <body className="flex min-h-dvh flex-col antialiased">
         <NextIntlClientProvider>
-          <Providers>
+          <Providers nonce={nonce}>
             <div className="flex flex-1 flex-col">{children}</div>
             <SiteFooter notice={t("footer")} />
             <CookieBanner />

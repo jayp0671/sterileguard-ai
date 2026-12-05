@@ -2,6 +2,7 @@
 
 import Script from "next/script";
 import { useEffect, useRef } from "react";
+import { useNonce } from "@/components/nonce";
 
 // Cloudflare's documented always-pass test key, used when no site key is configured (local dev).
 const TEST_SITE_KEY = "1x00000000000000000000AA";
@@ -31,6 +32,7 @@ export function Turnstile({
   const widgetId = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
+  const nonce = useNonce();
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || TEST_SITE_KEY;
 
   useEffect(() => {
@@ -66,6 +68,7 @@ export function Turnstile({
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
+        nonce={nonce}
       />
       <div ref={ref} className="min-h-16" />
     </>
