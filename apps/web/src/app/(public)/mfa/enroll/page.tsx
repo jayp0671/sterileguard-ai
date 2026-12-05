@@ -92,7 +92,10 @@ function Enroll() {
         <>
           <img src={enrollment.qr} alt={t("qrAlt")} className="size-48" />
           <p className="text-sm">
-            {t("cantScan")} <code className="break-all">{enrollment.secret}</code>
+            {t("cantScan")}{" "}
+            <code className="break-all" data-testid="totp-secret">
+              {enrollment.secret}
+            </code>
           </p>
           <form onSubmit={verify} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
