@@ -22,6 +22,7 @@ jobs:
         project: [chromium, firefox, webkit, tablet]
     env:
       E2E_BASE_URL: ${{ inputs.base_url }}
+      E2E_API_URL: ${{ vars.API_URL }}
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
       E2E_TECHNICIAN_EMAIL: ${{ secrets.E2E_TECHNICIAN_EMAIL }}
       E2E_TECHNICIAN_PASSWORD: ${{ secrets.E2E_TECHNICIAN_PASSWORD }}
@@ -41,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
-      - run: pnpm --filter @sg/web exec playwright install --with-deps ${{ matrix.project == 'tablet' && 'webkit' || matrix.project }}
+      - run: pnpm --filter @sg/web exec playwright install --with-deps chromium ${{ matrix.project == 'tablet' && 'webkit' || matrix.project }}
       - name: 10 runs, no retries
         run: |
           pnpm --filter @sg/web exec playwright test --project=${{ matrix.project }} e2e/journeys \
