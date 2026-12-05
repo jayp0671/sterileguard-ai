@@ -34,6 +34,36 @@ async function waitForCaptcha(page: Page) {
     .catch(() => undefined);
 }
 
+/** Render's free tier sleeps; wake the API first so no sign-in waits a minute on it. */
+async function warmApi() {
+  const api = process.env.E2E_API_URL;
+  if (!api) return;
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    const ok = await fetch(`${api.replace(/\/$/, "")}/health`, {
+      signal: AbortSignal.timeout(60_000),
+    })
+      .then((r) => r.ok)
+      .catch(() => false);
+    if (ok) return;
+    await new Promise((r) => setTimeout(r, 5_000));
+  }
+  console.error("[global-setup] the API did not answer /health within 2 minutes");
+}
+
+/** New demo users see the blocking Terms and Privacy dialog once (SG-25): accept it. */
+async function acceptPolicies(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "Please review our policies" });
+  const shown = await dialog
+    .waitFor({ timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!shown) return;
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Accept and continue" }).click();
+  await dialog.waitFor({ state: "hidden", timeout: 30_000 });
+}
+
 async function alertText(page: Page): Promise<string> {
   const texts = await page
     .getByRole("alert")
@@ -77,13 +107,20 @@ async function signIn(browser: Browser, baseURL: string, role: Role): Promise<vo
     if (page.url().includes("/mfa/enroll")) {
       throw new Error("the demo user has no verified authenticator: run sg demo seed-demo again");
     }
-    await page.getByLabel("6-digit code").fill(generateSync({ secret: creds.totpSecret }));
-    await page.getByRole("button", { name: "Verify" }).click();
-    const reached = await page
-      .waitForURL(/\/app/, { timeout: 30_000 })
-      .then(() => true)
-      .catch(() => false);
+    // Two tries: a code typed at the end of its 30-second window can expire in flight.
+    let reached = false;
+    for (let attempt = 0; attempt < 2 && !reached; attempt++) {
+      const code = page.getByLabel("6-digit code");
+      await code.fill(generateSync({ secret: creds.totpSecret }));
+      await page.getByRole("button", { name: "Verify" }).click();
+      reached = await page
+        .waitForURL(/\/app/, { timeout: 60_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!reached) await page.waitForTimeout(31_000);
+    }
     if (!reached) throw new Error(`two-factor did not reach /app: ${await alertText(page)}`);
+    await acceptPolicies(page);
     await context.storageState({ path: authFile(role) });
   } catch (err) {
     mkdirSync(RESULTS, { recursive: true });
@@ -102,6 +139,7 @@ export default async function globalSetup(config: FullConfig) {
   const configured = ROLES.filter((r) => credentials(r));
   if (configured.length === 0) return;
 
+  await warmApi();
   const browser = await chromium.launch();
   for (const role of configured) await signIn(browser, baseURL, role);
   await browser.close();
