@@ -12,6 +12,8 @@ export const PUBLIC_PATHS = [
   "/.well-known",
   // SG-32 Part B: the service worker precaches it, signed in or not.
   "/offline",
+  // SG-34 bug bash: crawlers got a redirect to sign-in instead of the robots file.
+  "/robots.txt",
 ] as const;
 
 export const SESSION_LIMIT_MS = 12 * 60 * 60 * 1000;
