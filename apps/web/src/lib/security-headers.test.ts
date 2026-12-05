@@ -72,9 +72,8 @@ describe("static headers", () => {
     expect(byKey["Content-Security-Policy"]).toBeUndefined();
   });
 
-  it("the proxy enforces the safe CSP and reports the full one, or enforces the full one", () => {
+  it("the proxy reports or enforces the full policy, never a second CSP that hides the nonce", () => {
     expect(responseCspHeaders("report", "FULL")).toEqual([
-      ["Content-Security-Policy", ENFORCED_CSP],
       ["Content-Security-Policy-Report-Only", "FULL"],
     ]);
     expect(responseCspHeaders("enforce", "FULL")).toEqual([["Content-Security-Policy", "FULL"]]);
