@@ -143,7 +143,7 @@ def test_good_llm_answer_is_used_and_cached(make_api: Any) -> None:
     api = make_api(t)
     first, second = ask(api).json(), ask(api).json()
     assert first["source"] == "llm" and first["text"] == good
-    assert first["model"] == "meta/llama-3.3-70b-instruct" and first["prompt_version"] == "v1"
+    assert first["model"] == load_config().model("briefing") and first["prompt_version"] == "v1"
     assert second == first and t.calls == 1  # cached per forecast and locale
 
 
