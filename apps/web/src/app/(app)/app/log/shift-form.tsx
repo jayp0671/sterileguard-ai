@@ -7,12 +7,14 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { OUTBOX_SYNCED_EVENT, type OutboxSynced } from "@/components/shell/offline-sync";
 import { PageHeader } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useSaveShift, useTransition } from "@/hooks/use-shifts";
+import { enqueue, remove as removeQueued } from "@/lib/offline-outbox";
 import { planFields, useFieldText } from "@/lib/plan-fields";
 import {
   clearDraft,
@@ -68,6 +70,18 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
   );
   const overtime = draftOvertime(d);
 
+  // A draft queued while offline got its server id: later edits update that shift.
+  useEffect(() => {
+    const onSynced = (e: Event) => {
+      const { departmentId: dept, shiftDate, id } = (e as CustomEvent<OutboxSynced>).detail;
+      if (dept !== departmentId) return;
+      setServerState("saved");
+      setD((cur) => (cur.serverId || cur.shiftDate !== shiftDate ? cur : { ...cur, serverId: id }));
+    };
+    window.addEventListener(OUTBOX_SYNCED_EVENT, onSynced);
+    return () => window.removeEventListener(OUTBOX_SYNCED_EVENT, onSynced);
+  }, [departmentId]);
+
   // Every change is kept in this browser at once.
   useEffect(() => saveDraft(departmentId, d), [departmentId, d]);
 
@@ -90,6 +104,15 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
           onError: (err) => {
             setServerState(err instanceof ApiError ? "error" : "offline");
             if (err instanceof ApiError) setError(problemText(err, offline));
+            // SG-32 Part B: no connection. Queue this version; OfflineSync sends it when the
+            // device is back online, with an Idempotency-Key.
+            else
+              void enqueue({
+                departmentId,
+                shiftId: d.serverId,
+                shiftDate: d.shiftDate,
+                fields: draftBody(d),
+              });
           },
           onSettled: () => {
             saving.current = false;
@@ -125,6 +148,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
       });
       await transition.mutateAsync({ id: saved.id, action: "submit" });
       clearDraft(departmentId);
+      await removeQueued(departmentId);
       toast.success(t("submitted"));
       router.push(`/app/history?shift=${saved.id}`);
     } catch (err) {
@@ -305,7 +329,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
               </span>
             ) : serverState === "offline" ? (
               <span className="inline-flex items-center gap-1">
-                <CloudOff className="size-4" aria-hidden /> {t("deviceOnly")}
+                <CloudOff className="size-4" aria-hidden /> {t("willSync")}
               </span>
             ) : d.backfill ? (
               t("deviceUntilSubmit")

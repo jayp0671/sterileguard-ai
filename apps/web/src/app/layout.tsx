@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { CookieBanner } from "@/components/compliance/cookie-banner";
 import { SiteFooter } from "@/components/compliance/site-footer";
 import { Providers } from "@/components/providers";
+import { ServiceWorkerRegister } from "@/components/service-worker";
 import { Toaster } from "@/components/ui/sonner";
 import { directionOf } from "@/i18n/config";
 import "./globals.css";
@@ -56,6 +57,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <SiteFooter notice={t("footer")} />
             <CookieBanner />
             <Toaster />
+            <ServiceWorkerRegister />
           </Providers>
         </NextIntlClientProvider>
       </body>

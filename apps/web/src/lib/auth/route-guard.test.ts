@@ -57,6 +57,11 @@ describe("decide", () => {
 });
 
 describe("isPublicPath", () => {
+  it("keeps the offline page public so the service worker can precache it", () => {
+    expect(isPublicPath("/offline")).toBe(true);
+    expect(isPublicPath("/offline-evil")).toBe(false);
+  });
+
   it("does not treat lookalike paths as public", () => {
     expect(isPublicPath("/app")).toBe(false);
     expect(isPublicPath("/sign-in-evil")).toBe(false);

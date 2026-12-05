@@ -23,6 +23,12 @@ function directive(csp: string, name: string): string {
 }
 
 describe("buildCsp", () => {
+  it("lets the same-origin service worker and manifest load (SG-32 Part B)", () => {
+    const csp = buildCsp(base);
+    expect(directive(csp, "worker-src")).toBe("worker-src 'self'");
+    expect(directive(csp, "manifest-src")).toBe("manifest-src 'self'");
+  });
+
   it("carries the ticket's directives", () => {
     const csp = buildCsp(base);
     expect(directive(csp, "default-src")).toBe("default-src 'self'");

@@ -75,6 +75,9 @@ export function buildCsp(input: CspInput): string {
     `script-src ${script.join(" ")}`,
     `connect-src ${connect.join(" ")}`,
     `frame-src ${TURNSTILE_ORIGIN}`,
+    // SG-32 Part B: the service worker is a same-origin script ("strict-dynamic" would block it).
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "img-src 'self' data: blob:",
     // Tailwind ships a stylesheet, but Radix and next-themes set inline style attributes.
     "style-src 'self' 'unsafe-inline'",
