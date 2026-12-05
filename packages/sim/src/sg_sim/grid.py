@@ -11,21 +11,25 @@ from __future__ import annotations
 import datetime as dt
 import itertools
 from collections.abc import Mapping
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from sg_data.schema import FIELDS
 from sg_sim.config import SimConfig
 from sg_sim.run import DayInputs, simulate_day
 
+# Field names come from sg_data.schema (the one place they are listed).
+F = SimpleNamespace(**{f.name: f.name for f in FIELDS})
 STAFF_LEVERS: tuple[str, ...] = (
-    "morning_staff_present",
-    "aft_11_staff",
-    "aft_13_staff",
-    "outside_support_staff",
+    F.morning_staff_present,
+    F.aft_11_staff,
+    F.aft_13_staff,
+    F.outside_support_staff,
 )
-VOLUNTEER_LEVER = "ot_available_staff"
+VOLUNTEER_LEVER: str = F.ot_available_staff
 LEVERS: tuple[str, ...] = (*STAFF_LEVERS, VOLUNTEER_LEVER)
 MAX_COMBOS = 400
 
@@ -34,7 +38,7 @@ def combos(bounds: Mapping[str, tuple[int, int]]) -> list[dict[str, int]]:
     """Every lever combination in bounds; volunteers never exceed the morning staff."""
     ranges = [range(bounds[k][0], bounds[k][1] + 1) for k in LEVERS]
     out = [dict(zip(LEVERS, values, strict=True)) for values in itertools.product(*ranges)]
-    out = [c for c in out if c[VOLUNTEER_LEVER] <= c["morning_staff_present"]]
+    out = [c for c in out if c[VOLUNTEER_LEVER] <= c[F.morning_staff_present]]
     if len(out) > MAX_COMBOS:
         raise ValueError(f"{len(out)} combinations; narrow the bounds (at most {MAX_COMBOS})")
     return out
@@ -43,7 +47,7 @@ def combos(bounds: Mapping[str, tuple[int, int]]) -> list[dict[str, int]]:
 def default_bounds(base: Mapping[str, int], max_add: int = 1) -> dict[str, tuple[int, int]]:
     """Base value up to base + max_add for each staff lever; volunteers 0..morning max."""
     bounds = {k: (int(base[k]), int(base[k]) + max_add) for k in STAFF_LEVERS}
-    bounds[VOLUNTEER_LEVER] = (0, bounds["morning_staff_present"][1])
+    bounds[VOLUNTEER_LEVER] = (0, bounds[F.morning_staff_present][1])
     return bounds
 
 
@@ -63,7 +67,7 @@ def scenario_grid(
     day = date or dt.date(2026, 11, 3)
     rows: list[dict[str, Any]] = []
     for combo in combos(bounds):
-        values = {**base, **combo, "date": day}
+        values = {**base, **combo, F.date: day}
         inputs = DayInputs(**values)
         ot = np.array(
             [
