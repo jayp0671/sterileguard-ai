@@ -27,6 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # One project at a time: every project signs in as the same demo users and writes to the
+      # same staging department, and the free-tier API is one small instance with per-user rate
+      # limits. Parallel projects collided (plan, shift dates, imports) and timed out.
+      max-parallel: 1
       matrix:
         project: [chromium, firefox, webkit, tablet]
     env:

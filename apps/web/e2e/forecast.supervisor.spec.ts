@@ -24,7 +24,7 @@ test("supervisor plans tomorrow and computes the forecast", async ({ page }) => 
     estimate.getByText(/Most likely [\d.]+, range [\d.]+ to [\d.]+ \(80%\)/),
   ).toBeVisible();
   await expect(estimate.getByText(/(Low|Moderate|High) burden/)).toBeVisible();
-  await expect(page.getByText("Model estimate, not a guarantee.")).toBeVisible();
+  await expect(estimate.getByText("Model estimate, not a guarantee.")).toBeVisible();
 
   const drivers = page
     .getByRole("region", { name: "What is driving tomorrow" })
