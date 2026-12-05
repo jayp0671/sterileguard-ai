@@ -36,6 +36,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("content-security-policy", csp);
+  // Next reads the nonce from either header. B6: on Vercel the first does not seem to reach the
+  // renderer, so send the policy under the report-only name too (a request header, not enforced).
+  requestHeaders.set("content-security-policy-report-only", csp);
   const withCsp = (res: NextResponse): NextResponse => {
     res.headers.set(cspHeaderName(CSP_MODE), csp);
     return res;
