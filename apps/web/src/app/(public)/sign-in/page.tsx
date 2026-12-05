@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { AuthCard, FormError } from "@/components/auth/auth-card";
+import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { Turnstile } from "@/components/auth/turnstile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,7 @@ import { safeNext } from "@/lib/auth/route-guard";
 import { markSessionStarted } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/client";
 
-const REASONS = ["idle", "expired", "link"] as const;
+const REASONS = ["idle", "expired", "link", "uninvited", "oauth"] as const;
 
 function SignInForm() {
   const router = useRouter();
@@ -89,6 +90,7 @@ function SignInForm() {
           {busy ? t("signingIn") : t("signIn")}
         </Button>
       </form>
+      <OAuthButtons next={next} />
       <nav className="flex justify-between text-sm">
         <Link href="/magic-link" className="underline">
           {t("magicLinkTitle")}

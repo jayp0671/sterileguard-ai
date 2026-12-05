@@ -1003,7 +1003,13 @@
       "offline.synced": "26054adb36d1",
       "offline.rejected": "5c4db1667308",
       "shell.installApp": "ac5837f30e8d",
-      "shiftLog.willSync": "65fd1614ac7a"
+      "shiftLog.willSync": "65fd1614ac7a",
+      "auth.reason.uninvited": "9e8fb7cfbdfb",
+      "auth.reason.oauth": "2f79e5421b62",
+      "auth.or": "7175517a370b",
+      "auth.continueWithMicrosoft": "8bb63cb3017d",
+      "auth.continueWithGoogle": "cce937e89144",
+      "auth.oauthNote": "13728db37995"
     }
   },
   "common": {
@@ -1292,7 +1298,9 @@
     "reason": {
       "idle": "Se cerró su sesión tras 15 minutos sin actividad.",
       "expired": "Su sesión alcanzó el límite de 12 horas. Vuelva a iniciar sesión.",
-      "link": "Ese enlace de inicio de sesión no es válido o ha caducado."
+      "link": "Ese enlace de inicio de sesión no es válido o ha caducado.",
+      "uninvited": "Su cuenta no ha sido invitada.",
+      "oauth": "El inicio de sesión con esa cuenta no terminó. Inténtelo de nuevo o use su correo y contraseña."
     },
     "captchaRequired": "Complete la verificación de seguridad.",
     "signInFailed": "El correo o la contraseña son incorrectos.",
@@ -1325,7 +1333,11 @@
     "sixDigitCode": "Código de 6 dígitos",
     "verify": "Verificar",
     "lostAuthenticator": "¿Perdió su autenticador? Pida al administrador de su departamento que restablezca la verificación en dos pasos de su cuenta.",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "or": "o",
+    "continueWithMicrosoft": "Continuar con Microsoft",
+    "continueWithGoogle": "Continuar con Google",
+    "oauthNote": "Solo las cuentas invitadas pueden iniciar sesión. Igual se le pedirá el código de su autenticador."
   },
   "burden": {
     "low": "Carga baja",
