@@ -1339,5 +1339,27 @@
     "offlineNow": "Offline",
     "synced": "{count, plural, one {Synced 1 shift draft} other {Synced # shift drafts}}",
     "rejected": "The server rejected a queued shift draft. Open Log a shift to check it."
+  },
+  "status": {
+    "title": "System status",
+    "body": "Whether SterileGuard AI is up right now. This page checks the service from your browser and shows no department data.",
+    "services": "Services",
+    "service": {
+      "web": "Web app",
+      "api": "Forecast API",
+      "database": "Database",
+      "model": "Active model"
+    },
+    "state": {
+      "up": "Operational",
+      "degraded": "Degraded",
+      "down": "Not responding",
+      "checking": "Checking"
+    },
+    "waking": "Checking. The free-tier API sleeps when idle and can take about a minute to wake.",
+    "checkedAt": "Checked {time}",
+    "modelVersion": "model {version}",
+    "refresh": "Check again",
+    "note": "Academic prototype with HIPAA-style safeguards. Not for clinical use."
   }
 }

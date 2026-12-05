@@ -2352,5 +2352,27 @@
     "offlineNow": "Sin conexión",
     "synced": "{count, plural, one {Se sincronizó 1 borrador de turno} other {Se sincronizaron # borradores de turno}}",
     "rejected": "El servidor rechazó un borrador de turno en cola. Abra Registrar turno para revisarlo."
+  },
+  "status": {
+    "title": "Estado del sistema",
+    "body": "Si SterileGuard AI está funcionando ahora. Esta página comprueba el servicio desde su navegador y no muestra datos del departamento.",
+    "services": "Servicios",
+    "service": {
+      "web": "Aplicación web",
+      "api": "API de pronósticos",
+      "database": "Base de datos",
+      "model": "Modelo activo"
+    },
+    "state": {
+      "up": "Operativo",
+      "degraded": "Degradado",
+      "down": "No responde",
+      "checking": "Comprobando"
+    },
+    "waking": "Comprobando. La API del plan gratuito se suspende sin uso y puede tardar cerca de un minuto en despertar.",
+    "checkedAt": "Comprobado {time}",
+    "modelVersion": "modelo {version}",
+    "refresh": "Comprobar de nuevo",
+    "note": "Prototipo académico con salvaguardas de estilo HIPAA. No apto para uso clínico."
   }
 }

@@ -57,6 +57,12 @@ describe("decide", () => {
 });
 
 describe("isPublicPath", () => {
+  it("keeps robots.txt and the status page public (SG-34)", () => {
+    expect(isPublicPath("/robots.txt")).toBe(true);
+    expect(isPublicPath("/status")).toBe(true);
+    expect(isPublicPath("/statusx")).toBe(false);
+  });
+
   it("keeps the offline page public so the service worker can precache it", () => {
     expect(isPublicPath("/offline")).toBe(true);
     expect(isPublicPath("/offline-evil")).toBe(false);
