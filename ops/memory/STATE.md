@@ -2,12 +2,12 @@
 
 # STATE
 
-- Current sprint: Sprint 8 (release, SG-34) in its own session; Sprint 7 (Could items) closed Dec 5: coding done, Jay's keys and reviews listed in handoff.md
-- Branch: chore/sprint-7-close
+- Current sprint: Sprint 8 (release, SG-34) closed Dec 5: release tooling, bug bash and regression done; prod creation, rc tag and B5 fix listed in handoff.md. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
+- Branch: chore/sprint-8-close
 - Latest migration: 0019_is_invited.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Plan any demo-safety freeze (SG-34 code freeze) around Dec 16. CSP enforce stays until after Dec 16.
+- Next up (from handoff): Manual steps for Jay: (1) fix B5 first (app logs plans/shifts as source='real' even in the demo department; 8 shift_actuals + 4 shift_plans on staging) or the preflight real-data gate fails; (2) create the Supabase prod project, Vercel sterileguard-ai-prod and Render sterileguard-api-prod, set the names in .env.production.example (ops/runbooks/production-launch.md sections 0-6); (3) from your checkout: uv run sg release preflight --env staging --version v1.0.0-rc.1, then uv run sg release tag --version v1.0.0-rc.1; (4) review ADR-0020; (5) after Dec 16: B6 (Next nonce missing on Vercel) and B7 (Turnstile versioned loader) before CSP_MODE=enforce; (6) Dependabot #41 #43-#47 after the demo; close drill issue #62. Simulator finding for Leo: +1.2 h OT per extra morning person, +5.0 h per volunteer on the grid.
 
 ## Tickets
 
@@ -39,18 +39,17 @@
 - SG-25 in progress: merged; staging migrated (0014); legal text needs human review; ADR-0012 needs review: Admin console, audit log viewer, Trust Center, policy acceptance, cookie consent
 - SG-26 in progress: journeys written, public checks pass; role journeys and flake run wait on demo users: Role end-to-end journeys across browsers, AI agent evals
 - SG-27 in progress: coding merged (all 963 strings, i18n CI, Spanish legal banner, translate endpoint 0016, ADR-0014/0017); needs a Spanish review of es.json, es_core_news_sm approval, NIM_API_KEY: i18n EN/ES: messages, locale switching, Spanish drafts
-- SG-28 in progress: merged; CSP report-only until after Dec 4 (ADR-0013); signed-in axe/Lighthouse wait on demo users; manual a11y passes (Carlos): Security and accessibility: headers, CSP, scanners, threat model, ASVS, axe, Lighthouse
+- SG-28 in progress: merged; nonce on next-themes and Turnstile, Zod jitless (#80); CSP report-only until after Dec 16 (ADR-0013); before enforce: Next nonce missing on Vercel (B6), Turnstile versioned loader (B7); signed-in axe/Lighthouse wait on demo users; manual a11y passes (Carlos): Security and accessibility: headers, CSP, scanners, threat model, ASVS, axe, Lighthouse
 - SG-29 in progress: synthetic-only tooling merged; no real data (team decision); ADR-0016 values pending: Real data: ingest, recalibrate, sim-to-real, freeze thresholds
 - SG-30 in progress: merged; staging migrated (0015); needs INTERNAL_TOKEN_STAGING, SMTP_*, BACKUP_AGE_RECIPIENT, retrain secrets, restore drill (ADR-0015): Automation: nightly forecasts, alerts, backups, cleanup, weekly retrain
 - SG-31 in progress: all merged; visual stable 5/5 with Arabic RTL set; public load run passes (p95 241 ms); autofix live drill needs AUTOFIX_ENABLED + NIM_API_KEY; authed load run needs demo users + E2E_* secrets: QA extras: autofix loop, k6 load tests, visual regression
 - SG-32 in progress: all merged; staging migrated (0018, 0019); needs NIM full translations (sg i18n translate --all), language reviews, OAuth app registrations + NEXT_PUBLIC_OAUTH_PROVIDERS, ADR-0019 review: Product extras: 12 languages, offline PWA, Microsoft/Google sign-in, notifications
 - SG-33 done: merged; staging migrated (0017); drift drill opened issue #62: Drift and accuracy monitoring
+- SG-34 in progress: tooling merged; staging smoke 19/19; regression green on main 21feb00 (ops/reports/release/v1.0.0-regression.md); prod projects, rc tag (preflight needs Jay's .env and B5 fixed) and launch are Jay's (ops/runbooks/production-launch.md): Release: prod config, sg release, migration plan, smoke, launch runbook, regression, bug bash
 
 ## Tests
 
-- affected-python: 125 passed, 0 failed, 0 skipped (0665ef0)
-- db-staging: 1067 passed, 0 failed, 0 skipped (658eb7c)
-- visual: 20 passed, 0 failed, 0 skipped (da7a240)
+- affected-python: 317 passed, 0 failed, 0 skipped (de8ba38)
 
 ## Deployed URLs
 
@@ -66,17 +65,18 @@
 - Offline PWA (SG-32): Serwist worker at /sw.js (built by `serwist build` after `next build`), /offline fallback, never caches API data (ops/runbooks/pwa.md)
 - Microsoft/Google sign-in (SG-32): code live, buttons hidden until NEXT_PUBLIC_OAUTH_PROVIDERS is set and the providers are on in Supabase (ops/runbooks/oauth.md)
 - QA workflows (SG-31): visual.yml on web PRs (Linux baselines via the visual-baseline label; light, dark, pseudo, Arabic RTL), load.yml by dispatch (public run 2026-12-05 passed, p95 241 ms), autofix.yml off until AUTOFIX_ENABLED
-- Production: not created (SG-34)
+- Production: not created yet; Jay's steps in ops/runbooks/production-launch.md (SG-34, ADR-0020): Supabase sterileguard-ai-prod, Render sterileguard-api-prod and Vercel sterileguard-ai-prod, all from the `release` branch (moves only to a v* tag); names in .env.production.example
+- Release tooling (SG-34): sg release preflight / smoke / plan / notes / tag / rollback; release.yml smoke-tests on v* tags; freeze.yml enforces the Dec 12-17 demo freeze (release-fix label only)
 
 ## Last 10 commits
 
-- fe75b39 jayp0671: chore(memory): presentation moved to Dec 16 [SG-35]
-- b81be59 jayp0671: chore(memory): Sprint 7 close: handoff, tasks, environments, AI usage [SG-31] [SG-32] [SG-33]
+- 21feb00 Jay Patel: [SG-28] CSP nonce for next-themes and Turnstile; Zod jitless (CSP stays report-only) (#80)
+- fe9f87d Jay Patel: [SG-34] Fill the last sg stubs: ops, docs, ml explain/model-card, sim scenario-grid (#78)
+- db889dc Jay Patel: [SG-26] Fix CSV downloads and the last staging journey failures (#79)
+- ceb7378 Jay Patel: [SG-34] Bug bash: robots.txt, public status page, no API docs in prod (#77)
+- cfe4928 Jay Patel: [SG-34] Release tooling, prod config and launch runbook (Part A) (#75)
+- c2b6541 Jay Patel: [SG-26] Fix staging E2E failures: a11y, rate-limit CORS, journey collisions, downloads (#74)
+- 7718089 Jay Patel: [SG-23] Thinking off for minimax agents so AI briefings are not empty (#73)
+- f4db274 Jay Patel: [SG-31] [SG-32] [SG-33] chore(memory): Sprint 7 close, presentation Dec 16, pgTAP isolation fix (#72)
+- 607ea0e Jay Patel: [SG-23] Use NIM models that still exist; fix sg agents ping (#71)
 - f9a08f2 Jay Patel: [SG-32] Part A follow-up: Arabic RTL visual baselines (#69)
-- 665a2a8 Jay Patel: [SG-32] Part C: Microsoft and Google sign-in (invite-only, TOTP) (#68)
-- 9e5f25a Jay Patel: [SG-26] Fix policy dialog Accept button and harden E2E global setup (#70)
-- d0e2c04 Jay Patel: [SG-32] Part B: offline PWA (#66)
-- 4635cca Jay Patel: fix(ops): public load mode stays under the per-IP rate limit [SG-31] (#67)
-- 375742d Jay Patel: [SG-32] Part D: notifications, bell and alert preferences (#65)
-- a2bcd9e Jay Patel: [SG-31] Part C: visual regression (#63)
-- 097f1c0 Jay Patel: feat(web): 12 machine-translated languages, grouped switcher and RTL [SG-32] (#64)
