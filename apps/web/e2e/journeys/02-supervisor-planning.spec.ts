@@ -10,7 +10,8 @@ test("supervisor plans, runs scenarios and applies the minimum change", async ({
   await essentialOnly(page);
   await expect(page.getByRole("heading", { name: "Plan tomorrow" })).toBeVisible();
   await page.getByRole("button", { name: "Finalize plan" }).click();
-  await expect(page.getByText("Plan finalized")).toBeVisible();
+  // Finalizing is a round trip to the API on Render's free tier: allow it more than 5 s.
+  await expect(page.getByText("Plan finalized")).toBeVisible({ timeout: 15_000 });
 
   await page.goto("/app");
   await page.getByRole("button", { name: /^(Compute forecast|Recompute)$/ }).click();

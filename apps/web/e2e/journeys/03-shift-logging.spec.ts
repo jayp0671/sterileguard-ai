@@ -7,11 +7,12 @@ import { asRole, essentialOnly, pageAs } from "./helpers";
 asRole("technician");
 
 // A department logs each date once, and every browser project and retry logs its own shift on
-// the shared staging department. So each attempt picks a random past day before the 90-day demo
-// history (no demo rows there); `sg demo reset-demo` removes these shifts afterwards.
+// the shared staging department. Since ADR-0021 the demo department's entries share the source
+// of its simulated history (2007 onwards), so a date in that history is already logged. Each
+// attempt picks a random day in 1990-2006 instead; `sg demo reset-demo` removes these shifts.
 function freshShiftDate(): string {
-  const daysAgo = 120 + Math.floor(Math.random() * 3000);
-  return new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+  const day = Date.UTC(1990, 0, 1) + Math.floor(Math.random() * 6209) * 86_400_000;
+  return new Date(day).toISOString().slice(0, 10);
 }
 
 /** History lists the last 60 days by default: narrow it to the one day. */
@@ -42,8 +43,9 @@ test("technician logs, supervisor approves, the row locks", async ({ page, brows
 
   await page.goto("/app/history");
   await showOnly(page, date);
-  // Staging also holds simulated history on old dates: the logged shift is the real row.
-  const mine = page.getByRole("row").filter({ hasText: date }).filter({ hasNotText: "Simulated" });
+  // The date predates the demo history, so the only row on it is the one logged above.
+  const mine = page.getByRole("row").filter({ hasText: date });
+  await expect(mine).toHaveCount(1);
   await expect(mine.getByText("Approved")).toBeVisible();
   await expect(mine).toContainText("3.5");
   await mine.getByRole("button", { name: `Open details for ${date}` }).click();
