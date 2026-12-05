@@ -202,6 +202,42 @@ export const briefing: S["BriefingOut"] = {
 };
 
 /** POST routes the screens call on load (read-only in effect). */
+// SG-32 Part D: two unread and one read notification, timed before NOW.
+export const notifications: S["NotificationList"] = {
+  unread: 2,
+  items: [
+    {
+      id: "00000000-0000-4000-8000-0000000000f1",
+      type: "high_overtime",
+      department_id: DEPT,
+      payload: { target_date: TARGET_DATE, ot_p50: 8.4, burden_class: "Moderate" },
+      read_at: null,
+      created_at: "2026-11-02T22:05:00Z",
+    },
+    {
+      id: "00000000-0000-4000-8000-0000000000f2",
+      type: "shift_awaiting_approval",
+      department_id: DEPT,
+      payload: { shift_date: "2026-11-02" },
+      read_at: null,
+      created_at: "2026-11-02T20:40:00Z",
+    },
+    {
+      id: "00000000-0000-4000-8000-0000000000f3",
+      type: "import_committed",
+      department_id: DEPT,
+      payload: {},
+      read_at: "2026-11-01T15:00:00Z",
+      created_at: "2026-11-01T14:10:00Z",
+    },
+  ],
+};
+
+export const notificationPrefs: S["NotificationPrefs"] = {
+  email_alerts: true,
+  alert_threshold_override: 6.5,
+};
+
 export const postRoutes: Record<string, unknown> = {
   "/v1/agents/briefing": briefing,
 };
@@ -215,4 +251,6 @@ export const routes: Record<string, unknown> = {
   "/v1/forecasts/history": history,
   [`/v1/plans/${TARGET_DATE}`]: plan,
   "/v1/scenarios/latest": scenario,
+  "/v1/notifications": notifications,
+  "/v1/me/notification-prefs": notificationPrefs,
 };
