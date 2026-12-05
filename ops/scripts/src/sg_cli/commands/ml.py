@@ -111,20 +111,25 @@ def freeze_thresholds(
     result.finish()
 
 
-# Registry (SG-14). Service-role credentials come from .env through the sg db guards; prod is
-# refused here: production activation goes through the API with re-authentication.
+# Registry (SG-14). Service-role credentials come from .env through the sg db guards. Prod is
+# refused except for `register --env prod --confirm` (SG-34: upload the final model as a
+# candidate); production activation goes through the API with re-authentication.
 _ENV_VARS = {
     "local": ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"),
     "staging": ("SUPABASE_URL_STAGING", "SUPABASE_SERVICE_ROLE_KEY_STAGING"),
 }
+_PROD_VARS = ("SUPABASE_URL_PROD", "SUPABASE_SERVICE_ROLE_KEY_PROD")
 
 
-def _registry_env(env: str) -> dict[str, str]:
+def _registry_env(env: str, allow_prod: bool = False) -> dict[str, str]:
     from sg_cli.commands.db import db_url
 
-    if env not in _ENV_VARS:
+    if env == "prod" and allow_prod:
+        url_var, key_var = _PROD_VARS
+    elif env not in _ENV_VARS:
         raise typer.BadParameter("--env must be local or staging (never prod)")
-    url_var, key_var = _ENV_VARS[env]
+    else:
+        url_var, key_var = _ENV_VARS[env]
     found = core.require_env(url_var, key_var)
     return {
         "SG_ML_DB_URL": db_url(env),
@@ -137,10 +142,13 @@ def _registry_env(env: str) -> dict[str, str]:
 @app.command("register", help="Upload a run's artifact and card; insert a candidate version.")
 def register(
     run: str = typer.Option(..., "--run", help="run id under data/runs/"),
-    env: str = typer.Option("local", "--env", help="local | staging"),
+    env: str = typer.Option("local", "--env", help="local | staging | prod (needs --confirm)"),
+    confirm: bool = typer.Option(False, "--confirm", help="Required for prod (SG-34)."),
 ) -> None:
     result = core.Result("ml", "register")
-    core.run(_ml("register", "--run", run), env=_registry_env(env))
+    if env == "prod" and not confirm:
+        raise typer.BadParameter("prod registers a candidate only with --confirm (SG-34)")
+    core.run(_ml("register", "--run", run), env=_registry_env(env, allow_prod=confirm))
     result.data.update(run=run, env=env)
     result.add(f"registered {run} on {env} as a candidate")
     result.finish()

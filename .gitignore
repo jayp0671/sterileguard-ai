@@ -26,6 +26,7 @@ htmlcov/
 .env
 .env.*
 !.env.example
+!.env.production.example
 ops/secrets/**
 
 # Reports (generated)
@@ -33,6 +34,8 @@ ops/reports/**
 !ops/reports/**/
 !ops/reports/**/.gitkeep
 !ops/reports/weekly/**
+# SG-34: release regression and smoke records are kept in git.
+!ops/reports/release/v*
 
 # Data and models: real data never enters git
 data/**

@@ -40,6 +40,10 @@ ROLES = ("technician", "supervisor", "dept_admin", "data_steward", "platform_adm
 OTHER_DEPARTMENT = "00000000-0000-4000-8000-0000000000d2"
 OUTSIDER = "outsider"
 SECRETS_FILE = Path("ops/secrets/demo-totp.json")
+# Prod users are different Auth users with their own TOTP secrets: target("prod") switches to
+# this file, so seeding prod never overwrites the staging logins (SG-34 bug bash).
+PROD_SECRETS_FILE = Path("ops/secrets/demo-totp.prod.json")
+STAGING_SECRETS_FILE = SECRETS_FILE
 ENV_VARS = {
     "local": ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"),
     "staging": ("SUPABASE_URL_STAGING", "SUPABASE_SERVICE_ROLE_KEY_STAGING"),
@@ -78,6 +82,8 @@ def target(env: str, allow_prod: bool) -> dict[str, str]:
         raise typer.BadParameter("--env must be local, staging or prod")
     if env == "prod" and not allow_prod:
         raise SystemExit("refusing to seed demo data in prod without --allow-prod-demo (SG-34)")
+    global SECRETS_FILE
+    SECRETS_FILE = PROD_SECRETS_FILE if env == "prod" else STAGING_SECRETS_FILE
     url_var, key_var = ENV_VARS[env]
     found = core.require_env(url_var, key_var)
     return {"db": db_url(env), "url": found[url_var].rstrip("/"), "key": found[key_var]}

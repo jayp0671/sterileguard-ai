@@ -94,11 +94,20 @@ def reset() -> None:
     result.finish()
 
 
-@app.command("seed", help="Re-run supabase/seed.sql on local or staging (never prod).")
-def seed(env: str = typer.Option("local", "--env", help="local | staging")) -> None:
+@app.command(
+    "seed",
+    help="Re-run supabase/seed.sql (synthetic demo tenancy) on local or staging; prod only with "
+    "--allow-prod-demo (ADR-0020).",
+)
+def seed(
+    env: str = typer.Option("local", "--env", help="local | staging | prod"),
+    allow_prod_demo: bool = typer.Option(
+        False, "--allow-prod-demo", help="Prod hosts the demo department (ADR-0020)."
+    ),
+) -> None:
     result = core.Result("db", "seed")
-    if env == "prod":
-        raise typer.BadParameter("seed.sql is for local and staging only")
+    if env == "prod" and not allow_prod_demo:
+        raise typer.BadParameter("seed.sql runs on prod only with --allow-prod-demo (ADR-0020)")
     url = db_url(env)
     result.add(f"- seed {env} ({redact(url)})")
     if not core.OPTIONS.dry_run:

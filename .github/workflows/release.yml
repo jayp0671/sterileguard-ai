@@ -1,0 +1,82 @@
+name: release
+
+# SG-34: on a v* tag (or by hand), run the read-only smoke checks (`sg release smoke`) against
+# staging, and against prod when the WEB_URL_PROD and API_URL_PROD repository variables exist,
+# then attach the results to the GitHub release. Deploys stay where they are (Vercel and Render
+# build from their branches; ops/runbooks/production-launch.md). Nothing here signs in or writes
+# to a hosted service.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Which environment to smoke-test
+        type: choice
+        options: [staging, prod, both]
+        default: staging
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [staging, prod]
+    env:
+      PYTHONUTF8: "1"
+      WEB_URL_PROD: ${{ vars.WEB_URL_PROD }}
+      API_URL_PROD: ${{ vars.API_URL_PROD }}
+      WANT: ${{ github.event.inputs.env || 'both' }}
+    steps:
+      - name: Decide
+        id: decide
+        run: |
+          run=yes
+          if [ "$WANT" != "both" ] && [ "$WANT" != "${{ matrix.env }}" ]; then run=no; fi
+          if [ "${{ matrix.env }}" = "prod" ] && { [ -z "$WEB_URL_PROD" ] || [ -z "$API_URL_PROD" ]; }; then
+            echo "prod not configured (WEB_URL_PROD / API_URL_PROD variables): skipped" >> "$GITHUB_STEP_SUMMARY"
+            run=no
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        if: steps.decide.outputs.run == 'yes'
+      - uses: astral-sh/setup-uv@v6
+        if: steps.decide.outputs.run == 'yes'
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: sg release smoke
+        if: steps.decide.outputs.run == 'yes'
+        run: |
+          uv sync --frozen --package sg-cli
+          uv run --package sg-cli sg release smoke --env ${{ matrix.env }} --wake 180 | tee smoke.txt
+      - name: Summary
+        if: always() && steps.decide.outputs.run == 'yes'
+        run: |
+          echo "## Smoke: ${{ matrix.env }}" >> "$GITHUB_STEP_SUMMARY"
+          cat ops/reports/release/*-smoke.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          mkdir -p out && cp ops/reports/release/*-smoke.md "out/smoke-${{ matrix.env }}.md" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.decide.outputs.run == 'yes'
+        with:
+          name: smoke-${{ matrix.env }}
+          path: out/
+          if-no-files-found: ignore
+      - name: Attach to the GitHub release
+        if: always() && steps.decide.outputs.run == 'yes' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          if gh release view "$tag" >/dev/null 2>&1 && [ -f "out/smoke-${{ matrix.env }}.md" ]; then
+            gh release upload "$tag" "out/smoke-${{ matrix.env }}.md" --clobber
+          fi

@@ -60,3 +60,24 @@ auth-settings.md). Password plus TOTP sign-in works without it.
 - Smoke: `sg release smoke --env staging`.
 - The free API sleeps after 15 idle minutes and takes about a minute to wake: open `/health`
   a few minutes before a demo.
+
+## Production and rollback (SG-34)
+
+Production has its own Supabase project, Render service and Vercel project, all built from the
+`release` branch: see `ops/runbooks/production-launch.md` and ADR-0020.
+
+Rollback (staging or prod), dry-run first:
+
+```
+uv run sg release rollback --env prod --to v1.0.0-rc.1
+```
+
+1. Web: Vercel > the project > Deployments > the deployment of the earlier tag > Promote to
+   Production (instant, no rebuild).
+2. API: Render > the service > Events > the earlier deploy > Rollback.
+3. Prod only: `git push --force-with-lease origin "refs/tags/<tag>^{commit}:refs/heads/release"`
+   so the next auto-deploy does not bring the bad build back.
+4. Model: Model performance > Roll back (platform admin, fresh TOTP); staging also
+   `uv run sg ml rollback --env staging`.
+5. Database: never revert a migration; write a forward fix.
+6. `uv run sg release smoke --env <env>`, and a handoff entry.

@@ -18,6 +18,9 @@ jobs:
     env:
       API_URL: ${{ vars.API_URL }}
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL_STAGING }}
+      # SG-34: prod, once it exists (ops/runbooks/production-launch.md); skipped until set.
+      API_URL_PROD: ${{ vars.API_URL_PROD }}
+      SUPABASE_DB_URL_PROD: ${{ secrets.SUPABASE_DB_URL_PROD }}
     steps:
       - name: API /health
         run: |
@@ -35,3 +38,18 @@ jobs:
           sudo apt-get install -y -qq postgresql-client >/dev/null
           psql "$SUPABASE_DB_URL" -tAc "select count(*) from public.departments" >/dev/null
           echo "Supabase query ok" >> "$GITHUB_STEP_SUMMARY"
+      - name: Prod API /health and Supabase query
+        run: |
+          if [ -z "$API_URL_PROD" ] && [ -z "$SUPABASE_DB_URL_PROD" ]; then echo "prod not configured: skipped" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if [ -n "$API_URL_PROD" ]; then
+            for i in $(seq 1 16); do
+              if curl -fsS -m 20 "$API_URL_PROD/health"; then echo; echo "prod API awake" >> "$GITHUB_STEP_SUMMARY"; break; fi
+              if [ "$i" = 16 ]; then echo "prod API did not answer /health" >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+              sleep 15
+            done
+          fi
+          if [ -n "$SUPABASE_DB_URL_PROD" ]; then
+            sudo apt-get install -y -qq postgresql-client >/dev/null
+            psql "$SUPABASE_DB_URL_PROD" -tAc "select count(*) from public.departments" >/dev/null
+            echo "prod Supabase query ok" >> "$GITHUB_STEP_SUMMARY"
+          fi
