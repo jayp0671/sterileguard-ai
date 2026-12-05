@@ -1,8 +1,10 @@
 # Visual regression tests (SG-31 Part C)
 
-Screens: `/app/style`, Forecast (`/app`), Plan (`/app/plan`) and Scenarios (`/app/scenarios`), each
-in light, dark and the `xx` pseudo-locale (plus a right-to-left locale with `--rtl ar` once Arabic
-exists). The app is built against a mock Supabase and API (`apps/web/e2e/visual/mock-backend.ts`,
+Screens: `/app/style`, Forecast (`/app`), Plan (`/app/plan`), Scenarios (`/app/scenarios`) and
+Notifications (`/app/notifications`), each in light, dark, the `xx` pseudo-locale and Arabic
+right to left (`--rtl ar`, which CI always passes; the `rtl-*` baselines). Arabic is a partial
+machine-translated draft (ADR-0019), so untranslated strings show in English inside the mirrored
+layout; the set checks direction, alignment and mirrored icons. The app is built against a mock Supabase and API (`apps/web/e2e/visual/mock-backend.ts`,
 fixtures in `fixtures.ts`, typed against the API contract), so no account, key or network is
 needed. The clock is fixed to the evening before the target date. A screen fails when more than
 0.1% of its pixels change.
