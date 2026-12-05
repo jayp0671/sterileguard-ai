@@ -16,9 +16,9 @@ models:
 # before any visible text (empty briefing, rejected) and calls took 8 to 28 s. Thinking off
 # (2026-12-05): about 1.6 s and the answers pass the guardrail unchanged.
 extra_body:
-  briefing: {chat_template_kwargs: {enable_thinking: false}}
-  mapping: {chat_template_kwargs: {enable_thinking: false}}
-  translation: {chat_template_kwargs: {enable_thinking: false}}
+  briefing: { chat_template_kwargs: { enable_thinking: false } }
+  mapping: { chat_template_kwargs: { enable_thinking: false } }
+  translation: { chat_template_kwargs: { enable_thinking: false } }
 max_tokens:
   briefing: 600
 # Below the roughly 40 requests/minute free limit. NVIDIA also returns 429 to back-to-back
