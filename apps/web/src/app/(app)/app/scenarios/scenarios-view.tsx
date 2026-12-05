@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BurdenBadge } from "@/components/burden-badge";
 import { MetricCard } from "@/components/metric-card";
@@ -719,16 +719,24 @@ function ApplyDialog({
   const { hours, longDate } = useFormats();
   const apply = useApplyScenario();
   const lines = changeLines(option, scenario.base, t);
-  const confirm = () =>
+  // A double click fires twice before the disabled state renders: apply once.
+  const applying = useRef(false);
+  const confirm = () => {
+    if (applying.current) return;
+    applying.current = true;
     apply.mutate(
       { departmentId, date, scenarioId: scenario.id, optionId: option.id },
       {
+        onSettled: () => {
+          applying.current = false;
+        },
         onSuccess: (out) => {
           onOpenChange(false);
           toast.success(t("applyDialog.success", { hours: hours(out.forecast.ot_p50) }));
         },
       },
     );
+  };
   const planChanged = apply.error instanceof ApiError && apply.error.status === 409;
   return (
     <Dialog

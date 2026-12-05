@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiError } from "@sg/contracts";
 import {
   Check,
   ChevronsLeft,
@@ -439,6 +440,12 @@ function ShellFrame({ children, failed }: { children: ReactNode; failed: boolean
 /** Authenticated shell: role-filtered sidebar, top bar, command palette (Ctrl/Cmd+K). */
 export function AppShell({ children }: { children: ReactNode }) {
   const me = useMe();
+  // The API refused the token (expired or revoked elsewhere): sign in again instead of showing
+  // "Could not load your account".
+  const unauthorized = me.error instanceof ApiError && me.error.status === 401;
+  useEffect(() => {
+    if (unauthorized) void signOut("expired");
+  }, [unauthorized]);
   return (
     <DepartmentProvider me={me.data}>
       <ShellFrame failed={me.isError}>{children}</ShellFrame>

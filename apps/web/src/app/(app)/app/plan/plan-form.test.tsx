@@ -139,6 +139,18 @@ describe("PlanForm", () => {
     expect(puts[0]?.body.status).toBe("final");
   });
 
+  it("sends one finalize for a double click", async () => {
+    renderForm();
+    await screen.findByLabelText("Regular patients");
+    const button = screen.getByRole("button", { name: "Finalize plan" });
+    // Both clicks land before React renders the disabled state.
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(puts).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 200));
+    expect(puts).toHaveLength(1);
+  });
+
   it("finalizes after an autosave with a new Idempotency-Key", async () => {
     // The API refuses a reused key with a different body (409), so finalizing must not reuse
     // the draft's key: that blocked every plan finalized after an autosave.
