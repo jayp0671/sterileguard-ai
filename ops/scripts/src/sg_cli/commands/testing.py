@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import time
 import xml.etree.ElementTree as ET
@@ -13,6 +14,8 @@ from typing import Any
 import typer
 
 from sg_cli import core
+
+STAGING_API = "https://sterileguard-api.onrender.com"
 
 app = typer.Typer(no_args_is_help=True)
 
@@ -258,7 +261,6 @@ def db(
 
 
 LATER = {
-    "load": ("SG-31", "k6 load tests"),
     "security": ("SG-28", "ZAP, gitleaks, Semgrep and audits"),
     "i18n": ("SG-27", "missing keys and pseudo-locale"),
 }
@@ -275,6 +277,75 @@ for _name, (_ticket, _what) in LATER.items():
     app.command(_name, help=f"{_what} (built by {_ticket}).")(
         lambda n=_name, t=_ticket, w=_what: _later(n, t, w)
     )
+
+
+@app.command("load", help="k6 load tests against staging (SG-31): forecast and scenarios.")
+def load(
+    script: str = typer.Option("forecast", "--script", help="forecast | scenarios | all"),
+    api_url: str = typer.Option(
+        "", "--api-url", help="default: API_URL_STAGING or the staging API"
+    ),
+    target_date: str = typer.Option(
+        "", "--target-date", help="YYYY-MM-DD with a saved plan (forecast POST and scenarios)"
+    ),
+    public: bool = typer.Option(False, "--public", help="no tokens: /health and /ready only"),
+) -> None:
+    import httpx
+
+    from sg_cli import loadtest
+
+    result = core.Result("test", "load")
+    names = list(loadtest.SCRIPTS) if script == "all" else [script]
+    if any(n not in loadtest.SCRIPTS for n in names):
+        raise typer.BadParameter("--script must be forecast, scenarios or all")
+    api = (api_url or core.env_value("API_URL_STAGING") or STAGING_API).rstrip("/")
+    env = {"API_URL": api, "TARGET_DATE": target_date}
+    tokens: list[str] = []
+    if not public:
+        url = core.env_value("SUPABASE_URL_STAGING")
+        anon = core.env_value("SUPABASE_ANON_KEY_STAGING")
+        with httpx.Client(timeout=30.0) as client:
+            for role in loadtest.ROLES_FOR_LOAD:
+                key = role.upper()
+                creds = [
+                    core.env_value(f"E2E_{key}_{p}") for p in ("EMAIL", "PASSWORD", "TOTP_SECRET")
+                ]
+                if url and anon and all(creds):
+                    email, password, secret = (str(c) for c in creds)
+                    tokens.append(loadtest.mint_token(client, url, anon, email, password, secret))
+            if tokens:
+                me = client.get(f"{api}/v1/me", headers={"Authorization": f"Bearer {tokens[0]}"})
+                memberships = (me.json() or {}).get("memberships") or [] if me.is_success else []
+                env["DEPARTMENT_ID"] = str(memberships[0]["department_id"]) if memberships else ""
+    mode = "authenticated" if tokens else "public (/health and /ready; no E2E_* tokens)"
+    if not tokens:
+        names = [n for n in names if n == "forecast"]
+        result.add("no demo-user tokens: running the public forecast profile only")
+    env["K6_TOKENS"] = ",".join(tokens)
+    out_dir = core.repo_root() / "ops" / "reports" / "load"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d-%H%M%S")
+    results = []
+    for name in names:
+        summary = out_dir / f"{stamp}-{name}.json"
+        cmd = loadtest.k6_command(
+            core.repo_root() / "ops" / "load" / loadtest.SCRIPTS[name], summary
+        )
+        if cmd is None:
+            result.ok = False
+            result.add("k6 not found: install k6 or Docker, or run the load workflow on GitHub")
+            break
+        core.run(cmd, env=env, check=False)  # thresholds are judged from the summary below
+        if summary.exists():
+            results.append(loadtest.evaluate(name, loadtest.load_summary(summary)))
+    if results:
+        body = loadtest.report_markdown(results, api_url=api, mode=mode)
+        md = out_dir / f"{stamp}-load.md"
+        md.write_text(body, encoding="utf-8")
+        result.add(body)
+        result.data.update(report=str(md), results=results, mode=mode)
+        result.ok = result.ok and all(r["passed"] for r in results)
+    result.finish()
 
 
 @app.command("all", help="unit + api + db + e2e (chromium). What CI runs on a release.")

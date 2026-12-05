@@ -1,0 +1,69 @@
+name: load
+
+# SG-31 Part B (plan §15.3): k6 load tests against staging, on demand only (never on a schedule,
+# so the free tiers are not hammered). With the demo users' E2E_* secrets it mints aal2 tokens
+# and runs forecast (and scenarios when a date with a saved plan is given); without them it
+# measures the public /health and /ready routes. The report is uploaded as an artifact.
+# Agent endpoints are never called (no NIM quota is spent).
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: forecast | scenarios | all
+        default: forecast
+      target_date:
+        description: YYYY-MM-DD with a saved plan (needed for compute and scenarios)
+        default: ""
+      public:
+        description: Public routes only (no tokens)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  UV_PYTHON: "3.12"
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --package sg-cli --frozen
+      - uses: grafana/setup-k6-action@v1
+      - name: k6
+        env:
+          PYTHONUTF8: "1"
+          SCRIPT: ${{ inputs.script }}
+          TARGET_DATE: ${{ inputs.target_date }}
+          PUBLIC: ${{ inputs.public }}
+          API_URL_STAGING: ${{ vars.API_URL_STAGING }}
+          SUPABASE_URL_STAGING: ${{ vars.SUPABASE_URL_STAGING }}
+          SUPABASE_ANON_KEY_STAGING: ${{ secrets.SUPABASE_ANON_KEY_STAGING }}
+          E2E_SUPERVISOR_EMAIL: ${{ secrets.E2E_SUPERVISOR_EMAIL }}
+          E2E_SUPERVISOR_PASSWORD: ${{ secrets.E2E_SUPERVISOR_PASSWORD }}
+          E2E_SUPERVISOR_TOTP_SECRET: ${{ secrets.E2E_SUPERVISOR_TOTP_SECRET }}
+          E2E_DEPT_ADMIN_EMAIL: ${{ secrets.E2E_DEPT_ADMIN_EMAIL }}
+          E2E_DEPT_ADMIN_PASSWORD: ${{ secrets.E2E_DEPT_ADMIN_PASSWORD }}
+          E2E_DEPT_ADMIN_TOTP_SECRET: ${{ secrets.E2E_DEPT_ADMIN_TOTP_SECRET }}
+        run: |
+          args=(--script "$SCRIPT")
+          [ -n "$TARGET_DATE" ] && args+=(--target-date "$TARGET_DATE")
+          [ "$PUBLIC" = "true" ] && args+=(--public)
+          uv run sg test load "${args[@]}"
+      - name: Summary
+        if: always()
+        run: cat ops/reports/load/*-load.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load-report-${{ github.run_id }}
+          path: ops/reports/load/
+          retention-days: 30
