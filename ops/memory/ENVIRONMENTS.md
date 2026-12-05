@@ -6,13 +6,17 @@ URL or the active model changes. No secrets here: keys live in .env and the host
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Staging web: https://sterileguard-ai.vercel.app (Vercel Hobby, Root Directory apps/web; every push to main deploys; PRs get previews)
 - Staging API: https://sterileguard-api.onrender.com (Render free web service from render.yaml, deploys from main after CI passes; sleeps after 15 idle minutes, about 1 minute to wake)
-- Staging database: Supabase project sterileguard-ai (ref hhmrrvgvrjyrwvrrolzv), migrations through 0015 (0013 agents, 0014 compliance, 0015 automation); pgTAP 10 files all pass, RLS matrix 798
+- Staging database: Supabase project sterileguard-ai (ref hhmrrvgvrjyrwvrrolzv), migrations through 0019 (0016 translations cache, 0017 monitoring, 0018 notifications, 0019 is_invited); pgTAP all files pass, RLS matrix 926
 - Keep-alive: .github/workflows/keepalive.yml every 6 hours (API /health and one Supabase query)
 - Nightly (SG-30): .github/workflows/nightly.yml at 6 PM New York (forecasts and alerts, cleanup, age-encrypted backups, memory sync) and retrain.yml Sundays 14:00 UTC; every step skips until its setting exists (ADR-0015)
 - Security headers (SG-28): web serves them plus CSP-Report-Only (ADR-0013); the API's headers go live with the first Render deploy after Nov 23 (Render deploys only when every check on the main commit passes; the failing Dependabot uv job that blocked it was removed in #42)
 - Demo login: Jay's own account is supervisor of Dental Central Sterile (dental-cs); no shared demo users or E2E_* secrets yet (steps: ops/runbooks/demo.md)
 - NVIDIA NIM: not configured (NIM_API_KEY empty in .env and Render), so briefings use the template; steps: ops/runbooks/nim.md
 - Trust Center: https://sterileguard-ai.vercel.app/trust (11 draft pages) and /.well-known/security.txt (Expires 2027-06-30)
+- Offline PWA (SG-32): Serwist worker at /sw.js (built by `serwist build` after `next build`), /offline fallback, never caches API data (ops/runbooks/pwa.md)
+- Microsoft/Google sign-in (SG-32): code live, buttons hidden until NEXT_PUBLIC_OAUTH_PROVIDERS is set and the providers are on in Supabase (ops/runbooks/oauth.md)
+- QA workflows (SG-31): visual.yml on web PRs (Linux baselines via the visual-baseline label; light, dark, pseudo, Arabic RTL), load.yml by dispatch (public run 2026-12-05 passed, p95 241 ms), autofix.yml off until AUTOFIX_ENABLED
+- Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
 - Production: not created (SG-34)
 
 ## Where each setting lives
@@ -26,6 +30,8 @@ URL or the active model changes. No secrets here: keys live in .env and the host
 | INTERNAL_TOKEN_STAGING (secret, = Render's INTERNAL_TOKEN), BACKUP_AGE_RECIPIENT (variable), SUPABASE_URL_STAGING (variable), SUPABASE_SERVICE_ROLE_KEY_STAGING (secret) (none set yet) | GitHub Actions (nightly.yml, retrain.yml) |
 | SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (not set yet) | Render service env (alert emails, SG-30) |
 | CSP_MODE (unset = report-only; enforce after the nonce work) | Vercel project env |
+| NEXT_PUBLIC_OAUTH_PROVIDERS (azure,google; not set yet) | Vercel project env (needs a redeploy) and .env |
+| AUTOFIX_ENABLED (variable), NIM_API_KEY (secret) (not set yet) | GitHub Actions (autofix.yml) |
 | E2E_<ROLE>_EMAIL/PASSWORD/TOTP_SECRET for 6 roles incl. outsider (not set yet) | GitHub Actions secrets, written by sg demo e2e-secrets --apply |
 | DEMO_EMAIL_BASE (not set yet) | Main checkout .env (for sg demo seed-demo) |
 | Demo department defaults (ot_available_default 2, student_clinic_sessions_default 4) | departments.settings on staging, and supabase/seed.sql |

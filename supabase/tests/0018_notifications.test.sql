@@ -24,18 +24,21 @@ insert into public.memberships (user_id, department_id, role) values
   ('e1800000-0000-4000-8000-0000000000a3', 'e1800000-0000-4000-8000-00000000000a', 'data_steward'),
   ('e1800000-0000-4000-8000-0000000000a4', 'e1800000-0000-4000-8000-00000000000a', 'platform_admin');
 
+-- Queries filter on this file's department: staging may hold other notifications.
 -- Shift submitted -> the supervisor (not the technician who logged it).
 insert into public.shift_actuals (id, department_id, shift_date, ot_labor_hours, source, created_by)
 values ('e1800000-0000-4000-8000-0000000000c1', 'e1800000-0000-4000-8000-00000000000a',
         '2026-11-20', 4, 'simulated', 'e1800000-0000-4000-8000-0000000000a1');
 update public.shift_actuals set status = 'submitted' where id = 'e1800000-0000-4000-8000-0000000000c1';
 select is(
-  (select array_agg(user_id::text) from public.notifications where type = 'shift_awaiting_approval'),
+  (select array_agg(user_id::text) from public.notifications where type = 'shift_awaiting_approval'
+     and department_id = 'e1800000-0000-4000-8000-00000000000a'),
   array['e1800000-0000-4000-8000-0000000000a2'],
   'a submitted shift notifies the supervisor only'
 );
 update public.shift_actuals set ot_labor_hours = 5 where id = 'e1800000-0000-4000-8000-0000000000c1';
-select is((select count(*)::int from public.notifications where type = 'shift_awaiting_approval'), 1,
+select is((select count(*)::int from public.notifications where type = 'shift_awaiting_approval'
+     and department_id = 'e1800000-0000-4000-8000-00000000000a'), 1,
           'editing a submitted shift does not notify again');
 
 -- Import committed -> the data steward.
@@ -44,7 +47,8 @@ values ('e1800000-0000-4000-8000-0000000000d1', 'e1800000-0000-4000-8000-0000000
         'week.csv', repeat('a', 64), 'e1800000-0000-4000-8000-0000000000a3');
 update public.import_jobs set status = 'committed' where id = 'e1800000-0000-4000-8000-0000000000d1';
 select is(
-  (select array_agg(user_id::text) from public.notifications where type = 'import_committed'),
+  (select array_agg(user_id::text) from public.notifications where type = 'import_committed'
+     and department_id = 'e1800000-0000-4000-8000-00000000000a'),
   array['e1800000-0000-4000-8000-0000000000a3'],
   'a committed import notifies the data steward'
 );
