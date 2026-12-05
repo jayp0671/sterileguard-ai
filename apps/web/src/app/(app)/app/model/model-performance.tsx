@@ -258,7 +258,11 @@ export function LiveCharts({ live }: { live: LiveMetrics }) {
       >
         <div className="h-64" aria-hidden>
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+            <ComposedChart
+              accessibilityLayer={false}
+              data={points}
+              margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
+            >
               <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
               <XAxis dataKey="label" tick={AXIS} tickLine={false} />
               <YAxis tick={AXIS} tickLine={false} axisLine={false} unit=" h" />
@@ -284,6 +288,7 @@ export function LiveCharts({ live }: { live: LiveMetrics }) {
         <div className="h-64" aria-hidden>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
+              accessibilityLayer={false}
               data={live.residual_histogram.map((b) => ({ ...b, label: h(b.start, 1) }))}
               margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
             >
@@ -375,6 +380,7 @@ function ModelDetails({ model }: { model: ModelCardView }) {
         <div className="h-72" aria-hidden>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
+              accessibilityLayer={false}
               data={shap}
               layout="vertical"
               margin={{ top: 0, right: 8, bottom: 0, left: 40 }}

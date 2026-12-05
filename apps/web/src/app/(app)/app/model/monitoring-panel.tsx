@@ -115,6 +115,7 @@ export function MonitoringPanel({ monitoring }: { monitoring: Monitoring }) {
           <div className="h-64" aria-hidden>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
+                accessibilityLayer={false}
                 data={psi}
                 layout="vertical"
                 margin={{ top: 8, right: 16, bottom: 0, left: 8 }}
@@ -144,7 +145,11 @@ export function MonitoringPanel({ monitoring }: { monitoring: Monitoring }) {
         >
           <div className="h-64" aria-hidden>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={history} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+              <LineChart
+                accessibilityLayer={false}
+                data={history}
+                margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
+              >
                 <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
                 <XAxis dataKey="label" tick={AXIS} tickLine={false} />
                 <YAxis tick={AXIS} tickLine={false} axisLine={false} unit=" h" />
