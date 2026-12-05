@@ -52,6 +52,7 @@ jobs:
       - name: Daily cap (10 runs)
         id: cap
         run: |
+          case "$RUN_ID" in ''|*[!0-9]*) echo "run id must be numeric"; exit 1;; esac
           today=$(date -u +%F)
           n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow autofix.yml --limit 50 \
                 --json createdAt --jq "[.[] | select(.createdAt | startswith(\"$today\"))] | length")
@@ -84,6 +85,8 @@ jobs:
         continue-on-error: true
       - name: Open the PR or the issue
         if: steps.cap.outputs.skip == 'false'
+        env:
+          BASE: ${{ steps.src.outputs.branch }}
         run: |
           if [ ! -f autofix-result.json ]; then
             gh issue create --title "[autofix] CI run $RUN_ID: the fix loop itself failed"               --body "See the autofix run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -91,7 +94,7 @@ jobs:
           fi
           status=$(python3 -c 'import json; print(json.load(open("autofix-result.json"))["status"])')
           pr=$(python3 -c 'import json; print(json.load(open("autofix-result.json")).get("pr") or "none")')
-          base="${{ steps.src.outputs.branch }}"
+          base="$BASE"
           report="ops/reports/failures/$RUN_ID.md"
           git config user.name "sg-autofix[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
