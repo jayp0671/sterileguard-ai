@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
-      - run: pnpm --filter @sg/web exec playwright install --with-deps ${{ matrix.project == 'tablet' && 'webkit' || matrix.project }}
+      - run: pnpm --filter @sg/web exec playwright install --with-deps chromium ${{ matrix.project == 'tablet' && 'webkit' || matrix.project }}
       - name: 10 runs, no retries
         run: |
           pnpm --filter @sg/web exec playwright test --project=${{ matrix.project }} e2e/journeys \

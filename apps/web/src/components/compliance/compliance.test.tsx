@@ -140,6 +140,12 @@ describe("policy acceptance", () => {
       "/trust/terms",
     );
     expect(screen.getByRole("button", { name: "Accept and continue" })).toBeDisabled();
+    // The dialog cannot be dismissed, and nothing may hide its own buttons: a CSS rule that
+    // hid every direct child button once hid "Accept and continue" in real browsers.
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(
+      document.querySelector('[data-slot="dialog-content"][class*="button]:hidden"]'),
+    ).toBeNull();
     rerender(
       <PolicyDialog
         pending={pending}

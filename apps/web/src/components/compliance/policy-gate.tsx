@@ -78,7 +78,7 @@ export function PolicyDialog({
         onEscapeKeyDown={(e) => e.preventDefault()}
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
-        className="[&>button]:hidden"
+        showCloseButton={false}
       >
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
