@@ -16,6 +16,9 @@ const csv = (stamp: number) =>
   ].join("\n");
 
 test("steward imports a messy file", async ({ page }) => {
+  // Parsing, the PHI scan and validation run on the free-tier API: an upload alone has taken
+  // 18 s on staging. Same steps and assertions, three times the time budget.
+  test.slow();
   await page.goto("/app/imports");
   await essentialOnly(page);
   await page.getByLabel("Choose a file to import").setInputFiles({
