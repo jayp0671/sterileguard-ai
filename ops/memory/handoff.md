@@ -230,3 +230,21 @@ Add entries with `sg memory handoff --ticket SG-XX --done "..." --next "..." --g
 - Done: SG-27 (#48, #53-#56), SG-28 (#37-#39, #42), SG-29 synthetic tooling (#50), SG-30 (#49) merged with CI green; staging migrated through 0016 and API redeployed with security headers; validations on main 2950582: biome, tsc, vitest 208, ruff, mypy, pytest (api 217, agents 87, data 96, ml 108, sim 86, scripts 31), sg i18n check, sg contracts check, next build, journeys 7 and 8 on chromium (11 passed, 14 signed-in skipped without demo users)
 - Next: Sprint 7 runs in its own session (SG-31 QA extras, SG-32 product extras, SG-33 drift monitoring), then Sprint 8 and 9. Jay's steps: ops/runbooks/presentation-checklist.md plus es_core_news_sm approval and a Spanish review (SG-27)
 - Gotchas: Port 3100 may be held by another worktree's next start: use another port for journeys. Signed-in journeys skip until demo users exist
+
+## 2026-12-05 · jayp0671 · SG-33
+
+- Done: Drift and accuracy monitoring merged (#59): PSI and rolling 14-day MAE/coverage in sg_ml.monitoring, migration 0017 model_monitoring (staging migrated, matrix rows), weekly step in retrain.yml that opens an issue, Monitoring panel on Model performance. Drift drill opened issue #62 (regular_patients PSI 1.63). ClickUp set complete.
+- Next: Leo checks the PSI bins against the training data. The weekly run needs the SG-30 retrain secrets; until then dispatch retrain.yml with monitor_only.
+- Gotchas: The significance guard drops PSI flags on features with too few real rows, so a drill on one shifted feature flags only that feature.
+
+## 2026-12-05 · jayp0671 · SG-31
+
+- Done: All three parts merged. A autofix loop (#60). B k6 load tests (#61) plus fix #67: the public mode now runs a constant 100 req/min because every k6 user shares the runner IP and the API allows 120/min per IP; public run 47481045216 passed (p50 129 ms, p95 241 ms, 0% errors). C visual regression (#63): style, forecast, plan, scenarios, notifications in light, dark, pseudo and Arabic RTL (#69) against a mock backend; 5/5 stable CI runs (47475309874).
+- Next: Jay: set repo variable AUTOFIX_ENABLED=true and secret NIM_API_KEY, then run the seeded drill in ops/runbooks/autofix.md. Create demo users and E2E_* secrets plus SUPABASE_ANON_KEY_STAGING and the SUPABASE_URL_STAGING variable for the authenticated load run (ops/runbooks/load-tests.md). ClickUp in progress until both drills run.
+- Gotchas: Visual baselines are Linux only: label a PR visual-baseline, download the visual-baselines artifact, commit it, remove the label. Any change to the shell (bell, footer select) changes every baseline. The visual spec answers /v1/me with the variant's locale, or the app switches back to the profile's English.
+
+## 2026-12-05 · jayp0671 · SG-32
+
+- Done: All four parts merged. A 12 machine-translated partial locales with grouped native-name switcher, RTL logical CSS, Arabic visual set with numeric LTR fixes (#64, #69, ADR-0019 proposed). B offline PWA (#66): Serwist configurator build (next build && serwist build), /offline public page, never caches API data, IndexedDB outbox with Idempotency-Keys and an Offline, will sync badge, Install app in the user menu; verified on staging (sw.js, manifest, CSP worker-src). C Microsoft/Google sign-in (#68): buttons behind NEXT_PUBLIC_OAUTH_PROVIDERS, /auth/callback with is_invited() (migration 0019, staging migrated) and TOTP still required; staging callback answers uninvited/oauth correctly. D notifications (#65): migration 0018 (staging migrated, matrix 926), bell with 60 s polling, /app/notifications preferences, nightly alert respects them.
+- Next: Jay: run uv run sg i18n translate --all once NIM_API_KEY is set; native speakers review the 12 languages; register the Microsoft and Google apps and set NEXT_PUBLIC_OAUTH_PROVIDERS (ops/runbooks/oauth.md); review ADR-0018 and ADR-0019; run a Lighthouse PWA audit on staging. ClickUp in progress until then.
+- Gotchas: Migration numbers drifted from the ticket (0013 -> 0018, plus 0019). The route guard is default-deny: any new public page (like /offline) must be in PUBLIC_PATHS. The API writes briefings and driver sentences only in en/es, so other locales show those in English. CodeQL flags user-controlled conditions in auth routes: let Supabase judge the code.

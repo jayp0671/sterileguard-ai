@@ -2,12 +2,12 @@
 
 # STATE
 
-- Current sprint: Sprint 7 (Nov 23-29, run Dec 4) Could Items and Buffer, in its own session; Sprint 6 closed Dec 4 (coding done, Jay's steps in ops/runbooks/presentation-checklist.md); Sprints 8-9 follow, each in its own session
-- Branch: chore/sprint-6-close
-- Latest migration: 0016_translations_cache.sql
+- Current sprint: Sprint 8 (release, SG-34) in its own session; Sprint 7 (Could items) closed Dec 5: coding done, Jay's keys and reviews listed in handoff.md
+- Branch: chore/sprint-7-close
+- Latest migration: 0019_is_invited.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
-- Last autofix: none yet (SG-30)
-- Next up (from handoff): Sprint 7 runs in its own session (SG-31 QA extras, SG-32 product extras, SG-33 drift monitoring), then Sprint 8 and 9. Jay's steps: ops/runbooks/presentation-checklist.md plus es_core_news_sm approval and a Spanish review (SG-27)
+- Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
+- Next up (from handoff): Jay: run uv run sg i18n translate --all once NIM_API_KEY is set; native speakers review the 12 languages; register the Microsoft and Google apps and set NEXT_PUBLIC_OAUTH_PROVIDERS (ops/runbooks/oauth.md); review ADR-0018 and ADR-0019; run a Lighthouse PWA audit on staging. ClickUp in progress until then.
 
 ## Tickets
 
@@ -42,34 +42,41 @@
 - SG-28 in progress: merged; CSP report-only until after Dec 4 (ADR-0013); signed-in axe/Lighthouse wait on demo users; manual a11y passes (Carlos): Security and accessibility: headers, CSP, scanners, threat model, ASVS, axe, Lighthouse
 - SG-29 in progress: synthetic-only tooling merged; no real data (team decision); ADR-0016 values pending: Real data: ingest, recalibrate, sim-to-real, freeze thresholds
 - SG-30 in progress: merged; staging migrated (0015); needs INTERNAL_TOKEN_STAGING, SMTP_*, BACKUP_AGE_RECIPIENT, retrain secrets, restore drill (ADR-0015): Automation: nightly forecasts, alerts, backups, cleanup, weekly retrain
+- SG-31 in progress: all merged; visual stable 5/5 with Arabic RTL set; public load run passes (p95 241 ms); autofix live drill needs AUTOFIX_ENABLED + NIM_API_KEY; authed load run needs demo users + E2E_* secrets: QA extras: autofix loop, k6 load tests, visual regression
+- SG-32 in progress: all merged; staging migrated (0018, 0019); needs NIM full translations (sg i18n translate --all), language reviews, OAuth app registrations + NEXT_PUBLIC_OAUTH_PROVIDERS, ADR-0019 review: Product extras: 12 languages, offline PWA, Microsoft/Google sign-in, notifications
+- SG-33 done: merged; staging migrated (0017); drift drill opened issue #62: Drift and accuracy monitoring
 
 ## Tests
 
-- affected-python: 391 passed, 0 failed, 0 skipped (dc96f97)
-- db-staging: 899 passed, 0 failed, 0 skipped (e90c7b2)
+- affected-python: 125 passed, 0 failed, 0 skipped (0665ef0)
+- db-staging: 1067 passed, 0 failed, 0 skipped (658eb7c)
+- visual: 20 passed, 0 failed, 0 skipped (da7a240)
 
 ## Deployed URLs
 
 - Staging web: https://sterileguard-ai.vercel.app (Vercel Hobby, Root Directory apps/web; every push to main deploys; PRs get previews)
 - Staging API: https://sterileguard-api.onrender.com (Render free web service from render.yaml, deploys from main after CI passes; sleeps after 15 idle minutes, about 1 minute to wake)
-- Staging database: Supabase project sterileguard-ai (ref hhmrrvgvrjyrwvrrolzv), migrations through 0015 (0013 agents, 0014 compliance, 0015 automation); pgTAP 10 files all pass, RLS matrix 798
+- Staging database: Supabase project sterileguard-ai (ref hhmrrvgvrjyrwvrrolzv), migrations through 0019 (0016 translations cache, 0017 monitoring, 0018 notifications, 0019 is_invited); pgTAP all files pass, RLS matrix 926
 - Keep-alive: .github/workflows/keepalive.yml every 6 hours (API /health and one Supabase query)
 - Nightly (SG-30): .github/workflows/nightly.yml at 6 PM New York (forecasts and alerts, cleanup, age-encrypted backups, memory sync) and retrain.yml Sundays 14:00 UTC; every step skips until its setting exists (ADR-0015)
 - Security headers (SG-28): web serves them plus CSP-Report-Only (ADR-0013); the API's headers go live with the first Render deploy after Nov 23 (Render deploys only when every check on the main commit passes; the failing Dependabot uv job that blocked it was removed in #42)
 - Demo login: Jay's own account is supervisor of Dental Central Sterile (dental-cs); no shared demo users or E2E_* secrets yet (steps: ops/runbooks/demo.md)
 - NVIDIA NIM: not configured (NIM_API_KEY empty in .env and Render), so briefings use the template; steps: ops/runbooks/nim.md
 - Trust Center: https://sterileguard-ai.vercel.app/trust (11 draft pages) and /.well-known/security.txt (Expires 2027-06-30)
+- Offline PWA (SG-32): Serwist worker at /sw.js (built by `serwist build` after `next build`), /offline fallback, never caches API data (ops/runbooks/pwa.md)
+- Microsoft/Google sign-in (SG-32): code live, buttons hidden until NEXT_PUBLIC_OAUTH_PROVIDERS is set and the providers are on in Supabase (ops/runbooks/oauth.md)
+- QA workflows (SG-31): visual.yml on web PRs (Linux baselines via the visual-baseline label; light, dark, pseudo, Arabic RTL), load.yml by dispatch (public run 2026-12-05 passed, p95 241 ms), autofix.yml off until AUTOFIX_ENABLED
 - Production: not created (SG-34)
 
 ## Last 10 commits
 
-- 2950582 Jay Patel: chore(memory): SG-27 part 2 handoff, decisions and AI usage log [SG-27] (#57)
-- 9468dba Jay Patel: docs(adr): ADR-0017 Spanish text in the PHI guard; Spanish titled names [SG-27] (#56)
-- 5f7a611 Jay Patel: [SG-27] Translate endpoint for shift notes, translations_cache (0016) (#55)
-- e9d4460 Jay Patel: [SG-27] CI i18n job: pseudo-locale build and overflow screenshots (#54)
-- fd3d2f2 Jay Patel: feat(web): move all UI strings to messages, locale formatters, Spanish legal banner [SG-27] (#53)
-- a13fac4 Jay Patel: chore(memory): Sprint 6 progress: SG-27 part 1, SG-28, SG-30, presentation checklist (#52)
-- dcb3b1f Jay Patel: [SG-30] Nightly forecasts, alerts, cleanup, encrypted backups, weekly retrain (#49)
-- 18ea456 Jay Patel: [SG-27] Locale switching EN/ES, sg i18n tooling, Spanish drafts (part 1) (#48)
-- 08e3812 Jay Patel: chore(memory): SG-29 handoff entry [SG-29] (#51)
-- 16c2bd1 Jay Patel: [SG-29] Synthetic-only tooling: data quality report, sim-to-real evaluation, threshold freezing (#50)
+- 665a2a8 Jay Patel: [SG-32] Part C: Microsoft and Google sign-in (invite-only, TOTP) (#68)
+- 9e5f25a Jay Patel: [SG-26] Fix policy dialog Accept button and harden E2E global setup (#70)
+- d0e2c04 Jay Patel: [SG-32] Part B: offline PWA (#66)
+- 4635cca Jay Patel: fix(ops): public load mode stays under the per-IP rate limit [SG-31] (#67)
+- 375742d Jay Patel: [SG-32] Part D: notifications, bell and alert preferences (#65)
+- a2bcd9e Jay Patel: [SG-31] Part C: visual regression (#63)
+- 097f1c0 Jay Patel: feat(web): 12 machine-translated languages, grouped switcher and RTL [SG-32] (#64)
+- 0eed4f0 Jay Patel: test(ops): k6 load tests, sg test load and the load workflow [SG-31] (#61)
+- 41f9211 Jay Patel: [SG-33] Drift and accuracy monitoring (#59)
+- 8e3ce89 Jay Patel: [SG-31] Part A: automated fix loop (sg fix, autofix workflow) (#60)
