@@ -2087,7 +2087,9 @@
         "aft_15_staff": "Personal de 3:00 PM",
         "outside_support_staff": "Personal de apoyo externo",
         "carryover_backlog_estimate": "Pendiente arrastrado"
-      }
+      },
+      "psiEmpty": "Aún no hay cifras de deriva: la comprobación necesita suficientes planes reales para compararlos con los datos de entrenamiento.",
+      "maeEmpty": "Aún no hay error de días reales: se necesitan pronósticos con un registro de turno aprobado del mismo día."
     }
   },
   "admin": {

@@ -31,7 +31,7 @@ export function ChartFrame({
   return (
     <figure
       aria-describedby={descId}
-      className={cn("flex flex-col gap-3 rounded-lg border bg-card p-4", className)}
+      className={cn("flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-4", className)}
     >
       <div className="flex items-start justify-between gap-3">
         <div>

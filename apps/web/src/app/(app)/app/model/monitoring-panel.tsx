@@ -112,23 +112,31 @@ export function MonitoringPanel({ monitoring }: { monitoring: Monitoring }) {
             p.value > threshold ? t("yes") : t("no"),
           ])}
         >
-          <div className="h-64" aria-hidden>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                accessibilityLayer={false}
-                data={psi}
-                layout="vertical"
-                margin={{ top: 8, right: 16, bottom: 0, left: 8 }}
-              >
-                <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" horizontal={false} />
-                <XAxis type="number" tick={AXIS} tickLine={false} />
-                <YAxis type="category" dataKey="label" tick={AXIS} width={140} tickLine={false} />
-                <Tooltip contentStyle={TIP} />
-                <ReferenceLine x={threshold} stroke="var(--status-warning)" strokeDasharray="4 4" />
-                <Bar dataKey="value" fill="var(--chart-3)" name={t("psi")} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {psi.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("psiEmpty")}</p>
+          ) : (
+            <div className="h-64" aria-hidden>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  accessibilityLayer={false}
+                  data={psi}
+                  layout="vertical"
+                  margin={{ top: 8, right: 16, bottom: 0, left: 8 }}
+                >
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" horizontal={false} />
+                  <XAxis type="number" tick={AXIS} tickLine={false} />
+                  <YAxis type="category" dataKey="label" tick={AXIS} width={140} tickLine={false} />
+                  <Tooltip contentStyle={TIP} />
+                  <ReferenceLine
+                    x={threshold}
+                    stroke="var(--status-warning)"
+                    strokeDasharray="4 4"
+                  />
+                  <Bar dataKey="value" fill="var(--chart-3)" name={t("psi")} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </ChartFrame>
         <ChartFrame
           title={t("maeTitle")}
@@ -143,35 +151,39 @@ export function MonitoringPanel({ monitoring }: { monitoring: Monitoring }) {
             t(`status.${c.status}`),
           ])}
         >
-          <div className="h-64" aria-hidden>
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                accessibilityLayer={false}
-                data={history}
-                margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
-              >
-                <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
-                <XAxis dataKey="label" tick={AXIS} tickLine={false} />
-                <YAxis tick={AXIS} tickLine={false} axisLine={false} unit=" h" />
-                <Tooltip contentStyle={TIP} />
-                {latest.card_mae ? (
-                  <ReferenceLine
-                    y={latest.card_mae}
-                    stroke="var(--muted-foreground)"
-                    strokeDasharray="4 4"
+          {history.every((c) => c.real_mae === null || c.real_mae === undefined) ? (
+            <p className="text-sm text-muted-foreground">{t("maeEmpty")}</p>
+          ) : (
+            <div className="h-64" aria-hidden>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  accessibilityLayer={false}
+                  data={history}
+                  margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
+                >
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
+                  <XAxis dataKey="label" tick={AXIS} tickLine={false} />
+                  <YAxis tick={AXIS} tickLine={false} axisLine={false} unit=" h" />
+                  <Tooltip contentStyle={TIP} />
+                  {latest.card_mae ? (
+                    <ReferenceLine
+                      y={latest.card_mae}
+                      stroke="var(--muted-foreground)"
+                      strokeDasharray="4 4"
+                    />
+                  ) : null}
+                  <Line
+                    dataKey="real_mae"
+                    stroke="var(--chart-1)"
+                    strokeWidth={2}
+                    dot
+                    connectNulls
+                    name={t("mae")}
                   />
-                ) : null}
-                <Line
-                  dataKey="real_mae"
-                  stroke="var(--chart-1)"
-                  strokeWidth={2}
-                  dot
-                  connectNulls
-                  name={t("mae")}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </ChartFrame>
       </div>
       <p className="text-13 text-muted-foreground">{t("footnote")}</p>
