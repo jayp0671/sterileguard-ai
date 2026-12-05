@@ -48,3 +48,17 @@ def test_prod_demo_users_get_their_own_secrets_file(
     assert demo.load_secrets(tmp_path)["supervisor"]["user_id"] == "prod-user"
     demo.target("staging", allow_prod=False)
     assert demo.load_secrets(tmp_path)["supervisor"]["user_id"] == "staging-user"
+
+
+def test_no_history_seeds_users_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The local-stack CI job has no trained model: --no-history must not need one.
+    monkeypatch.setattr(demo, "target", lambda env, allow: {"db": "", "url": "", "key": ""})
+    monkeypatch.setattr(demo, "seed_users", lambda t, root: {"supervisor": {"user_id": "u"}})
+
+    def no_history(*args: object) -> None:
+        raise AssertionError("history must not be seeded")
+
+    monkeypatch.setattr(demo, "reseed_data", no_history)
+    demo.seed_demo(
+        env="local", allow_prod_demo=False, users=True, days=14, today=None, history=False
+    )

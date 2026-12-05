@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { generateSync } from "otplib";
+import { asRole } from "./helpers";
 
 // SG-26 journey 1: invite -> accept -> password -> TOTP -> forecast page. Runs only against the
 // local Supabase stack (the invite email is read from its mail catcher), never staging.
@@ -8,13 +9,14 @@ test.skip(
   process.env.E2E_LOCAL_STACK !== "1",
   "needs the local Supabase stack (E2E_LOCAL_STACK=1)",
 );
+// The department admin's session from global setup sends the invite.
+asRole("dept_admin");
 
 test("a new user is invited, sets a password, enrolls TOTP and lands on the forecast", async ({
   page,
   request,
 }) => {
   const email = `e2e-onboard-${Date.now()}@example.test`;
-  // The admin storage state comes from global setup against the local stack.
   await page.goto("/app/admin/users");
   await page.getByRole("button", { name: "Invite" }).click();
   await page.getByLabel("Work email").fill(email);

@@ -1,0 +1,89 @@
+name: e2e-local
+
+# SG-26 journey 1 (onboarding): invite -> accept -> password -> TOTP -> forecast. It reads the
+# invite email from the local Supabase stack's mail catcher, so it never runs against staging.
+# This job starts a throwaway local stack, seeds the demo users (no history: there is no
+# trained model here), builds and starts the web app and the API against it, and runs the
+# journey on chromium. Every key and account here exists only inside the runner.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/e2e-local.yml
+      - apps/web/e2e/global-setup.ts
+      - apps/web/e2e/journeys/01-onboarding.spec.ts
+      - apps/web/src/app/(auth)/**
+      - apps/web/src/components/admin/**
+      - apps/api/src/sg_api/routers/admin.py
+      - apps/api/src/sg_api/core/auth.py
+      - ops/scripts/src/sg_cli/commands/demo.py
+      - supabase/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-local-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  onboarding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      E2E_LOCAL_STACK: "1"
+      E2E_BASE_URL: http://localhost:3000
+      E2E_API_URL: http://localhost:8000
+      DEMO_EMAIL_BASE: e2e@example.test
+      ENV: local
+      SITE_URL: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000
+      INTERNAL_TOKEN: local-ci-only
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_ENV: development
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Start the local Supabase stack
+        run: pnpm exec supabase start -x studio,imgproxy,vector,logflare,edge-runtime,supavisor
+      - name: Local stack settings for the API, the web app and sg
+        run: |
+          eval "$(pnpm exec supabase status -o env 2>/dev/null | grep -E '^[A-Z_]+=')"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "SUPABASE_JWKS_URL=$API_URL/auth/v1/.well-known/jwks.json"
+            echo "SUPABASE_DB_URL=$DB_URL"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+          } >> "$GITHUB_ENV"
+      - run: uv run sg db reset
+      - run: uv run sg demo seed-demo --env local --no-history
+      - run: uv run sg demo e2e-env >> "$GITHUB_ENV"
+      - name: Build the web app
+        run: pnpm --filter @sg/web build
+      - name: Start the API and the web app
+        run: |
+          mkdir -p apps/web/test-results
+          nohup uv run uvicorn sg_api.main:create_app --factory --port 8000 \
+            --app-dir apps/api/src > apps/web/test-results/api.log 2>&1 &
+          nohup pnpm --filter @sg/web exec next start -p 3000 \
+            > apps/web/test-results/web.log 2>&1 &
+          for url in http://localhost:8000/health http://localhost:3000/sign-in; do
+            for _ in $(seq 1 60); do curl -sf -o /dev/null "$url" && break; sleep 2; done
+            curl -sf -o /dev/null "$url" || { echo "$url did not answer"; exit 1; }
+          done
+      - run: pnpm --filter @sg/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @sg/web exec playwright test --project=chromium e2e/journeys/01-onboarding.spec.ts
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-local-traces
+          path: |
+            apps/web/test-results/
+            apps/web/playwright-report/

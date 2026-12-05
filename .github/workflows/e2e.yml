@@ -4,8 +4,8 @@ name: e2e
 # projects. Vercel reports deployments to GitHub, so this runs on the deployment_status event
 # once a preview succeeds. Journeys that need a signed-in role skip themselves until the demo
 # users exist (sg demo seed-demo, then sg demo e2e-secrets --apply); the public privacy checks
-# of journey 7 always run. Journey 1 (onboarding) needs the local Supabase stack: see the
-# onboarding-local job.
+# of journey 7 always run. Journey 1 (onboarding) needs the local Supabase stack: see
+# e2e-local.yml.
 
 on:
   deployment_status:
@@ -74,26 +74,3 @@ jobs:
           path: |
             apps/web/test-results/
             apps/web/playwright-report/
-
-  # Journey 1 reads the invite email from the local stack's mail catcher, so it never runs
-  # against staging. Manual for now; it has not been run in CI yet.
-  onboarding-local:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    env:
-      E2E_LOCAL_STACK: "1"
-      E2E_BASE_URL: http://localhost:3000
-      DEMO_EMAIL_BASE: e2e@example.test
-    steps:
-      - uses: actions/checkout@v5
-      - uses: ./.github/actions/setup
-      - run: pnpm exec supabase start
-      - run: uv run sg db reset && uv run sg demo seed-demo --env local --days 14
-      - run: uv run sg demo e2e-env >> "$GITHUB_ENV"
-      - run: pnpm --filter @sg/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @sg/web exec playwright test --project=chromium e2e/journeys/01-onboarding.spec.ts
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-traces-onboarding
-          path: apps/web/test-results/

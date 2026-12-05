@@ -421,22 +421,35 @@ def seed_demo(
     users: bool = typer.Option(True, "--users/--no-users", help="create or refresh demo users"),
     days: int = typer.Option(90, "--days"),
     today: str | None = typer.Option(None, "--today", help="YYYY-MM-DD (default: today, ET)"),
+    history: bool = typer.Option(
+        True,
+        "--history/--no-history",
+        help="also seed demo history and forecasts (needs an active full model)",
+    ),
 ) -> None:
     result = core.Result("demo", "seed-demo")
     t = target(env, allow_prod_demo)
+    what = " and ".join(
+        [*(["users"] if users else []), *([f"{days} days of demo data"] if history else [])]
+    )
     if core.OPTIONS.dry_run:
-        result.add(f"would seed {'users and ' if users else ''}{days} days of demo data on {env}")
+        result.add(f"would seed {what or 'nothing'} on {env}")
         result.finish()
         return
     root = core.repo_root()
     store = seed_users(t, root) if users else load_secrets(root)
-    created_by = (store.get("supervisor") or {}).get("user_id")
-    data = reseed_data(t, days, _today(today), created_by)
-    result.data.update(env=env, users=sorted(store), **data)
+    result.data.update(env=env, users=sorted(store))
     result.add(f"demo users: {', '.join(sorted(store)) or 'none'} (secrets in {SECRETS_FILE})")
-    result.add(
-        f"{data['days']} demo days {data['first']} to {data['last']}, model {data['model_version']}"
-    )
+    if history:
+        created_by = (store.get("supervisor") or {}).get("user_id")
+        data = reseed_data(t, days, _today(today), created_by)
+        result.data.update(**data)
+        result.add(
+            f"{data['days']} demo days {data['first']} to {data['last']}, "
+            f"model {data['model_version']}"
+        )
+    else:
+        result.add("demo history skipped (--no-history)")
     result.finish()
 
 
