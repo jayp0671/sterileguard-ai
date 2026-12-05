@@ -70,3 +70,7 @@ backups/
 apps/web/e2e/visual/__screenshots__/win32/
 apps/web/e2e/visual/__screenshots__/darwin/
 apps/web/playwright-report-visual/
+
+# SG-32 Part B: built by `serwist build`
+apps/web/public/sw.js
+apps/web/public/sw.js.map

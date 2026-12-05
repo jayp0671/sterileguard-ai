@@ -4,6 +4,7 @@ import {
   Check,
   ChevronsLeft,
   ChevronsRight,
+  Download,
   Languages,
   LogOut,
   Menu,
@@ -22,6 +23,7 @@ import { BrandMark, Wordmark } from "@/components/brand";
 import { useLocaleFromProfile, useSwitchLocale } from "@/components/language-switcher";
 import { DepartmentProvider, useDepartment } from "@/components/shell/department-context";
 import { NotificationBell } from "@/components/shell/notification-bell";
+import { OfflineSync } from "@/components/shell/offline-sync";
 import { ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +47,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useInstallPrompt } from "@/hooks/use-install-prompt";
 import { useMe } from "@/hooks/use-me";
 import { directionOf, isLocale, LOCALE_GROUPS, NATIVE_NAMES } from "@/i18n/config";
 import { signOut } from "@/lib/auth/session";
@@ -135,6 +138,7 @@ function TopBar({
   const locale = useLocale();
   const { switchTo } = useSwitchLocale(me?.id);
   const memberships = me?.memberships ?? [];
+  const { canInstall, install } = useInstallPrompt();
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-3 lg:px-6">
       <Button
@@ -174,6 +178,7 @@ function TopBar({
         <span className="truncate px-1 text-sm font-medium">{departmentName ?? ""}</span>
       )}
       <div className="ms-auto flex items-center gap-1">
+        <OfflineSync />
         <Button
           variant="outline"
           className="h-11 gap-2 text-muted-foreground"
@@ -239,6 +244,11 @@ function TopBar({
             <DropdownMenuItem asChild>
               <Link href="/app/settings">{t("settings")}</Link>
             </DropdownMenuItem>
+            {canInstall ? (
+              <DropdownMenuItem onSelect={() => void install()}>
+                <Download aria-hidden /> {t("installApp")}
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{t("theme")}</DropdownMenuLabel>
             <ThemeMenuItems />

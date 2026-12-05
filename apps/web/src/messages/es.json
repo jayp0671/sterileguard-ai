@@ -498,7 +498,6 @@
       "shiftLog.minutesValue": "e1bded87ee24",
       "shiftLog.openIt": "acfe1b406141",
       "shiftLog.draftSaved": "5ccb8caacdc5",
-      "shiftLog.deviceOnly": "aaa71b876ef2",
       "shiftLog.deviceUntilSubmit": "3fc540a8c72b",
       "shiftLog.back": "76900f1bfd16",
       "shiftLog.next": "1ff57a29d7c9",
@@ -994,7 +993,17 @@
       "notifications.prefs.failed": "ad46a1a7d46c",
       "settings.notifications": "788011833a5a",
       "settings.notificationsHelp": "4ebec9f05262",
-      "settings.notificationsLink": "19a58710832b"
+      "settings.notificationsLink": "19a58710832b",
+      "offline.title": "4d5c943931a4",
+      "offline.body": "221a69d6432c",
+      "offline.drafts": "55b5f6751544",
+      "offline.retry": "d8b8392e2c54",
+      "offline.willSync": "8ed450f81cac",
+      "offline.offlineNow": "a1794783aab7",
+      "offline.synced": "26054adb36d1",
+      "offline.rejected": "5c4db1667308",
+      "shell.installApp": "ac5837f30e8d",
+      "shiftLog.willSync": "65fd1614ac7a"
     }
   },
   "common": {
@@ -1252,7 +1261,8 @@
     "expandSidebar": "Expandir barra lateral",
     "collapseSidebar": "Contraer barra lateral",
     "accountFailedTitle": "No se pudo cargar su cuenta",
-    "accountFailedDetail": "La API no respondió. Revise su conexión e inténtelo de nuevo."
+    "accountFailedDetail": "La API no respondió. Revise su conexión e inténtelo de nuevo.",
+    "installApp": "Instalar aplicación"
   },
   "nav": {
     "operate": "Operar",
@@ -1677,7 +1687,6 @@
     "minutesValue": "{minutes} min",
     "openIt": "Abrirlo",
     "draftSaved": "Borrador guardado",
-    "deviceOnly": "Guardado solo en este dispositivo",
     "deviceUntilSubmit": "Guardado en este dispositivo hasta que lo envíe",
     "back": "Atrás",
     "next": "Siguiente",
@@ -1692,7 +1701,8 @@
     "leftAt": "Salió a las",
     "removeRow": "Quitar la fila {n}",
     "addPerson": "Agregar una persona",
-    "totalOvertime": "Horas extra totales:"
+    "totalOvertime": "Horas extra totales:",
+    "willSync": "Sin conexión, se sincronizará"
   },
   "roles": {
     "technician": "Técnico",
@@ -2320,5 +2330,15 @@
       "saved": "Preferencias guardadas",
       "failed": "No se guardaron las preferencias"
     }
+  },
+  "offline": {
+    "title": "Sin conexión",
+    "body": "Esta página necesita conexión. SterileGuard no guarda pronósticos, planes ni turnos en este dispositivo.",
+    "drafts": "El turno que estaba registrando se queda en este dispositivo y se envía cuando vuelva la conexión.",
+    "retry": "Reintentar",
+    "willSync": "{count, plural, one {Sin conexión, se sincronizará 1 turno} other {Sin conexión, se sincronizarán # turnos}}",
+    "offlineNow": "Sin conexión",
+    "synced": "{count, plural, one {Se sincronizó 1 borrador de turno} other {Se sincronizaron # borradores de turno}}",
+    "rejected": "El servidor rechazó un borrador de turno en cola. Abra Registrar turno para revisarlo."
   }
 }

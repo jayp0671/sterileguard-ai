@@ -254,7 +254,8 @@
     "expandSidebar": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
     "accountFailedTitle": "Could not load your account",
-    "accountFailedDetail": "The API did not answer. Check your connection and try again."
+    "accountFailedDetail": "The API did not answer. Check your connection and try again.",
+    "installApp": "Install app"
   },
   "nav": {
     "operate": "Operate",
@@ -679,7 +680,6 @@
     "minutesValue": "{minutes} min",
     "openIt": "Open it",
     "draftSaved": "Draft saved",
-    "deviceOnly": "Saved on this device only",
     "deviceUntilSubmit": "Saved on this device until you submit",
     "back": "Back",
     "next": "Next",
@@ -694,7 +694,8 @@
     "leftAt": "Left at",
     "removeRow": "Remove row {n}",
     "addPerson": "Add a person",
-    "totalOvertime": "Total overtime:"
+    "totalOvertime": "Total overtime:",
+    "willSync": "Offline, will sync"
   },
   "roles": {
     "technician": "Technician",
@@ -1322,5 +1323,15 @@
       "saved": "Preferences saved",
       "failed": "Preferences were not saved"
     }
+  },
+  "offline": {
+    "title": "You are offline",
+    "body": "This page needs a connection. SterileGuard does not keep forecasts, plans or shifts on this device.",
+    "drafts": "A shift you were logging stays on this device and is sent when you are back online.",
+    "retry": "Try again",
+    "willSync": "{count, plural, one {Offline, will sync 1 shift} other {Offline, will sync # shifts}}",
+    "offlineNow": "Offline",
+    "synced": "{count, plural, one {Synced 1 shift draft} other {Synced # shift drafts}}",
+    "rejected": "The server rejected a queued shift draft. Open Log a shift to check it."
   }
 }
