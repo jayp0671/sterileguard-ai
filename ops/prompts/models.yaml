@@ -2,7 +2,7 @@
 # https://integrate.api.nvidia.com/v1 (OpenAI-compatible, bearer key from build.nvidia.com).
 # Checked on our free key on 2026-12-05: the Sprint 5 picks (meta/llama-3.3-70b-instruct,
 # qwen/qwen2.5-coder-32b-instruct) returned 410 Gone (retired). minimax-m3.1-flash was the only
-# listed chat model that followed the exact-number, fixed-ending instruction (about 12 s); the
+# listed chat model that followed the exact-number, fixed-ending instruction; the
 # reasoning models (nemotron-3.5, kimi, mistral-large-4) returned empty content. NVIDIA retires
 # models often: run `uv run sg agents ping` before a demo.
 # The hosted chat schema has no response_format, so JSON answers are parsed and validated.
@@ -12,7 +12,17 @@ models:
   mapping: minimaxai/minimax-m3.1-flash
   translation: minimaxai/minimax-m3.1-flash
   coding: poolside/laguna-xs-2.1
-# Below the roughly 40 requests/minute free limit.
+# minimax-m3.1-flash reasons before answering: with thinking on, a 400-token budget ran out
+# before any visible text (empty briefing, rejected) and calls took 8 to 28 s. Thinking off
+# (2026-12-05): about 1.6 s and the answers pass the guardrail unchanged.
+extra_body:
+  briefing: { chat_template_kwargs: { enable_thinking: false } }
+  mapping: { chat_template_kwargs: { enable_thinking: false } }
+  translation: { chat_template_kwargs: { enable_thinking: false } }
+max_tokens:
+  briefing: 600
+# Below the roughly 40 requests/minute free limit. NVIDIA also returns 429 to back-to-back
+# calls on one model; the client retries those with backoff.
 requests_per_minute: 30
 timeout_s: 20
 max_retries: 3
