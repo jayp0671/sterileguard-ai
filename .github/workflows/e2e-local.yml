@@ -84,11 +84,11 @@ jobs:
         run: pnpm --filter @sg/web build
       - name: Start the API and the web app
         run: |
-          mkdir -p apps/web/test-results
+          mkdir -p apps/web/server-logs
           nohup uv run uvicorn sg_api.main:create_app --factory --port 8000 \
-            --app-dir apps/api/src > apps/web/test-results/api.log 2>&1 &
+            --app-dir apps/api/src > apps/web/server-logs/api.log 2>&1 &
           nohup pnpm --filter @sg/web exec next start -p 3000 \
-            > apps/web/test-results/web.log 2>&1 &
+            > apps/web/server-logs/web.log 2>&1 &
           for url in http://localhost:8000/health http://localhost:3000/sign-in; do
             for _ in $(seq 1 60); do curl -sf -o /dev/null "$url" && break; sleep 2; done
             curl -sf -o /dev/null "$url" || { echo "$url did not answer"; exit 1; }
@@ -100,5 +100,6 @@ jobs:
         with:
           name: e2e-local-traces
           path: |
+            apps/web/server-logs/
             apps/web/test-results/
             apps/web/playwright-report/

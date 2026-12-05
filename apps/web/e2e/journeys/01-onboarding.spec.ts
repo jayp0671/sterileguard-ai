@@ -16,7 +16,9 @@ test("a new user is invited, sets a password, enrolls TOTP and lands on the fore
   page,
   request,
 }) => {
-  const email = `e2e-onboard-${Date.now()}@example.test`;
+  // example.com (RFC 2606): the API rejects reserved names such as .test. The mail only ever
+  // reaches the local mail catcher.
+  const email = `e2e-onboard-${Date.now()}@example.com`;
   await page.goto("/app/admin/users");
   await page.getByRole("button", { name: "Invite" }).click();
   await page.getByLabel("Work email").fill(email);
