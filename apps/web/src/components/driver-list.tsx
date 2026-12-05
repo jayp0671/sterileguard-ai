@@ -34,6 +34,8 @@ export function DriverList({ drivers, className }: { drivers: Driver[]; classNam
               />
             </span>
             <span
+              // SG-32: "+3.1 h" keeps its order in right-to-left locales.
+              dir="ltr"
               className={cn(
                 "tabular inline-flex items-center justify-end gap-1 text-sm",
                 up ? "text-status-warning" : "text-status-good",

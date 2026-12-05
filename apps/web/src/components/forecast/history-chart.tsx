@@ -47,7 +47,8 @@ export function HistoryChart({ points, days = 14 }: { points: HistoryPoint[]; da
       columns={[t("date"), t("low"), t("mostLikely"), t("high"), t("actual")]}
       rows={points.map((p) => [p.date, h(p.ot_p10), h(p.ot_p50), h(p.ot_p90), h(p.actual)])}
     >
-      <div className="h-64 w-full" aria-hidden>
+      {/* Numeric axes stay left to right in every locale (SG-32 Part A). */}
+      <div className="h-64 w-full" aria-hidden dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { NOW } from "./fixtures";
+import { me, NOW } from "./fixtures";
+import { MOCK_URL } from "./mock-backend";
 import { signIn } from "./sign-in";
 
 /**
@@ -8,6 +9,9 @@ import { signIn } from "./sign-in";
  * Data comes from the mock backend; the clock is fixed to the evening before the target date.
  * Max difference 0.1% of pixels (playwright.visual.config.ts).
  */
+
+// Each screen is checked in one locale, so no service worker may answer in place of the routes.
+test.use({ serviceWorkers: "block" });
 
 const PAGES = [
   { name: "style", path: "/app/style", ready: "main" },
@@ -44,6 +48,12 @@ for (const variant of VARIANTS) {
       test(`${p.name}`, async ({ page, context, baseURL }) => {
         await page.clock.setFixedTime(new Date(NOW));
         await signIn(context, baseURL ?? "http://localhost:3200", variant.locale);
+        // The app switches to the profile's locale, so the profile says the variant's locale
+        // (the pseudo-locale renders as English and keeps "en").
+        const locale = variant.locale === "xx" ? "en" : variant.locale;
+        await page.route(`${MOCK_URL}/v1/me`, (route) =>
+          route.fulfill({ json: { ...me, locale } }),
+        );
         await page.goto(p.path);
         await expect(page).toHaveURL(new RegExp(`${p.path}$`));
         await page.locator(p.ready).first().waitFor();
