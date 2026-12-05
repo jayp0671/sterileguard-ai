@@ -1,15 +1,17 @@
 # NVIDIA NIM model IDs per agent (SG-23, plan §13). Hosted API:
 # https://integrate.api.nvidia.com/v1 (OpenAI-compatible, bearer key from build.nvidia.com).
-# IDs checked against docs.api.nvidia.com/nim/reference/llm-apis on 2026-11-23. They are not
-# yet confirmed callable on our free account (no key configured): run
-# `uv run sg agents ping` once NIM_API_KEY is set, and update here if a model is gone.
+# Checked on our free key on 2026-12-05: the Sprint 5 picks (meta/llama-3.3-70b-instruct,
+# qwen/qwen2.5-coder-32b-instruct) returned 410 Gone (retired). minimax-m3.1-flash was the only
+# listed chat model that followed the exact-number, fixed-ending instruction (about 12 s); the
+# reasoning models (nemotron-3.5, kimi, mistral-large-4) returned empty content. NVIDIA retires
+# models often: run `uv run sg agents ping` before a demo.
 # The hosted chat schema has no response_format, so JSON answers are parsed and validated.
 base_url: https://integrate.api.nvidia.com/v1
 models:
-  briefing: meta/llama-3.3-70b-instruct
-  mapping: meta/llama-3.3-70b-instruct
-  translation: meta/llama-3.3-70b-instruct
-  coding: qwen/qwen2.5-coder-32b-instruct
+  briefing: minimaxai/minimax-m3.1-flash
+  mapping: minimaxai/minimax-m3.1-flash
+  translation: minimaxai/minimax-m3.1-flash
+  coding: poolside/laguna-xs-2.1
 # Below the roughly 40 requests/minute free limit.
 requests_per_minute: 30
 timeout_s: 20

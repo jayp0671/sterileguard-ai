@@ -48,8 +48,13 @@ def ping() -> None:
             return f"FAIL ({exc})"
         return f"ok ({out.latency_ms} ms)"
 
-    for agent, model in cfg.models.items():
-        status = asyncio.run(one(agent))
+    async def all_agents() -> dict[str, str]:
+        # One event loop for every call: the client's connections belong to the loop that
+        # opened them, so a loop per call crashed on cleanup ("Event loop is closed").
+        return {agent: await one(agent) for agent in cfg.models}
+
+    for agent, status in asyncio.run(all_agents()).items():
+        model = cfg.models[agent]
         result.ok &= status.startswith("ok")
         result.add(f"- {agent}: {model} -> {status}")
         result.data[agent] = {"model": model, "status": status}
