@@ -30,20 +30,20 @@ jobs:
       UV_PYTHON: "3.12"
       UPDATE: ${{ contains(github.event.pull_request.labels.*.name, 'visual-baseline') && '--update' || '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm --filter @sg/web exec playwright install --with-deps chromium
       - name: Visual tests
         # SG-32 Part A: Arabic adds a right-to-left set (rtl-*.png baselines).
         run: uv run sg test visual --rtl ar $UPDATE
       - if: env.UPDATE != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-baselines
           path: apps/web/e2e/visual/__screenshots__/
           if-no-files-found: error
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-diffs
           path: apps/web/test-results/visual/

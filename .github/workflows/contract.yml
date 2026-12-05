@@ -25,7 +25,7 @@ jobs:
   contract:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Schemathesis (200 examples per operation)
         env:
@@ -34,7 +34,7 @@ jobs:
           mkdir -p ops/reports/test
           uv run pytest apps/api/tests/test_contract_fuzz.py -q -p no:cacheprovider \
             --junitxml=ops/reports/test/contract-fuzz.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: contract-report

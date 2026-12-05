@@ -23,7 +23,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm exec biome ci .
       - run: uv run ruff check .
@@ -32,7 +32,7 @@ jobs:
   typecheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm exec turbo run typecheck
       - run: uv run mypy apps/api/src packages/data/src packages/sim/src packages/ml/src packages/agents/src ops/scripts/src ops/scripts/hooks
@@ -40,10 +40,10 @@ jobs:
   test-py:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: uv run sg test unit --python-only
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-py-report
@@ -52,10 +52,10 @@ jobs:
   test-web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: uv run sg test unit --web-only
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-web-report
@@ -64,14 +64,14 @@ jobs:
   contracts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: uv run sg contracts check
 
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: pnpm --filter @sg/web build
       - run: docker build -f apps/api/Dockerfile --build-arg GIT_SHA=${{ github.sha }} -t sg-api:ci .
@@ -85,7 +85,7 @@ jobs:
       NEXT_PUBLIC_APP_ENV: development
       E2E_BASE_URL: http://localhost:3000
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: uv run sg i18n check
       - run: uv run sg i18n pseudo
@@ -98,7 +98,7 @@ jobs:
           cat next.log; exit 1
       - run: pnpm --filter @sg/web exec playwright test --project=chromium e2e/i18n-overflow.spec.ts
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: i18n-overflow-screenshots
           path: apps/web/test-results/i18n-screenshots/
@@ -109,12 +109,12 @@ jobs:
     # fixed seed) is generated, a quick untuned run is trained on it, then both notebooks run.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: uv run python -m sg_sim run --days 300 --seed 7 --workers 2 --no-upload --config packages/sim/configs/dental_cs.calibrated.yaml
       - run: uv run python -m sg_ml train --dataset latest --seed 7
       - run: uv run python -m sg_ml notebook --run 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ml-figures
@@ -125,7 +125,7 @@ jobs:
     # simulator code changed, otherwise passes quickly (same pattern as the db job).
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: changes
@@ -147,7 +147,7 @@ jobs:
         uses: ./.github/actions/setup
       # 2,000 simulated days with a fixed seed, cached until the simulator changes.
       - if: steps.changes.outputs.ml == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/sim
           key: ml-gates-fixture-${{ hashFiles('packages/sim/**', 'packages/data/src/**') }}
@@ -169,7 +169,7 @@ jobs:
     # db-nightly.yml runs the same suite on main every night.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: changes
@@ -202,7 +202,7 @@ jobs:
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: gitleaks
