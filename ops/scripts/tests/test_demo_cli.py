@@ -31,11 +31,20 @@ def test_prod_needs_the_explicit_flag() -> None:
         demo.target("dev", allow_prod=False)
 
 
-def test_prod_demo_users_get_their_own_secrets_file(tmp_path: Path) -> None:
+def test_prod_demo_users_get_their_own_secrets_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # SG-34 bug bash: seeding prod must not overwrite the staging logins and TOTP secrets.
-    demo.save_secrets(tmp_path, {"supervisor": {"user_id": "staging-user"}}, "staging")
-    demo.save_secrets(tmp_path, {"supervisor": {"user_id": "prod-user"}}, "prod")
-    assert demo.load_secrets(tmp_path, "staging")["supervisor"]["user_id"] == "staging-user"
-    assert demo.load_secrets(tmp_path, "prod")["supervisor"]["user_id"] == "prod-user"
-    assert demo.secrets_file("prod") != demo.secrets_file("staging")
-    assert str(demo.secrets_file("prod")).startswith("ops")  # gitignored ops/secrets/**
+    monkeypatch.setattr(demo, "db_url", lambda env: "postgresql://x")
+    for name in ("SUPABASE_URL_PROD", "SUPABASE_SERVICE_ROLE_KEY_PROD"):
+        monkeypatch.setenv(name, "x")
+    for name in ("SUPABASE_URL_STAGING", "SUPABASE_SERVICE_ROLE_KEY_STAGING"):
+        monkeypatch.setenv(name, "x")
+    demo.target("staging", allow_prod=False)
+    demo.save_secrets(tmp_path, {"supervisor": {"user_id": "staging-user"}})
+    demo.target("prod", allow_prod=True)
+    assert demo.SECRETS_FILE == demo.PROD_SECRETS_FILE
+    demo.save_secrets(tmp_path, {"supervisor": {"user_id": "prod-user"}})
+    assert demo.load_secrets(tmp_path)["supervisor"]["user_id"] == "prod-user"
+    demo.target("staging", allow_prod=False)
+    assert demo.load_secrets(tmp_path)["supervisor"]["user_id"] == "staging-user"
