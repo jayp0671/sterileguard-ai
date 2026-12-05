@@ -18,6 +18,12 @@ on:
 permissions:
   contents: read
 
+# Every run signs in as the same demo users and writes to the same staging department: runs
+# queue instead of overlapping (a newer queued run replaces an older queued one).
+concurrency:
+  group: e2e-staging
+  cancel-in-progress: false
+
 jobs:
   e2e:
     if: >-
