@@ -87,6 +87,8 @@ insert into public.translations_cache (key, target_locale, translated, model, pr
 values (repeat('9', 64), 'es', 'mx', 'mx/model', 'v1');
 insert into public.alert_log (department_id, target_date, recipients, status)
 values ('40000000-0000-4000-8000-00000000000a', '2026-11-10', 1, 'sent');
+insert into public.model_monitoring (id, model_version, status)
+values ('40000000-0000-4000-8000-0000000000d7', 'mx-20261026-0000-abc1234', 'ok');
 
 -- ---------------------------------------------------------------------------
 -- Actors and rules
@@ -288,6 +290,15 @@ insert into rules values
   ('translations_cache', 'update', $q$with t as (update public.translations_cache set translated = 'y' where key = repeat('9', 64) returning 1) select count(*) from t$q$,
    array[]::text[]),
   ('translations_cache', 'delete', $q$with t as (delete from public.translations_cache where key = repeat('9', 64) returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  -- model_monitoring (SG-33): global like model_versions; supervisor and above read; service role writes
+  ('model_monitoring', 'select', $q$select count(*) from public.model_monitoring where id = '40000000-0000-4000-8000-0000000000d7'$q$,
+   array['sup_a','admin_a','platform']),
+  ('model_monitoring', 'insert', $q$with t as (insert into public.model_monitoring (model_version, status) values ('mx-new', 'ok') returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  ('model_monitoring', 'update', $q$with t as (update public.model_monitoring set status = 'drift' where id = '40000000-0000-4000-8000-0000000000d7' returning 1) select count(*) from t$q$,
+   array[]::text[]),
+  ('model_monitoring', 'delete', $q$with t as (delete from public.model_monitoring where id = '40000000-0000-4000-8000-0000000000d7' returning 1) select count(*) from t$q$,
    array[]::text[]),
   -- alert_log (SG-30): nightly alert de-duplication; API service role only
   ('alert_log', 'select', $q$select count(*) from public.alert_log where target_date = '2026-11-10'$q$,

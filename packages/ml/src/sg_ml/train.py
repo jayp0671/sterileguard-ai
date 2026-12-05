@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import TimeSeriesSplit
 
-from sg_ml import baselines, evaluate
+from sg_ml import baselines, evaluate, monitoring
 from sg_ml.data import REPORTS_DIR, RUNS_DIR
 from sg_ml.explain import Explainer, background_sample, beeswarm
 from sg_ml.features import (
@@ -244,6 +244,8 @@ def train(
         "shap_global": shap_global,
         "shap_direction": shap_direction,
         "staffing_support": staffing_support(F[tr]),
+        # Training distribution of the monitored inputs (SG-33 drift check).
+        "feature_bins": monitoring.feature_bins(F[tr]),
     }
     artifact: dict[str, Any] = {
         "pipeline_p10": quantiles.pipelines[0.1],

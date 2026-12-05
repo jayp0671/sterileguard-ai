@@ -41,6 +41,7 @@ const empty: Performance = {
   department_id: "d",
   active: [model],
   registry: null,
+  monitoring: { active_alert: false, psi_threshold: 0.2, latest: null, history: [] },
   live: {
     window_days: 30,
     days: 0,
@@ -132,5 +133,53 @@ describe("PerformanceBody", () => {
     show({ ...empty, registry: [model, { ...model, version: "v-old", status: "retired" }] });
     expect(screen.getByRole("button", { name: "Roll back" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Activate" })).toBeInTheDocument();
+  });
+});
+
+describe("Monitoring panel (SG-33)", () => {
+  const drift: Performance = {
+    ...empty,
+    monitoring: {
+      active_alert: true,
+      psi_threshold: 0.2,
+      latest: {
+        model_version: "20261026-0105-de605a9",
+        feature_set: "full",
+        computed_at: "2026-11-29T14:00:00Z",
+        status: "drift",
+        psi: { regular_patients: 0.31, mf_cases: 0.02 },
+        real_mae: null,
+        real_coverage: null,
+        reasons: ["PSI of regular_patients is 0.310 (above 0.2)"],
+        notes: [],
+        plan_days: 28,
+        metric_days: 0,
+        card_mae: 0.82,
+      },
+      history: [],
+    },
+  };
+
+  it("shows the banner, the status and the PSI table alternative", () => {
+    show(drift);
+    expect(screen.getByText("Input drift detected")).toBeInTheDocument();
+    expect(screen.getByText("Drift")).toBeInTheDocument();
+    expect(screen.getByText("PSI of regular_patients is 0.310 (above 0.2)")).toBeInTheDocument();
+    const psiFrame = screen.getByText("Input drift (PSI)").closest("section") as HTMLElement;
+    // The PSI chart is the first of the panel's two charts.
+    fireEvent.click(
+      within(psiFrame).getAllByRole("button", { name: /view as table/i })[0] as HTMLElement,
+    );
+    expect(within(psiFrame).getByText("Regular patients")).toBeInTheDocument();
+    expect(within(psiFrame).getByText("0.310")).toBeInTheDocument();
+  });
+
+  it("has no banner when the latest check is ok and says when no check ran", () => {
+    show({
+      ...empty,
+      monitoring: { active_alert: false, psi_threshold: 0.2, latest: null, history: [] },
+    });
+    expect(screen.queryByText("Input drift detected")).not.toBeInTheDocument();
+    expect(screen.getByText(/No drift check has run yet/)).toBeInTheDocument();
   });
 });

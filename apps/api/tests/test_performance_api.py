@@ -104,6 +104,7 @@ class PerfGateway(FakeGateway):
         self.day = today.isoformat()
         self.forecasts = [fc(self.day, 5.0)]
         self.actuals = [act(self.day, 5.5)]
+        self.monitoring: list[dict[str, Any]] = []
 
     async def select(self, token_: str, table: str, params: dict[str, str]) -> list[dict[str, Any]]:
         if table == "model_versions":
@@ -131,6 +132,8 @@ class PerfGateway(FakeGateway):
                     "activated_by": PLATFORM,
                 },
             ]
+        if table == "model_monitoring":
+            return self.monitoring
         if table == "forecasts":
             return self.forecasts
         if table == "shift_actuals":
@@ -217,3 +220,54 @@ def test_rollback_needs_platform_admin_and_fresh_totp(
     )
     assert res.status_code == 200, res.text
     assert calls == [("rollback_model_version", {"p_feature_set": "full", "p_actor": PLATFORM})]
+
+
+def check(version: str, status: str, at: str, **psi: float) -> dict[str, Any]:
+    return {
+        "model_version": version,
+        "feature_set": "full",
+        "computed_at": at,
+        "status": status,
+        "psi": psi,
+        "real_mae": 1.1,
+        "real_coverage": 0.8,
+        "details": {
+            "reasons": ["PSI of regular_patients is 0.310 (above 0.2)"] if status != "ok" else [],
+            "notes": [],
+            "plan_days": 28,
+            "metric_days": 12,
+            "card_mae": 0.82,
+        },
+    }
+
+
+def test_monitoring_view_alerts_on_latest_active_check() -> None:
+    rows = [
+        check("v1", "ok", "2026-11-08T14:00:00+00:00"),
+        check("v2", "drift", "2026-11-15T14:00:00+00:00", regular_patients=0.31),
+        check("v2", "ok", "2026-11-01T14:00:00+00:00"),
+    ]
+    out = perf.monitoring_view(rows, {"v2"})
+    assert out["latest"]["status"] == "drift" and out["active_alert"] is True
+    assert out["latest"]["psi"] == {"regular_patients": 0.31}
+    assert [h["computed_at"][:10] for h in out["history"]] == [
+        "2026-11-15",
+        "2026-11-08",
+        "2026-11-01",
+    ]
+    # A drift on a retired version never raises the banner.
+    assert perf.monitoring_view(rows, {"v3"})["active_alert"] is False
+    assert perf.monitoring_view([], {"v2"}) == {
+        "latest": None,
+        "active_alert": False,
+        "history": [],
+    }
+
+
+def test_performance_includes_monitoring(api: TestClient, pgw: PerfGateway) -> None:
+    pgw.monitoring = [check("v2", "drift", "2026-11-15T14:00:00+00:00", regular_patients=0.31)]
+    res = api.get("/v1/models/performance", params={"department_id": DEPT}, headers=auth_h(SUP))
+    mon = res.json()["monitoring"]
+    assert mon["active_alert"] is True and mon["psi_threshold"] == 0.2
+    assert mon["latest"]["reasons"] == ["PSI of regular_patients is 0.310 (above 0.2)"]
+    assert mon["latest"]["metric_days"] == 12

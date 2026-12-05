@@ -19,6 +19,14 @@ on:
       trials:
         description: Optuna trials per feature set
         default: "100"
+      monitor_only:
+        description: Run only the drift check (SG-33), no training
+        type: boolean
+        default: false
+      synthetic_drift:
+        description: Drill the drift alert on simulated plans (opens an issue, stores nothing)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -59,7 +67,39 @@ jobs:
       - name: Simulated dataset
         # A new seed each week (ISO year and week) so candidates see fresh simulated days.
         run: uv run sg sim run --days 5000 --seed "$(date -u +%G%V)" --env none
+      # SG-33: weekly drift and real-accuracy check of the active models, before training.
+      # Aggregates only (PSI per input, MAE, coverage, day counts). An issue opens when the
+      # status is not ok. The synthetic drill uses simulated plans and stores nothing.
+      - name: Drift and accuracy check
+        id: monitor
+        run: |
+          if [ "$SYNTHETIC" = "true" ]; then
+            uv run python -m sg_ml monitor --synthetic-drift --reference latest --out monitoring.md > monitor.json
+          elif [ "$REG_ENV" = "staging" ]; then
+            uv run python -m sg_ml monitor --reference latest --out monitoring.md > monitor.json
+          else
+            echo '{"status": "skipped"}' > monitor.json
+            echo "Drift check skipped: staging settings missing" > monitoring.md
+          fi
+          cat monitor.json
+          echo "status=$(uv run python -c 'import json; print(json.load(open("monitor.json"))["status"])')" >> "$GITHUB_OUTPUT"
+          cat monitoring.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          SG_ML_DB_URL: ${{ secrets.SUPABASE_DB_URL_STAGING }}
+          SYNTHETIC: ${{ inputs.synthetic_drift }}
+          REG_ENV: ${{ steps.reg.outputs.env }}
+      - name: Open the drift issue
+        if: steps.monitor.outputs.status == 'drift' || steps.monitor.outputs.status == 'degraded'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNTHETIC: ${{ inputs.synthetic_drift }}
+          STATUS: ${{ steps.monitor.outputs.status }}
+        run: |
+          prefix=""
+          [ "$SYNTHETIC" = "true" ] && prefix="[drill] "
+          gh issue create --title "${prefix}Model monitoring: ${STATUS} ($(date -u +%F))" --body-file monitoring.md
       - name: Train full and core
+        if: ${{ !inputs.monitor_only }}
         run: |
           set -o pipefail
           for fs in full core; do
@@ -67,6 +107,7 @@ jobs:
           done
           ls -1t data/runs | head -2 > runs.txt
       - name: Gates
+        if: ${{ !inputs.monitor_only }}
         run: |
           : > passed.txt
           while read -r run; do
@@ -74,7 +115,7 @@ jobs:
           done < runs.txt
           echo "gates passed: $(wc -l < passed.txt) of $(wc -l < runs.txt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Register passing runs (candidates only)
-        if: steps.reg.outputs.env == 'staging'
+        if: steps.reg.outputs.env == 'staging' && !inputs.monitor_only
         run: |
           echo "::add-mask::$SUPABASE_SERVICE_ROLE_KEY_STAGING"
           : > registered.txt
@@ -88,6 +129,7 @@ jobs:
           SG_ML_SUPABASE_URL: ${{ vars.SUPABASE_URL_STAGING }}
           SG_ML_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY_STAGING }}
       - name: Candidate report
+        if: ${{ !inputs.monitor_only }}
         run: |
           args=()
           while read -r run; do args+=(--run "$run"); done < runs.txt
@@ -97,6 +139,7 @@ jobs:
           uv run sg ml candidate-report "${args[@]}" --env "${{ steps.reg.outputs.env }}" --out report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Open the candidate issue
+        if: ${{ !inputs.monitor_only }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -109,4 +152,5 @@ jobs:
           path: |
             ops/reports/models/
             report.md
+            monitoring.md
           retention-days: 30

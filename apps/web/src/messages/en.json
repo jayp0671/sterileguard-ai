@@ -1026,6 +1026,43 @@
       "done": "Active model is now {version}",
       "failed": "The change failed",
       "audited": "Every activation and rollback is recorded in the audit log."
+    },
+    "monitoring": {
+      "title": "Monitoring",
+      "none": "No drift check has run yet. The weekly retrain workflow runs it on Sundays.",
+      "checked": "Checked {when} for {version}",
+      "status": {
+        "ok": "OK",
+        "drift": "Drift",
+        "degraded": "Degraded"
+      },
+      "statusColumn": "Status",
+      "bannerDrift": "Input drift detected",
+      "bannerDegraded": "Real accuracy has degraded",
+      "bannerBody": "Recent real days look different from what the model was trained on. Treat forecasts with extra care and review the Monitoring panel below. Model estimate, not a guarantee.",
+      "psiTitle": "Input drift (PSI)",
+      "psiDescription": "Population stability index of each input over the last 4 weeks of real plans against the training data. Above {threshold} counts as drift.",
+      "input": "Input",
+      "psi": "PSI",
+      "drifted": "Drift",
+      "yes": "Yes",
+      "no": "No",
+      "maeTitle": "Rolling 14-day real error",
+      "maeDescription": "Mean absolute error on real days at each weekly check (hours). The dashed line is the model card value ({card} h).",
+      "date": "Checked on",
+      "mae": "Real MAE (hours)",
+      "coverage": "80% coverage",
+      "footnote": "Degraded means real error more than 30% above the model card or coverage below 65%. Checks with too few real days never raise an alarm.",
+      "feature": {
+        "regular_patients": "Regular patients",
+        "mf_cases": "MF cases",
+        "morning_staff_present": "7:00 AM staff",
+        "aft_11_staff": "11:00 AM staff",
+        "aft_13_staff": "1:00 PM staff",
+        "aft_15_staff": "3:00 PM staff",
+        "outside_support_staff": "Outside support staff",
+        "carryover_backlog_estimate": "Carryover backlog"
+      }
     }
   },
   "admin": {
