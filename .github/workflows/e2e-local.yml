@@ -95,6 +95,11 @@ jobs:
           done
       - run: pnpm --filter @sg/web exec playwright install --with-deps chromium
       - run: pnpm --filter @sg/web exec playwright test --project=chromium e2e/journeys/01-onboarding.spec.ts
+      - name: Auth service log
+        if: failure()
+        run: |
+          mkdir -p apps/web/server-logs
+          c=$(docker ps --format '{{.Names}}' | grep -m1 supabase_auth) &&             docker logs "$c" > apps/web/server-logs/auth.log 2>&1 || true
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
