@@ -7,8 +7,8 @@
  *   (responseCspHeaders). It is not in next.config: on Vercel a config CSP also reached the
  *   request, and Next took it (no script-src, so no nonce) over the proxy's policy (B6).
  * - buildCsp() is the full nonce policy from the ticket. The proxy sends it as
- *   Content-Security-Policy-Report-Only until it has been checked signed-in on staging, then
- *   flips it to enforced by setting CSP_MODE to "enforce".
+ *   enforced Content-Security-Policy (default since Dec 5); CSP_MODE=report sends it as
+ *   Content-Security-Policy-Report-Only instead (rollback).
  */
 
 export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";

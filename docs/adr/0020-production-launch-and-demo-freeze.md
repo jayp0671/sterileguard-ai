@@ -57,8 +57,9 @@ Freeze:
   - **Dec 12 00:00 to Dec 17 00:00 (New York): demo-safety freeze.** `freeze.yml` fails every PR
     that changes code unless it carries the `release-fix` label (P0 bugs only). Docs-only changes
     may still merge until Dec 14; nothing merges Dec 15 and 16.
-  - No Dependabot majors, no `CSP_MODE=enforce`, no migrations, and no UI changes (which would
-    also need new visual baselines) during the freeze.
+  - No Dependabot majors, no CSP changes, no migrations, and no UI changes (which would
+    also need new visual baselines) during the freeze. (The full CSP was enforced on Dec 5, before
+    the freeze; see the ADR-0013 update. `CSP_MODE=report` stays available as a rollback.)
   - The presentation runs on prod if Jay launched it, otherwise on staging at `v1.0.0`; the
     other one is the fallback, with the recorded video as the last resort.
 

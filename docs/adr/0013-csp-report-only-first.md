@@ -1,6 +1,6 @@
 # 0013. Security headers now, the full nonce CSP report-only until the app renders per request
 
-- Status: proposed
+- Status: proposed; full policy enforced since 2026-12-05 (update below)
 - Date: 2026-12-03
 - Deciders: Jay (reviewer needed)
 - Ticket: SG-28
@@ -43,6 +43,21 @@ the full policy is already exercised in every browser, so the switch is a small,
 - Follow-up (SG-28, after Dec 4): make the root layout read the nonce (`headers().get("x-nonce")`),
   pass it to next-themes and Turnstile, find the `eval` source, check the policy signed-in on a
   Vercel preview with the demo users, then set `CSP_MODE=enforce` in Vercel.
+
+## Update 2026-12-05: full policy enforced
+
+- B6 cause, found with a temporary `/status/csp` diagnostic on staging: on Vercel a CSP header set
+  in `next.config` headers, or on the proxy's response, also replaced the request header of the
+  same name. Next reads the nonce from the request's `content-security-policy`, got the safe
+  policy without `script-src`, and nonced 1 of 20 scripts (local `next start`: 20 of 20).
+- Fix (#103, #104): `next.config` sets no CSP on pages (only on files the proxy never sees), and
+  the proxy sends a single policy, so request and response carry the same one.
+- Evidence before enforcing: staging, Chrome, 30 public loads (`/sign-in` with Turnstile,
+  `/trust`, `/status`) and every signed-in page as supervisor: 817 of 817 scripts nonced, 0
+  report-only violations. B7 (Turnstile versioned loader) did not reproduce; Cloudflare documents
+  that Turnstile propagates the nonce and works with `'strict-dynamic'`.
+- Enforced by default in code; `CSP_MODE=report` in the Vercel project is the rollback. This
+  happens before the Dec 12-17 freeze (ADR-0020), at Jay's request to finish everything now.
 
 ## Links
 
