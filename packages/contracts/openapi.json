@@ -2298,6 +2298,147 @@
         "title": "ModelVersionOut",
         "type": "object"
       },
+      "Monitoring": {
+        "description": "Weekly drift and real-accuracy checks (SG-33), newest first. Aggregates only.",
+        "properties": {
+          "active_alert": {
+            "default": false,
+            "description": "the latest check of an active model is drift or degraded",
+            "title": "Active Alert",
+            "type": "boolean"
+          },
+          "history": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MonitoringCheck"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonitoringCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "psi_threshold": {
+            "default": 0.2,
+            "title": "Psi Threshold",
+            "type": "number"
+          }
+        },
+        "title": "Monitoring",
+        "type": "object"
+      },
+      "MonitoringCheck": {
+        "properties": {
+          "card_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Mae"
+          },
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "feature_set": {
+            "enum": [
+              "full",
+              "core"
+            ],
+            "title": "Feature Set",
+            "type": "string"
+          },
+          "metric_days": {
+            "default": 0,
+            "title": "Metric Days",
+            "type": "integer"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "plan_days": {
+            "default": 0,
+            "title": "Plan Days",
+            "type": "integer"
+          },
+          "psi": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "default": {},
+            "title": "Psi",
+            "type": "object"
+          },
+          "real_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Real Coverage"
+          },
+          "real_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Real Mae"
+          },
+          "reasons": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "drift",
+              "degraded"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_version",
+          "feature_set",
+          "computed_at",
+          "status"
+        ],
+        "title": "MonitoringCheck",
+        "type": "object"
+      },
       "OptionOut": {
         "properties": {
           "added_staff_hours": {
@@ -2465,6 +2606,14 @@
           },
           "live": {
             "$ref": "#/components/schemas/LiveMetrics"
+          },
+          "monitoring": {
+            "$ref": "#/components/schemas/Monitoring",
+            "default": {
+              "active_alert": false,
+              "history": [],
+              "psi_threshold": 0.2
+            }
           },
           "registry": {
             "anyOf": [

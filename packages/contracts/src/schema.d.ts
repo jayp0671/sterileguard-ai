@@ -1827,6 +1827,82 @@ export interface components {
             /** Version */
             version: string;
         };
+        /**
+         * Monitoring
+         * @description Weekly drift and real-accuracy checks (SG-33), newest first. Aggregates only.
+         */
+        Monitoring: {
+            /**
+             * Active Alert
+             * @description the latest check of an active model is drift or degraded
+             * @default false
+             */
+            active_alert: boolean;
+            /**
+             * History
+             * @default []
+             */
+            history: components["schemas"]["MonitoringCheck"][];
+            latest?: components["schemas"]["MonitoringCheck"] | null;
+            /**
+             * Psi Threshold
+             * @default 0.2
+             */
+            psi_threshold: number;
+        };
+        /** MonitoringCheck */
+        MonitoringCheck: {
+            /** Card Mae */
+            card_mae?: number | null;
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /**
+             * Feature Set
+             * @enum {string}
+             */
+            feature_set: "full" | "core";
+            /**
+             * Metric Days
+             * @default 0
+             */
+            metric_days: number;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Plan Days
+             * @default 0
+             */
+            plan_days: number;
+            /**
+             * Psi
+             * @default {}
+             */
+            psi: {
+                [key: string]: number;
+            };
+            /** Real Coverage */
+            real_coverage?: number | null;
+            /** Real Mae */
+            real_mae?: number | null;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "drift" | "degraded";
+        };
         /** OptionOut */
         OptionOut: {
             /** Added Staff Hours */
@@ -1910,6 +1986,14 @@ export interface components {
             /** Department Id */
             department_id: string;
             live: components["schemas"]["LiveMetrics"];
+            /**
+             * @default {
+             *       "active_alert": false,
+             *       "history": [],
+             *       "psi_threshold": 0.2
+             *     }
+             */
+            monitoring: components["schemas"]["Monitoring"];
             /**
              * Registry
              * @description Every version, for platform admins only

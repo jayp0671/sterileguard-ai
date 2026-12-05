@@ -93,3 +93,22 @@ real days.
 
 5. Retrain with real thresholds: not wired yet. Training still uses the provisional simulated
    terciles (see ADR-0016 follow-up).
+
+## Drift and accuracy monitoring (SG-33, ADR-0018)
+
+Runs every Sunday inside `.github/workflows/retrain.yml`, before training, once
+`SUPABASE_DB_URL_STAGING` is a repository secret. It writes one `model_monitoring` row per active
+model and opens a GitHub issue when the status is `drift` or `degraded`. The Model page shows the
+latest status, PSI per input and the rolling real MAE (Monitoring panel).
+
+- Run it by hand: `uv run sg ml monitor --env staging` (needs `SUPABASE_URL_STAGING` and
+  `SUPABASE_SERVICE_ROLE_KEY_STAGING` in `.env`, like `sg ml register`), or without storing:
+  `--no-store`. A simulated dataset must exist for models trained before SG-33
+  (`uv run sg sim run --days 2000 --env none`).
+- Drill the alert: Actions, retrain, Run workflow with `monitor_only` and `synthetic_drift`
+  ticked. It samples simulated plans with patients x1.4, opens an issue titled `[drill] ...`, and
+  stores nothing. Locally: `uv run sg ml monitor --synthetic-drift`.
+- When an issue opens: check whether the department really changed (new clinic sessions, staffing
+  pattern), then retrain on recent real days (SG-29 tooling) and compare the candidate before
+  activating anything. Until about 10 real plan days exist the check only reports
+  "not enough real days".

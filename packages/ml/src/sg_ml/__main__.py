@@ -245,6 +245,95 @@ def _candidate_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _monitor(args: argparse.Namespace) -> int:
+    """Weekly drift and accuracy check (SG-33). Writes a Markdown issue body and prints the
+    worst status; stores one row per active model unless --synthetic-drift or --no-store."""
+    import datetime as dt
+
+    import pandas as pd
+
+    from sg_ml import monitoring as mon
+    from sg_ml.data import load_dataset
+
+    def reference_bins() -> dict[str, Any] | None:
+        try:
+            ref, _ = load_dataset(args.reference)
+        except FileNotFoundError:
+            return None
+        return mon.feature_bins(ref)
+
+    today = dt.date.fromisoformat(args.today) if args.today else dt.datetime.now(dt.UTC).date()
+    checks: list[mon.Check] = []
+    stored: list[str] = []
+    skipped: list[str] = []
+    if args.synthetic_drift:
+        ref, _ = load_dataset(args.reference)
+        drill_bins = mon.feature_bins(ref)
+        plans = mon.synthetic_plans(ref, shift={"regular_patients": args.shift})
+        checks.append(
+            mon.run_check(
+                model_version="synthetic-drill",
+                feature_set="full",
+                card={},
+                bins=drill_bins,
+                plans=plans,
+                forecasts=[],
+                actuals=[],
+                bins_source="reference",
+            )
+        )
+    else:
+        db_url = os.environ.get("SG_ML_DB_URL")
+        if not db_url:
+            raise SystemExit(
+                "missing SG_ML_DB_URL: run through `sg ml monitor --env local|staging`"
+            )
+        plans, forecasts, actuals = mon.load_real(db_url, today)
+        fallback: dict[str, Any] | None = None
+        for model in mon.load_active(db_url):
+            card = model.get("card") or {}
+            bins: dict[str, Any] = card.get("feature_bins") or {}
+            source = "card"
+            if not bins:
+                fallback = fallback if fallback is not None else (reference_bins() or {})
+                bins, source = fallback, "reference"
+            if not bins:
+                skipped.append(model["version"])
+                continue
+            check = mon.run_check(
+                model_version=model["version"],
+                feature_set=model["feature_set"],
+                card=card,
+                bins=bins,
+                plans=pd.DataFrame(plans),
+                forecasts=forecasts,
+                actuals=actuals,
+                bins_source=source,
+            )
+            checks.append(check)
+            if not args.no_store:
+                stored.append(mon.store(db_url, check))
+    order = {"ok": 0, "drift": 1, "degraded": 2}
+    worst = max((c.status for c in checks), key=order.__getitem__, default="ok")
+    Path(args.out).write_text(
+        mon.issue_body(checks, synthetic=args.synthetic_drift), encoding="utf-8"
+    )
+    print(
+        json.dumps(
+            {
+                "status": worst,
+                "checks": [
+                    {"version": c.model_version, "status": c.status, "psi": c.psi} for c in checks
+                ],
+                "stored": len(stored),
+                "skipped": skipped,
+                "out": args.out,
+            }
+        )
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="sg ml")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -287,6 +376,13 @@ def main(argv: list[str] | None = None) -> int:
     cr.add_argument("--registered", action="append", default=[], help="run_id=version")
     cr.add_argument("--runs-dir", default=str(RUNS_DIR))
     cr.add_argument("--out", required=True)
+    mo = sub.add_parser("monitor")
+    mo.add_argument("--reference", default="latest", help="dataset for fallback bins and drills")
+    mo.add_argument("--synthetic-drift", action="store_true", help="drill on simulated plans")
+    mo.add_argument("--shift", type=float, default=1.4, help="patient factor for the drill")
+    mo.add_argument("--today", default=None, help="YYYY-MM-DD (default: today, UTC)")
+    mo.add_argument("--no-store", action="store_true")
+    mo.add_argument("--out", default="monitoring-report.md")
     args = p.parse_args(argv)
     handlers = {
         "train": _train,
@@ -299,6 +395,7 @@ def main(argv: list[str] | None = None) -> int:
         "rollback": _rollback,
         "models": _models,
         "candidate-report": _candidate_report,
+        "monitor": _monitor,
     }
     return handlers[args.cmd](args)
 

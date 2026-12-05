@@ -1996,6 +1996,43 @@
       "done": "El modelo activo ahora es {version}",
       "failed": "El cambio falló",
       "audited": "Cada activación y reversión queda en el registro de auditoría."
+    },
+    "monitoring": {
+      "title": "Monitoreo",
+      "none": "Aún no se ha ejecutado ninguna verificación de deriva. El flujo semanal de reentrenamiento la ejecuta los domingos.",
+      "checked": "Verificado el {when} para {version}",
+      "status": {
+        "ok": "Correcto",
+        "drift": "Deriva",
+        "degraded": "Degradado"
+      },
+      "statusColumn": "Estado",
+      "bannerDrift": "Se detectó deriva en las entradas",
+      "bannerDegraded": "La precisión real se ha degradado",
+      "bannerBody": "Los días reales recientes se ven distintos de los datos con los que se entrenó el modelo. Use los pronósticos con más cuidado y revise el panel de Monitoreo abajo. Estimación del modelo, no una garantía.",
+      "psiTitle": "Deriva de entradas (PSI)",
+      "psiDescription": "Índice de estabilidad poblacional de cada entrada en las últimas 4 semanas de planes reales frente a los datos de entrenamiento. Por encima de {threshold} cuenta como deriva.",
+      "input": "Entrada",
+      "psi": "PSI",
+      "drifted": "Deriva",
+      "yes": "Sí",
+      "no": "No",
+      "maeTitle": "Error real móvil de 14 días",
+      "maeDescription": "Error absoluto medio en días reales en cada verificación semanal (horas). La línea discontinua es el valor de la ficha del modelo ({card} h).",
+      "date": "Verificado el",
+      "mae": "MAE real (horas)",
+      "coverage": "Cobertura del 80%",
+      "footnote": "Degradado significa un error real más de 30% por encima de la ficha del modelo o una cobertura menor al 65%. Las verificaciones con pocos días reales nunca generan una alarma.",
+      "feature": {
+        "regular_patients": "Pacientes regulares",
+        "mf_cases": "Casos MF",
+        "morning_staff_present": "Personal de 7:00 AM",
+        "aft_11_staff": "Personal de 11:00 AM",
+        "aft_13_staff": "Personal de 1:00 PM",
+        "aft_15_staff": "Personal de 3:00 PM",
+        "outside_support_staff": "Personal de apoyo externo",
+        "carryover_backlog_estimate": "Pendiente arrastrado"
+      }
     }
   },
   "admin": {

@@ -195,3 +195,30 @@ def candidate_report(
     result.data.update(out=out, runs=len(run), env=env)
     result.add(f"wrote {out}")
     result.finish()
+
+
+@app.command(
+    "monitor",
+    help="Weekly drift (PSI) and real-accuracy check of the active models (SG-33).",
+)
+def monitor(
+    env: str = typer.Option("none", "--env", help="none | local | staging"),
+    reference: str = typer.Option("latest", "--reference", help="dataset for fallback bins"),
+    synthetic_drift: bool = typer.Option(
+        False, "--synthetic-drift", help="drill: simulated plans with shifted patients"
+    ),
+    no_store: bool = typer.Option(False, "--no-store", help="do not write model_monitoring"),
+    out: str = typer.Option("monitoring-report.md", "--out"),
+) -> None:
+    if env == "none" and not synthetic_drift:
+        raise typer.BadParameter("--env none only works with --synthetic-drift")
+    result = core.Result("ml", "monitor")
+    cmd = _ml("monitor", "--reference", reference, "--out", out)
+    if synthetic_drift:
+        cmd.append("--synthetic-drift")
+    if no_store:
+        cmd.append("--no-store")
+    core.run(cmd, env=None if env == "none" else _registry_env(env))
+    result.data.update(env=env, out=out, synthetic=synthetic_drift)
+    result.add(f"wrote {out}")
+    result.finish()

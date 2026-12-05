@@ -133,10 +133,37 @@ class LiveMetrics(BaseModel):
     confusion: Confusion | None = None
 
 
+class MonitoringCheck(BaseModel):
+    model_version: str
+    feature_set: Literal["full", "core"]
+    computed_at: dt.datetime
+    status: Literal["ok", "drift", "degraded"]
+    psi: dict[str, float] = {}
+    real_mae: float | None = None
+    real_coverage: float | None = None
+    reasons: list[str] = []
+    notes: list[str] = []
+    plan_days: int = 0
+    metric_days: int = 0
+    card_mae: float | None = None
+
+
+class Monitoring(BaseModel):
+    """Weekly drift and real-accuracy checks (SG-33), newest first. Aggregates only."""
+
+    latest: MonitoringCheck | None = None
+    active_alert: bool = Field(
+        default=False, description="the latest check of an active model is drift or degraded"
+    )
+    history: list[MonitoringCheck] = []
+    psi_threshold: float = 0.2
+
+
 class Performance(BaseModel):
     department_id: str
     active: list[ModelCardView]
     live: LiveMetrics
+    monitoring: Monitoring = Monitoring()
     registry: list[ModelCardView] | None = Field(
         default=None, description="Every version, for platform admins only"
     )
@@ -243,11 +270,23 @@ async def performance(
             "shift_date": f"gte.{since}",
         },
     )
+    checks = await gw.select(
+        token,
+        "model_monitoring",
+        {
+            "select": "model_version,feature_set,computed_at,status,psi,real_mae,real_coverage,"
+            "details",
+            "order": "computed_at.desc",
+            "limit": "26",
+        },
+    )
     views = [ModelCardView(**perf.card_view(r)) for r in registry]
+    active = [v for v in views if v.status == "active"]
     return Performance(
         department_id=access.department_id,
-        active=[v for v in views if v.status == "active"],
+        active=active,
         live=LiveMetrics(**perf.live_metrics(forecasts, actuals, window)),
+        monitoring=Monitoring(**perf.monitoring_view(checks, {v.version for v in active})),
         registry=views if "platform_admin" in access.roles else None,
     )
 

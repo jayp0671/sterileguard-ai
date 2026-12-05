@@ -331,6 +331,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"model_monitoring": {
+                  Row: {
+                    "computed_at": string,"details": NonNullable<Json>,"feature_set": string,"id": string,"model_version": string,"psi": NonNullable<Json>,"real_coverage": number | null,"real_mae": number | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "computed_at"?: string,"details"?: NonNullable<Json>,"feature_set"?: string,"id"?: string,"model_version": string,"psi"?: NonNullable<Json>,"real_coverage"?: number | null,"real_mae"?: number | null,"status": string
+                  }
+                  Update: {
+                    "computed_at"?: string,"details"?: NonNullable<Json>,"feature_set"?: string,"id"?: string,"model_version"?: string,"psi"?: NonNullable<Json>,"real_coverage"?: number | null,"real_mae"?: number | null,"status"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"model_versions": {
                   Row: {
                     "activated_at": string | null,"activated_by": string | null,"artifact_path": string,"card": NonNullable<Json>,"code_sha": string | null,"created_at": string,"data_hash": string | null,"feature_set": string,"gates_passed": boolean,"id": string,"metrics": NonNullable<Json>,"status": string,"training_dataset_ids": (string)[],"version": string

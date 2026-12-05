@@ -43,6 +43,7 @@ import {
 } from "@/hooks/use-performance";
 import { useFormats } from "@/lib/use-formats";
 import { cn } from "@/lib/utils";
+import { MonitoringBanner, MonitoringPanel } from "./monitoring-panel";
 
 /** Two-decimal hours and whole percentages, "—" when missing, in the user's locale. */
 function useNumbers() {
@@ -108,6 +109,7 @@ export function PerformanceBody({
           </label>
         }
       />
+      {data.monitoring ? <MonitoringBanner monitoring={data.monitoring} /> : null}
       {model ? <VersionCard model={model} /> : null}
       <section aria-labelledby="tiles" className="flex flex-col gap-3">
         <h2 id="tiles" className="engraved">
@@ -154,6 +156,7 @@ export function PerformanceBody({
       ) : (
         <LiveCharts live={live} />
       )}
+      {data.monitoring ? <MonitoringPanel monitoring={data.monitoring} /> : null}
       {model ? <ModelDetails model={model} /> : null}
       {data.registry ? <Registry registry={data.registry} /> : null}
     </div>

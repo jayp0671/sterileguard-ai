@@ -188,3 +188,39 @@ def card_view(row: Mapping[str, Any]) -> dict[str, Any]:
 
 def window_start(today: dt.date, window: int) -> dt.date:
     return today - dt.timedelta(days=window)
+
+
+def monitoring_view(rows: Iterable[Mapping[str, Any]], active: set[str]) -> dict[str, Any]:
+    """Weekly drift checks (SG-33) as the page shows them, newest first. The alert banner is on
+    when the newest check of an active version is drift or degraded."""
+    history: list[dict[str, Any]] = []
+    for r in rows:
+        details = dict(r.get("details") or {})
+        history.append(
+            {
+                "model_version": r["model_version"],
+                "feature_set": r.get("feature_set") or "full",
+                "computed_at": r["computed_at"],
+                "status": r["status"],
+                "psi": {
+                    k: v
+                    for k, v in ((k, _f(v)) for k, v in dict(r.get("psi") or {}).items())
+                    if v is not None
+                },
+                "real_mae": _f(r.get("real_mae")),
+                "real_coverage": _f(r.get("real_coverage")),
+                "reasons": [str(x) for x in details.get("reasons") or []],
+                "notes": [str(x) for x in details.get("notes") or []],
+                "plan_days": int(details.get("plan_days") or 0),
+                "metric_days": int(details.get("metric_days") or 0),
+                "card_mae": _f(details.get("card_mae")),
+            }
+        )
+    history.sort(key=lambda h: str(h["computed_at"]), reverse=True)
+    latest_active = next((h for h in history if h["model_version"] in active), None)
+    latest = latest_active or (history[0] if history else None)
+    return {
+        "latest": latest,
+        "active_alert": bool(latest_active and latest_active["status"] != "ok"),
+        "history": history,
+    }
