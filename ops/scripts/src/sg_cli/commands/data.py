@@ -142,6 +142,32 @@ class PostgresBackend:
         cur.executemany(sql, [tuple(r[c] for c in cols) for r in rows])
 
 
+@app.command(
+    "validate",
+    help="Parse, PHI-scan, map and validate a file; exit 1 if any row fails. Writes nothing.",
+)
+def validate_cmd(
+    file: Path = typer.Argument(..., help="Local CSV or Excel file (never copied)"),
+    sheet: str | None = typer.Option(None, "--sheet"),
+    week_start: str | None = typer.Option(
+        None, "--week-start", help="YYYY-MM-DD for Mon..Fri headers"
+    ),
+) -> None:
+    from sg_data.imports import run
+
+    result = core.Result("data", "validate")
+    res = run(
+        _read(file),
+        file.name,
+        sheet=sheet,
+        week_start=dt.date.fromisoformat(week_start) if week_start else None,
+    )
+    _summary(result, res)
+    result.data.update(valid_rows=res.valid_rows, errors=len(res.errors))
+    result.ok = not res.errors
+    result.finish()
+
+
 @app.command("import", help="Run the import pipeline; --commit loads valid rows as source = real.")
 def import_cmd(
     file: Path = typer.Argument(..., help="Local CSV or Excel file (never copied)"),

@@ -1,4 +1,4 @@
-"""python -m sg_ml {train,compare,notebook}. Called by `sg ml ...`."""
+"""python -m sg_ml {train,compare,notebook,explain,model-card,...}. Called by `sg ml ...`."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from typing import Any
 
 from sg_ml.data import REPORTS_DIR, ROOT, RUNS_DIR, SIM_DIR
 
+NL = chr(10)
 NOTEBOOK_DIR = Path(__file__).resolve().parents[2] / "notebooks"
 
 
@@ -245,6 +246,110 @@ def _candidate_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_run(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
+    run_dir = Path(args.runs_dir) / args.run
+    if not (run_dir / "metrics.json").exists():
+        raise SystemExit(f"no run {args.run} under {args.runs_dir}")
+    return run_dir, json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))
+
+
+def _explain(args: argparse.Namespace) -> int:
+    """SHAP drivers for one holdout day of a run, with the plain-language sentences (SG-14)."""
+    import joblib
+
+    from sg_ml.data import load_dataset
+    from sg_ml.driver_text import sentence
+    from sg_ml.explain import OTHER, Explainer
+    from sg_ml.features import TARGET, FeatureContext, add_features, build_matrix
+    from sg_ml.train import time_split
+
+    run_dir, run = _load_run(args)
+    artifact = joblib.load(run_dir / "artifact.joblib")
+    df, _ = load_dataset(run["dataset_ids"][0], Path(args.sim_dir))
+    ctx = FeatureContext.from_dict(artifact["context"])
+    feats = add_features(df, ctx).reset_index(drop=True)
+    feats = feats[feats[TARGET].notna()].reset_index(drop=True)
+    _, ho, _ = time_split(feats)
+    holdout = feats[ho].reset_index(drop=True)
+    if not 0 <= args.row < len(holdout):
+        raise SystemExit(f"--row must be 0..{len(holdout) - 1}")
+    names = list(artifact["feature_list"])
+    X = build_matrix(holdout.iloc[[args.row]], names)
+    exp = Explainer(artifact["pipeline_p50"], names).explain(X, top_n=args.top)
+    drivers = []
+    for d in exp.drivers:
+        text = None
+        if d.feature != OTHER:
+            try:
+                text = sentence(d.feature, d.value, d.contribution_hours)[2]
+            except KeyError:
+                text = None
+        drivers.append({**d.to_dict(), "sentence": text})
+    row = holdout.iloc[args.row]
+    print(
+        json.dumps(
+            {
+                "run_id": run["run_id"],
+                "row": args.row,
+                "date": str(row.get("date", "")),
+                "actual_ot_hours": round(float(row[TARGET]), 3),
+                "expected_value": round(exp.expected_value, 3),
+                "prediction": round(exp.prediction, 3),
+                "drivers": drivers,
+                "label": "Model estimate, not a guarantee.",
+            },
+            default=str,
+        )
+    )
+    return 0
+
+
+def _model_card(args: argparse.Namespace) -> int:
+    """The registry card for a run (as `sg ml register` would store it), as JSON and Markdown."""
+    import datetime as dt
+
+    from sg_ml.registry import build_card
+
+    run_dir, run = _load_run(args)
+    now = dt.datetime.now(dt.UTC).isoformat()
+    card = build_card(run, version="(not registered)", created_at=now)
+    limitations = card["limitations"]
+    limits = limitations if isinstance(limitations, list) else [limitations]
+    card.pop("feature_bins", None)
+    reg = card["metrics"]["regression"].get("hgb_p50", {})
+    lines = [
+        f"# Model card: run {run['run_id']}",
+        "",
+        f"- Feature set: {card['feature_set']} ({len(card['features'])} features known by 7:00 AM)",
+        f"- Datasets: {', '.join(card['datasets'])} (simulated)",
+        f"- Holdout MAE: {reg.get('mae')} h, 80% coverage: {reg.get('coverage_80')}",
+        f"- Improvement vs best baseline: {card['metrics']['improvement_vs_best_baseline']}",
+        f"- Thresholds ({card['thresholds_source']}): {card['thresholds']}",
+        f"- Gates passed: {card['gates_passed']}",
+        "",
+        "## Intended use",
+        "",
+        str(card["intended_use"]),
+        "",
+        "## Limitations",
+        "",
+        *[f"- {x}" for x in limits],
+        "",
+        "## Top drivers (mean |SHAP|, hours)",
+        "",
+        *[f"- {d['feature']}: {d['mean_abs_shap']}" for d in card["shap_global_top10"]],
+        "",
+        "Model estimate, not a guarantee. Academic prototype with HIPAA-style safeguards.",
+    ]
+    (run_dir / "model_card.json").write_text(
+        json.dumps(card, indent=2, default=str), encoding="utf-8"
+    )
+    (run_dir / "model_card.md").write_text(NL.join(lines) + NL, encoding="utf-8")
+    summary = {"run_id": run["run_id"], "markdown": str(run_dir / "model_card.md")}
+    print(json.dumps({**summary, "gates_passed": card["gates_passed"]}))
+    return 0
+
+
 def _monitor(args: argparse.Namespace) -> int:
     """Weekly drift and accuracy check (SG-33). Writes a Markdown issue body and prints the
     worst status; stores one row per active model unless --synthetic-drift or --no-store."""
@@ -383,6 +488,15 @@ def main(argv: list[str] | None = None) -> int:
     mo.add_argument("--today", default=None, help="YYYY-MM-DD (default: today, UTC)")
     mo.add_argument("--no-store", action="store_true")
     mo.add_argument("--out", default="monitoring-report.md")
+    ex = sub.add_parser("explain")
+    ex.add_argument("--run", required=True)
+    ex.add_argument("--row", type=int, default=0, help="holdout row index")
+    ex.add_argument("--top", type=int, default=5)
+    ex.add_argument("--runs-dir", default=str(RUNS_DIR))
+    ex.add_argument("--sim-dir", default=str(SIM_DIR))
+    mc = sub.add_parser("model-card")
+    mc.add_argument("--run", required=True)
+    mc.add_argument("--runs-dir", default=str(RUNS_DIR))
     args = p.parse_args(argv)
     handlers = {
         "train": _train,
@@ -396,6 +510,8 @@ def main(argv: list[str] | None = None) -> int:
         "models": _models,
         "candidate-report": _candidate_report,
         "monitor": _monitor,
+        "explain": _explain,
+        "model-card": _model_card,
     }
     return handlers[args.cmd](args)
 

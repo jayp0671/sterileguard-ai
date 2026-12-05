@@ -1,0 +1,56 @@
+name: i18n
+
+# Plan §17.2 (SG-27/SG-32, wired in SG-34): when English strings change on main, translate the
+# new or changed keys with NVIDIA NIM (`sg i18n translate --all`) and open a PR with the machine
+# drafts (reviewed: false). Without the NIM_API_KEY secret the run only lists what is pending.
+# The ci.yml i18n job still checks every PR (missing keys, ICU placeholders, hard-coded strings).
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/web/src/messages/en.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: i18n
+  cancel-in-progress: true
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+      NIM_API_KEY: ${{ secrets.NIM_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Pending keys
+        run: uv run sg --dry-run i18n translate --all | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Translate
+        if: env.NIM_API_KEY != ''
+        run: uv run sg i18n translate --all
+      - name: Check
+        if: env.NIM_API_KEY != ''
+        run: uv run sg i18n check
+      - name: Open a PR with the drafts
+        if: env.NIM_API_KEY != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- apps/web/src/messages; then
+            echo "Nothing new to translate." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          branch="i18n/drafts-${GITHUB_SHA::7}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add apps/web/src/messages
+          git commit -m "chore(i18n): machine-translated drafts for new English strings [SG-32]"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "[SG-32] Machine-translated drafts for new English strings" \
+            --body "Automatic NIM drafts from i18n.yml. Every file stays reviewed: false until a native speaker checks it (ADR-0019). Spanish needs a human review before release."
