@@ -38,14 +38,21 @@ export const PROXY_EXCLUDED_SOURCES = [
   "/manifest.webmanifest",
 ];
 
-/** CSP response headers the proxy sets on every page and redirect. */
+/**
+ * CSP response headers the proxy sets on every page and redirect.
+ *
+ * B6: on Vercel a header the proxy sets on the response also replaces the request header of the
+ * same name, and Next reads the nonce from the request's content-security-policy. Report mode
+ * therefore sends only the Report-Only policy (X-Frame-Options still blocks framing), so Next
+ * sees the full policy and nonces its scripts; enforce mode sends the full policy, which matches.
+ */
 export function responseCspHeaders(mode: CspMode, policy: string): [string, string][] {
-  return mode === "enforce"
-    ? [["Content-Security-Policy", policy]]
-    : [
-        ["Content-Security-Policy", ENFORCED_CSP],
-        ["Content-Security-Policy-Report-Only", policy],
-      ];
+  return [
+    [
+      mode === "enforce" ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only",
+      policy,
+    ],
+  ];
 }
 
 export type CspInput = {
