@@ -158,7 +158,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
           )
         : null;
       const saved = await save.mutateAsync({
-        id: d.serverId ?? autosaved ?? undefined,
+        id: d.serverId ?? autosaved,
         shiftDate: d.shiftDate,
         fields: draftBody(d),
         plan,
