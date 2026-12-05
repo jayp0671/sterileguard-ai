@@ -30,17 +30,20 @@ import numpy as np
 import pandas as pd
 from numpy.typing import ArrayLike
 
+from sg_ml.features import F
+
 Status = Literal["ok", "drift", "degraded"]
 
+# Names come from the schema namespace (sg_data.schema via sg_ml.features.F), never literals.
 MONITORED: tuple[str, ...] = (
-    "regular_patients",
-    "mf_cases",
-    "morning_staff_present",
-    "aft_11_staff",
-    "aft_13_staff",
-    "aft_15_staff",
-    "outside_support_staff",
-    "carryover_backlog_estimate",
+    F.regular_patients,
+    F.mf_cases,
+    F.morning_staff_present,
+    F.aft_11_staff,
+    F.aft_13_staff,
+    F.aft_15_staff,
+    F.outside_support_staff,
+    F.carryover_backlog_estimate,
 )
 PSI_DRIFT = 0.2
 # Significance guard on top of PSI (ADR-0018): ~3% false alarms over 8 inputs at 20-28 days.

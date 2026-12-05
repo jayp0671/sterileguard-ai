@@ -73,9 +73,9 @@ jobs:
       - name: Drift and accuracy check
         id: monitor
         run: |
-          if [ "${{ inputs.synthetic_drift }}" = "true" ]; then
+          if [ "$SYNTHETIC" = "true" ]; then
             uv run python -m sg_ml monitor --synthetic-drift --reference latest --out monitoring.md > monitor.json
-          elif [ "${{ steps.reg.outputs.env }}" = "staging" ]; then
+          elif [ "$REG_ENV" = "staging" ]; then
             uv run python -m sg_ml monitor --reference latest --out monitoring.md > monitor.json
           else
             echo '{"status": "skipped"}' > monitor.json
@@ -86,14 +86,18 @@ jobs:
           cat monitoring.md >> "$GITHUB_STEP_SUMMARY"
         env:
           SG_ML_DB_URL: ${{ secrets.SUPABASE_DB_URL_STAGING }}
+          SYNTHETIC: ${{ inputs.synthetic_drift }}
+          REG_ENV: ${{ steps.reg.outputs.env }}
       - name: Open the drift issue
         if: steps.monitor.outputs.status == 'drift' || steps.monitor.outputs.status == 'degraded'
         env:
           GH_TOKEN: ${{ github.token }}
+          SYNTHETIC: ${{ inputs.synthetic_drift }}
+          STATUS: ${{ steps.monitor.outputs.status }}
         run: |
           prefix=""
-          [ "${{ inputs.synthetic_drift }}" = "true" ] && prefix="[drill] "
-          gh issue create --title "${prefix}Model monitoring: ${{ steps.monitor.outputs.status }} ($(date -u +%F))" --body-file monitoring.md
+          [ "$SYNTHETIC" = "true" ] && prefix="[drill] "
+          gh issue create --title "${prefix}Model monitoring: ${STATUS} ($(date -u +%F))" --body-file monitoring.md
       - name: Train full and core
         if: ${{ !inputs.monitor_only }}
         run: |
