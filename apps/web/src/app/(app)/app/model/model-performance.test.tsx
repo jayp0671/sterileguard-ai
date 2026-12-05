@@ -174,6 +174,16 @@ describe("Monitoring panel (SG-33)", () => {
     expect(within(psiFrame).getByText("0.310")).toBeInTheDocument();
   });
 
+  it("says why a monitoring chart is empty instead of drawing a blank frame", () => {
+    const latest = drift.monitoring.latest as NonNullable<Performance["monitoring"]["latest"]>;
+    show({
+      ...drift,
+      monitoring: { ...drift.monitoring, latest: { ...latest, status: "ok", psi: {} } },
+    });
+    expect(screen.getByText(/No drift numbers yet/)).toBeInTheDocument();
+    expect(screen.getByText(/No real-day error yet/)).toBeInTheDocument();
+  });
+
   it("has no banner when the latest check is ok and says when no check ran", () => {
     show({
       ...empty,

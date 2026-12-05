@@ -139,7 +139,10 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
             }),
           ]
         : []),
-      col.accessor("shift_date", { header: t("col.date") }),
+      col.accessor("shift_date", {
+        header: t("col.date"),
+        cell: (c) => <span className="whitespace-nowrap">{c.getValue()}</span>,
+      }),
       col.accessor("ot_labor_hours", {
         header: t("col.overtime"),
         meta: { numeric: true },

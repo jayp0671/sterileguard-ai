@@ -18,7 +18,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { BrandMark, Wordmark } from "@/components/brand";
 import { useLocaleFromProfile, useSwitchLocale } from "@/components/language-switcher";
 import { DepartmentProvider, useDepartment } from "@/components/shell/department-context";
@@ -56,7 +56,8 @@ import { type NavSection, navFor, navKey } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 const COLLAPSE_KEY = "sg.sidebar.collapsed";
-const showDevOnly = env.appEnv !== "production";
+// The Style gallery stays reachable by URL on staging (visual tests), but only dev shows the link.
+const showDevOnly = env.appEnv === "development";
 
 function SideNav({
   sections,
@@ -106,6 +107,8 @@ function SideNav({
   );
 }
 
+const noopSubscribe = () => () => {};
+
 function ThemeMenuItems() {
   const { theme, setTheme } = useTheme();
   const t = useTranslations("shell");
@@ -133,6 +136,13 @@ function TopBar({
 }) {
   const { me, departmentId, departmentName, setDepartmentId } = useDepartment();
   const { resolvedTheme, setTheme } = useTheme();
+  // resolvedTheme is unknown on the server; read it only after hydration.
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+  const isDark = hydrated && resolvedTheme === "dark";
   const t = useTranslations("shell");
   const tl = useTranslations("language");
   const locale = useLocale();
@@ -226,10 +236,12 @@ function TopBar({
           variant="ghost"
           size="icon"
           className="size-11"
-          aria-label={resolvedTheme === "dark" ? t("switchToLight") : t("switchToDark")}
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+          aria-label={isDark ? t("switchToLight") : t("switchToDark")}
+          onClick={() => setTheme(isDark ? "light" : "dark")}
         >
-          {resolvedTheme === "dark" ? <Sun /> : <Moon />}
+          {/* CSS picks the icon, so the server and the first client render match (no #418). */}
+          <Sun className="hidden dark:block" aria-hidden />
+          <Moon className="dark:hidden" aria-hidden />
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

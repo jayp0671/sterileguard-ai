@@ -1074,7 +1074,9 @@
         "aft_15_staff": "3:00 PM staff",
         "outside_support_staff": "Outside support staff",
         "carryover_backlog_estimate": "Carryover backlog"
-      }
+      },
+      "psiEmpty": "No drift numbers yet: the check needs enough real plans to compare with the training data.",
+      "maeEmpty": "No real-day error yet: it needs forecasts with an approved shift log for the same day."
     }
   },
   "admin": {

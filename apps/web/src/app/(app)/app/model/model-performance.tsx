@@ -383,17 +383,17 @@ function ModelDetails({ model }: { model: ModelCardView }) {
               accessibilityLayer={false}
               data={shap}
               layout="vertical"
-              margin={{ top: 0, right: 8, bottom: 0, left: 40 }}
+              margin={{ top: 0, right: 8, bottom: 0, left: 0 }}
             >
               <XAxis type="number" tick={AXIS} unit=" h" />
-              <YAxis type="category" dataKey="feature" tick={AXIS} width={120} />
+              <YAxis type="category" dataKey="feature" tick={AXIS} width={150} interval={0} />
               <Tooltip contentStyle={TIP} />
               <Bar dataKey="value" fill="var(--chart-1)" name={t("shap.meanShort")} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </ChartFrame>
-      <section aria-labelledby="sets" className="rounded-lg border bg-card p-4">
+      <section aria-labelledby="sets" className="min-w-0 rounded-lg border bg-card p-4">
         <h3 id="sets" className="engraved">
           {t("sets.title")}
         </h3>
