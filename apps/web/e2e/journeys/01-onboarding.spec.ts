@@ -63,6 +63,19 @@ test("a new user is invited, sets a password, enrolls TOTP and lands on the fore
   const secret = await p.getByTestId("totp-secret").innerText();
   await p.getByLabel("6-digit code").fill(generateSync({ secret: secret.replaceAll(" ", "") }));
   await p.getByRole("button", { name: "Verify" }).click();
+  // Enrollment ends on a "Two-factor is on" step that offers a backup authenticator.
+  await expect(p.getByRole("heading", { name: "Two-factor is on" })).toBeVisible();
+  await p.getByRole("button", { name: "Continue" }).click();
   await p.waitForURL(/\/app$/);
-  await expect(p.getByRole("heading", { name: /forecast/i })).toBeVisible();
+  // A new account accepts the policies before using the app.
+  const policies = p.getByRole("dialog", { name: "Please review our policies" });
+  await policies.getByRole("checkbox").check();
+  await policies.getByRole("button", { name: "Accept and continue" }).click();
+  await expect(policies).toBeHidden();
+  // The forecast page's heading is the date ("Tomorrow, ..."), so check the page itself.
+  await expect(p.getByRole("link", { name: "Forecast", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(p.getByRole("heading", { level: 1, name: /^Tomorrow, / })).toBeVisible();
 });
