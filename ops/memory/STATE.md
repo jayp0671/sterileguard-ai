@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5: release tooling, bug bash and regression done; prod creation, rc tag and B5 fix listed in handoff.md. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: chore/b5-records
+- Branch: chore/sg-26-e2e-handoff
 - Latest migration: 0019_is_invited.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Jay, in this order: (1) uv run sg db relabel-demo --env staging (trial, expect actuals 4 relabelled + 4 deleted, plans 1 + 3, 0 real left), then the same with --apply; keep the printed tag. (2) uv run sg release preflight --env staging --version v1.0.0-rc.1, then uv run sg release tag --version v1.0.0-rc.1. (3) Review ADR-0021 and ADR-0020. (4) After Dec 16: B6 diagnostic on staging, B7, then CSP_MODE=enforce.
+- Next up (from handoff): Manual steps for Jay: (1) ADR plus reviewer before committing the two local auth settings that e2e-local.yml sets only in the runner: [auth.email] enable_signup = true (the CLI reads it as 'email provider on'; false blocks local password sign-in) and the hosted /auth/confirm invite template. (2) Run sg demo reset-demo --env staging after each staging e2e run.
 
 ## Tickets
 
@@ -49,7 +49,7 @@
 
 ## Tests
 
-- affected-python: 406 passed, 0 failed, 0 skipped (a160725)
+- no test report yet (ops/reports/test/latest.json)
 
 ## Deployed URLs
 
@@ -70,6 +70,9 @@
 
 ## Last 10 commits
 
+- cded418 Jay Patel: test(e2e): journeys fit ADR-0021 demo entries; reset-demo clears them [SG-26] (#86)
+- 213a853 Jay Patel: [SG-26] Submitting a shift cancels the pending draft save (#85)
+- 6be8000 Jay Patel: chore(memory): B5 fixed in code, staging relabel and preflight for Jay [SG-34] (#84)
 - c045f4a Jay Patel: fix(api): demo department entries are simulated, not real (ADR-0021) [SG-34] (#83)
 - 6d48f86 Jay Patel: [SG-26] Onboarding journey on a local stack in CI (#76)
 - e764a70 Jay Patel: fix(web): notification badge shows the count its name reads [SG-28] (#82)
@@ -77,6 +80,3 @@
 - 21feb00 Jay Patel: [SG-28] CSP nonce for next-themes and Turnstile; Zod jitless (CSP stays report-only) (#80)
 - fe9f87d Jay Patel: [SG-34] Fill the last sg stubs: ops, docs, ml explain/model-card, sim scenario-grid (#78)
 - db889dc Jay Patel: [SG-26] Fix CSV downloads and the last staging journey failures (#79)
-- ceb7378 Jay Patel: [SG-34] Bug bash: robots.txt, public status page, no API docs in prod (#77)
-- cfe4928 Jay Patel: [SG-34] Release tooling, prod config and launch runbook (Part A) (#75)
-- c2b6541 Jay Patel: [SG-26] Fix staging E2E failures: a11y, rate-limit CORS, journey collisions, downloads (#74)
