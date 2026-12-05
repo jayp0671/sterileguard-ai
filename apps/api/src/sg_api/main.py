@@ -100,9 +100,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # SG-28: uploads are parsed in a child process with a timeout outside unit tests.
     app.state.import_parse_isolation = settings.env != "test"
     # add_middleware wraps: the last one added runs first. Idempotency sits inside GZip so it
-    # stores plain JSON; rate limiting runs after request ids are bound.
+    # stores plain JSON; rate limiting runs after request ids are bound and inside CORS, so a
+    # browser can read a 429 (and its Retry-After) instead of seeing a failed request, and
+    # preflights never count against the limit.
     app.add_middleware(IdempotencyMiddleware)
     app.add_middleware(GZipMiddleware, minimum_size=1000)
+    app.add_middleware(RateLimitMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -110,9 +113,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["Authorization", "Content-Type", HEADER, "Idempotency-Key"],
-        expose_headers=[HEADER],
+        expose_headers=[HEADER, "Retry-After"],
     )
-    app.add_middleware(RateLimitMiddleware)
     app.add_middleware(RequestIdMiddleware)
     # Outermost: security headers land on every response, errors and 429s included (SG-28).
     app.add_middleware(SecurityHeadersMiddleware)

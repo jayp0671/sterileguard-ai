@@ -95,7 +95,10 @@ export function TradeoffChart({
       {/* Numeric axes stay left to right in every locale (SG-32 Part A). */}
       <div className="h-72 w-full" aria-hidden dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
-          <ScatterChart margin={{ top: 8, right: 12, bottom: 8, left: -8 }}>
+          <ScatterChart
+            accessibilityLayer={false}
+            margin={{ top: 8, right: 12, bottom: 8, left: -8 }}
+          >
             <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />
             <XAxis
               type="number"

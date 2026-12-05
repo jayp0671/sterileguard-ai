@@ -50,7 +50,11 @@ export function HistoryChart({ points, days = 14 }: { points: HistoryPoint[]; da
       {/* Numeric axes stay left to right in every locale (SG-32 Part A). */}
       <div className="h-64 w-full" aria-hidden dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+          <ComposedChart
+            accessibilityLayer={false}
+            data={data}
+            margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
+          >
             <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
             <XAxis
               dataKey="label"

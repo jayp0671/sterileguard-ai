@@ -45,6 +45,13 @@ test.describe("idle timeout", () => {
   test("warns at 14 minutes and signs out at 15", async ({ page }) => {
     await page.clock.install();
     await page.goto("/app");
+    // The idle timer starts when the page hydrates; WebKit can hydrate after `load`, and a jump
+    // before that only moves its starting point. The command palette opens once hydrated.
+    await page.getByRole("button", { name: /^Go to/ }).click();
+    const palette = page.getByRole("dialog", { name: "Command palette" });
+    await expect(palette).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(palette).toHaveCount(0);
     await page.clock.fastForward("14:01");
     await expect(page.getByRole("dialog", { name: "Still there?" })).toBeVisible();
     await page.clock.fastForward("01:00");

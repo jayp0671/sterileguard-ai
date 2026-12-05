@@ -50,6 +50,7 @@ import {
   useShifts,
   useTransition,
 } from "@/hooks/use-shifts";
+import { saveBlob } from "@/lib/save-blob";
 import { useFormats } from "@/lib/use-formats";
 
 const LEADS = ["supervisor", "dept_admin"];
@@ -219,12 +220,7 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
       const from = filters.from ?? isoDaysAgo(60);
       const to = filters.to ?? new Date().toISOString().slice(0, 10);
       const blob = await exportShiftsCsv(departmentId, from, to, token);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `shift-actuals-${from}-${to}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      saveBlob(blob, `shift-actuals-${from}-${to}.csv`);
     } catch (err) {
       toast.error(err instanceof ApiError ? (err.detail ?? err.title) : t("exportFailed"));
     }

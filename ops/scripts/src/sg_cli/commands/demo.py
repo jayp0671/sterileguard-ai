@@ -352,6 +352,13 @@ def reseed_data(
             "and original_filename like 'e2e-%%')",
             (DEMO_DEPARTMENT, DEMO_DEPARTMENT),
         )
+        # Shifts logged through the app by the demo users (journey 3 logs one per browser
+        # project) carry no dataset. The demo department holds synthetic data only, so they go.
+        cur.execute(
+            "delete from public.shift_actuals where department_id = %s and source = 'real' "
+            "and dataset_id is null",
+            (DEMO_DEPARTMENT,),
+        )
         cur.execute(
             "insert into public.datasets (id, department_id, source, name, row_count, "
             "content_hash, config_hash, seed) "

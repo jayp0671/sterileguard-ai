@@ -309,6 +309,26 @@ def test_rate_limit_returns_problem_with_retry_after(api: TestClient) -> None:
     assert int(res.headers["Retry-After"]) > 0
 
 
+def test_rate_limit_answer_is_readable_cross_origin(api: TestClient) -> None:
+    # The web app calls the API from another origin: without CORS headers on the 429 the
+    # browser reports a network error ("The API did not answer") instead of the limit.
+    origin = {"Origin": "http://localhost:3000"}
+    headers = {**auth_h(), **origin}
+    preflight = {
+        **origin,
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "authorization",
+    }
+    for _ in range(130):
+        assert api.options("/health", headers=preflight).status_code == 200
+    for _ in range(120):
+        api.get("/health", headers=headers)
+    res = api.get("/health", headers=headers)
+    assert res.status_code == 429
+    assert res.headers["access-control-allow-origin"] == "http://localhost:3000"
+    assert "retry-after" in res.headers["access-control-expose-headers"].lower()
+
+
 def test_rate_key_uses_verified_user_only(api: TestClient) -> None:
     from starlette.requests import Request
 

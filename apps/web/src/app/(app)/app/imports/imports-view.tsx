@@ -57,6 +57,7 @@ import {
   useSaveTemplate,
 } from "@/hooks/use-imports";
 import { useFieldText } from "@/lib/plan-fields";
+import { saveBlob } from "@/lib/save-blob";
 import { useFormats } from "@/lib/use-formats";
 import { cn } from "@/lib/utils";
 
@@ -338,12 +339,7 @@ export function ReviewScreen({
   async function onRejected() {
     try {
       const blob = await downloadRejected(departmentId, job.id);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `rejected-${job.original_filename.replace(/\.[^.]+$/, "")}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      saveBlob(blob, `rejected-${job.original_filename.replace(/\.[^.]+$/, "")}.csv`);
     } catch (err) {
       toast.error(errorText(err, t("downloadFailed")));
     }

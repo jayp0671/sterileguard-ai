@@ -51,6 +51,7 @@ import {
   useMembers,
   useSaveSettings,
 } from "@/hooks/use-admin";
+import { saveBlob } from "@/lib/save-blob";
 import { useFormats } from "@/lib/use-formats";
 
 const ROLES: Role[] = ["technician", "supervisor", "data_steward", "dept_admin"];
@@ -604,12 +605,7 @@ export function AuditAdmin({ departmentId }: { departmentId: string }) {
   async function doExport(token: string) {
     try {
       const blob = await exportAudit(departmentId, filters, token);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "audit-log.csv";
-      a.click();
-      URL.revokeObjectURL(url);
+      saveBlob(blob, "audit-log.csv");
       toast.success(t("audit.exported"));
     } catch (err) {
       toast.error(errText(err, t("audit.exportFailed")));
