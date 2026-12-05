@@ -127,6 +127,15 @@ def _fmt(v: Any, digits: int = 0) -> str:
         return str(v)
 
 
+PROFILES = {
+    "authenticated": "ramp to 20 virtual users over 30 s, hold 2 min (k6 ramping-vus)",
+    "public": (
+        "steady 100 requests a minute for 2.5 min (k6 constant-arrival-rate); the API allows "
+        "one IP 120 a minute and every virtual user shares the runner's IP"
+    ),
+}
+
+
 def report_markdown(
     results: list[dict[str, Any]], *, api_url: str, mode: str, now: dt.datetime | None = None
 ) -> str:
@@ -137,7 +146,7 @@ def report_markdown(
         f"- When: {when}",
         f"- Target: {api_url}",
         f"- Mode: {mode}",
-        "- Profile: ramp to 20 virtual users over 30 s, hold 2 min (k6 ramping-vus)",
+        f"- Profile: {PROFILES.get(mode.split(' ')[0], PROFILES['authenticated'])}",
         f"- Thresholds: forecast p95 < {THRESHOLDS['forecast']:.0f} ms, scenarios p95 < "
         f"{THRESHOLDS['scenarios']:.0f} ms, error rate < {MAX_ERROR_RATE:.0%}",
         "",

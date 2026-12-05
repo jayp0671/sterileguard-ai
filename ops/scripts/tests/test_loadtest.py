@@ -79,3 +79,12 @@ def test_mint_token_password_then_totp() -> None:
         "POST /auth/v1/factors/f1/challenge",
         "POST /auth/v1/factors/f1/verify",
     ]
+
+
+def test_report_profile_matches_the_mode() -> None:
+    public = loadtest.report_markdown(
+        [], api_url="https://api.example.test", mode="public (/health and /ready)"
+    )
+    authed = loadtest.report_markdown([], api_url="https://api.example.test", mode="authenticated")
+    assert "100 requests a minute" in public
+    assert "ramp to 20 virtual users" in authed
