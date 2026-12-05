@@ -144,8 +144,9 @@ def test_task_mark_done() -> None:
 
 
 def test_global_flags_anywhere_and_json(repo: Path) -> None:
-    # Uses a command that is still a stub (sg sim run became real in SG-09, sg ml train in SG-13).
-    result = runner.invoke(app, ["--json", "--dry-run", "fix", "run"])
+    # Uses a command that is still a stub (sg sim run became real in SG-09, sg ml train in SG-13,
+    # sg fix run in SG-31).
+    result = runner.invoke(app, ["--json", "--dry-run", "ops", "status"])
     assert result.exit_code == 0
     assert '"ticket": "SG-30"' in result.output and '"dry_run": true' in result.output
 

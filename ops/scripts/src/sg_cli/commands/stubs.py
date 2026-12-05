@@ -56,7 +56,7 @@ STUBS: dict[str, tuple[str, str, list[str]]] = {
             "all",
         ],
     ),
-    "fix": ("SG-30", "Autofix loop.", ["run", "report"]),
+    "fix": ("SG-31", "Automated fix loop.", ["run", "report", "local"]),
     "i18n": ("SG-27", "Translations.", ["extract", "translate", "check", "pseudo"]),
     "compliance": ("SG-28", "Compliance checks.", ["check", "licenses"]),
     "docs": ("SG-30", "Docs tooling.", ["api", "diagrams", "plan-sync"]),

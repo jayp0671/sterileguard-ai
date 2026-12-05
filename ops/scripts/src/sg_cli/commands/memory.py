@@ -84,12 +84,16 @@ def build_state(root: Path) -> str:
     out += [f"- Branch: {branch}", f"- Latest migration: {latest_migration(root)}"]
     env_lines = environment_lines(mem)
     model = next((ln for ln in env_lines if ln.startswith("- Active model:")), None)
-    out += [model or "- Active model: none yet (SG-14)", "- Last autofix: none yet (SG-30)"]
+    autofix = next((ln for ln in env_lines if ln.startswith("- Last autofix:")), None)
+    out += [
+        model or "- Active model: none yet (SG-14)",
+        autofix or "- Last autofix: none yet (SG-31)",
+    ]
     out += [f"- Next up (from handoff): {last_handoff_next(handoff)}", "", "## Tickets", ""]
     rows = task_rows(tasks)
     out += [f"- {r[0]} {r[3] if len(r) > 3 else ''}: {r[1]}" for r in rows] or ["- none"]
     out += ["", "## Tests", "", *test_summary(root), "", "## Deployed URLs", ""]
-    urls = [ln for ln in env_lines if not ln.startswith("- Active model:")]
+    urls = [ln for ln in env_lines if not ln.startswith(("- Active model:", "- Last autofix:"))]
     urls += [f"- {v}: {core.env_value(v)}" for v in URL_VARS if core.env_value(v)]
     out += urls or ["- none deployed yet"]
     out += ["", "## Last 10 commits", ""]
