@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 /** Public runtime config. Validated at build time (next.config.ts) and at first import. */
 const schema = z

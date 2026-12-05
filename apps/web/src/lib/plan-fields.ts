@@ -5,7 +5,7 @@
  */
 import spec from "@sg/contracts/openapi.json";
 import { useTranslations } from "next-intl";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export type FieldKind = "int" | "bool" | "enum";
 export type PlanGroup = "demand" | "staffing" | "equipment" | "carryover";
