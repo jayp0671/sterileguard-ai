@@ -66,6 +66,20 @@ async def department(gw: Gateway, token: str, dept: str) -> tuple[dict[str, Any]
     return dict(rows[0].get("settings") or {}), ZoneInfo(tz)
 
 
+def entry_source(settings: dict[str, Any]) -> str:
+    """ADR-0021: the source the app writes and reads for a department's own entries.
+
+    A simulated demo department sets departments.settings.data_source = "simulated", so its
+    plans and shift logs never count as real data. Anything else is "real".
+    """
+    return "simulated" if settings.get("data_source") == "simulated" else "real"
+
+
+async def department_source(gw: Gateway, token: str, dept: str) -> str:
+    settings, _ = await department(gw, token, dept)
+    return entry_source(settings)
+
+
 def today_in(tz: ZoneInfo, now: dt.datetime | None = None) -> dt.date:
     return (now or dt.datetime.now(dt.UTC)).astimezone(tz).date()
 
@@ -127,7 +141,9 @@ def _saved(dept: str, day: dt.date, row: Row) -> PlanOut:
     )
 
 
-async def _saved_row(gw: Gateway, token: str, dept: str, day: dt.date) -> Row | None:
+async def _saved_row(
+    gw: Gateway, token: str, dept: str, day: dt.date, source: str = "real"
+) -> Row | None:
     rows = await gw.select(
         token,
         "shift_plans",
@@ -135,24 +151,25 @@ async def _saved_row(gw: Gateway, token: str, dept: str, day: dt.date) -> Row | 
             "select": "*",
             "department_id": f"eq.{dept}",
             "plan_date": f"eq.{day.isoformat()}",
-            "source": "eq.real",
+            "source": f"eq.{source}",
         },
     )
     return rows[0] if rows else None
 
 
 async def get_plan(gw: Gateway, token: str, dept: str, day: dt.date) -> PlanOut:
-    row = await _saved_row(gw, token, dept, day)
+    settings, _ = await department(gw, token, dept)
+    source = entry_source(settings)
+    row = await _saved_row(gw, token, dept, day, source)
     if row:
         return _saved(dept, day, row)
-    settings, _ = await department(gw, token, dept)
     history = await gw.select(
         token,
         "shift_plans",
         {
             "select": ",".join(["plan_date", *TIER1_INPUTS]),
             "department_id": f"eq.{dept}",
-            "source": "eq.real",
+            "source": f"eq.{source}",
             "plan_date": f"lt.{day.isoformat()}",
             "order": "plan_date.desc",
             "limit": "60",
@@ -176,11 +193,12 @@ async def save_plan(
 ) -> PlanOut:
     settings, tz = await department(gw, token, dept)
     check_date(day, today_in(tz), body.status, body.backfill)
-    existing = await _saved_row(gw, token, dept, day)
+    source = entry_source(settings)
+    existing = await _saved_row(gw, token, dept, day, source)
     row: Row = {
         "department_id": dept,
         "plan_date": day.isoformat(),
-        "source": "real",
+        "source": source,
         "status": body.status,
         "updated_by": user_id,
         "created_by": existing["created_by"] if existing else user_id,

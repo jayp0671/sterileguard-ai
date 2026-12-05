@@ -68,12 +68,14 @@ def live_metrics(
     forecasts: Iterable[Mapping[str, Any]],
     actuals: Iterable[Mapping[str, Any]],
     window: int,
+    source: str = "real",
 ) -> dict[str, Any]:
+    """Live accuracy on approved shift logs of the department's entry source (ADR-0021)."""
     by_day = latest_per_day(forecasts)
     real = {
         str(a["shift_date"]): _f(a["ot_labor_hours"])
         for a in actuals
-        if a.get("source") == "real" and a.get("status") == "approved"
+        if a.get("source") == source and a.get("status") == "approved"
     }
     daily: list[dict[str, Any]] = []
     for day in sorted(set(by_day) & set(real)):

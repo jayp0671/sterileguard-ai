@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import typer
 
 from sg_cli import core
+from sg_cli.commands import relabel
 
 app = typer.Typer(no_args_is_help=True)
 
@@ -117,6 +118,59 @@ def seed(
         with psycopg.connect(url, autocommit=True, connect_timeout=15) as conn:
             conn.execute(sql.encode("utf-8"))
     result.add("seed applied (idempotent)")
+    result.finish()
+
+
+@app.command(
+    "relabel-demo",
+    help="ADR-0021: relabel app entries in the demo department as simulated (audited). Dry run "
+    "in a rolled-back transaction unless --apply; --restore TAG undoes one run.",
+)
+def relabel_demo(
+    env: str = typer.Option("local", "--env", help="local | staging | prod"),
+    department: str = typer.Option(relabel.DEMO_DEPARTMENT, "--department"),
+    apply: bool = typer.Option(False, "--apply", help="Commit (default: roll back)."),
+    restore: str = typer.Option("", "--restore", help="Undo the run with this request tag."),
+) -> None:
+    result = core.Result("db", "relabel-demo")
+    url = db_url(env)
+    mode = "restore" if restore else ("apply" if apply else "trial (rolled back)")
+    result.add(f"- {env} ({redact(url)}), department {department}, {mode}")
+    if core.OPTIONS.dry_run:
+        result.finish()
+        return
+    import psycopg
+
+    with psycopg.connect(url, connect_timeout=15) as conn:
+        if restore:
+            for stmt in relabel.restore_sql():
+                conn.execute(stmt, {"tag": restore})
+            if apply:
+                conn.commit()
+            else:
+                conn.rollback()
+            result.add(f"restore of {restore}: {'committed' if apply else 'rolled back'}")
+            result.finish()
+            return
+        tag = relabel.request_tag(datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"))
+        out = relabel.run(conn, department, tag)
+        if apply:
+            conn.commit()
+        else:
+            conn.rollback()
+    result.add(f"- request tag: {out.tag}")
+    result.add(f"- data_source setting {'set' if out.setting_changed else 'already set'}")
+    for table in out.deleted:
+        result.add(
+            f"- {table}: {len(out.relabelled[table])} relabelled {out.relabelled[table]}, "
+            f"{len(out.deleted[table])} duplicates of simulated history deleted "
+            f"{out.deleted[table]}"
+        )
+    result.add(f"- source = 'real' rows left in the department: {out.real_left}")
+    result.add(f"- audit_log ids: {out.audit_ids}")
+    result.add("committed" if apply else "rolled back (trial); rerun with --apply")
+    if out.real_left:
+        result.ok = False
     result.finish()
 
 

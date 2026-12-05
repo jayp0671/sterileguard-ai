@@ -19,7 +19,7 @@ from sg_api.core.errors import ApiError
 from sg_api.core.logging import get_logger
 from sg_api.core.roles import UUID_PATTERN
 from sg_api.services.models import LoadedModel, ModelService
-from sg_api.services.plans import PLAN_FIELDS, department, today_in
+from sg_api.services.plans import PLAN_FIELDS, department, department_source, today_in
 from sg_api.services.supabase import Gateway, Row
 from sg_ml import driver_text
 from sg_ml.features import FeatureContext, add_features, build_matrix, lags_from_history
@@ -92,6 +92,7 @@ def next_workday(today: dt.date) -> dt.date:
 
 
 async def _plan(gw: Gateway, token: str, dept: str, day: dt.date) -> Row:
+    source = await department_source(gw, token, dept)
     rows = await gw.select(
         token,
         "shift_plans",
@@ -99,7 +100,7 @@ async def _plan(gw: Gateway, token: str, dept: str, day: dt.date) -> Row:
             "select": "*",
             "department_id": f"eq.{dept}",
             "plan_date": f"eq.{day.isoformat()}",
-            "source": "eq.real",
+            "source": f"eq.{source}",
             # One plan per date; final is the plan of record, a draft is used until then.
             "order": "status.desc",
             "limit": "1",

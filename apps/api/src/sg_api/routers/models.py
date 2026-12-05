@@ -241,7 +241,8 @@ async def performance(
 ) -> Performance:
     """Holdout metrics of the active models and live accuracy on approved real shift logs."""
     token = access.principal.token
-    _, tz = await plan_svc.department(gw, token, access.department_id)
+    settings, tz = await plan_svc.department(gw, token, access.department_id)
+    source = plan_svc.entry_source(settings)
     since = perf.window_start(plan_svc.today_in(tz), window).isoformat()
     cols = (
         "version,feature_set,status,gates_passed,created_at,activated_at,activated_by,metrics,card"
@@ -265,7 +266,7 @@ async def performance(
         {
             "select": "shift_date,ot_labor_hours,source,status",
             "department_id": f"eq.{access.department_id}",
-            "source": "eq.real",
+            "source": f"eq.{source}",
             "status": "eq.approved",
             "shift_date": f"gte.{since}",
         },
@@ -285,7 +286,7 @@ async def performance(
     return Performance(
         department_id=access.department_id,
         active=active,
-        live=LiveMetrics(**perf.live_metrics(forecasts, actuals, window)),
+        live=LiveMetrics(**perf.live_metrics(forecasts, actuals, window, source)),
         monitoring=Monitoring(**perf.monitoring_view(checks, {v.version for v in active})),
         registry=views if "platform_admin" in access.roles else None,
     )

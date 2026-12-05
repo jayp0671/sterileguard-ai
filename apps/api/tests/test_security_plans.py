@@ -62,6 +62,8 @@ class FakeGateway:
         self.history: list[dict[str, Any]] = []
         self.keys: dict[tuple[str, str], dict[str, Any]] = {}
         self.upserts = 0
+        # Extra department settings, e.g. {"data_source": "simulated"} (ADR-0021).
+        self.dept_settings: dict[str, Any] = {}
 
     async def select(self, token_: str, table: str, params: dict[str, str]) -> list[dict[str, Any]]:
         eq = {k: v.removeprefix("eq.") for k, v in params.items() if v.startswith("eq.")}
@@ -70,7 +72,7 @@ class FakeGateway:
         if table == "departments":
             return [
                 {
-                    "settings": {"mf_cases_default": 18, "washers": 2},
+                    "settings": {"mf_cases_default": 18, "washers": 2, **self.dept_settings},
                     "facilities": {"timezone": "America/New_York"},
                 }
             ]
@@ -79,6 +81,8 @@ class FakeGateway:
             return [row] if row else []
         if table == "shift_plans" and "plan_date" in eq:
             row = self.plans.get((eq["department_id"], eq["plan_date"]))
+            if row and "source" in eq and row.get("source", "real") != eq["source"]:
+                return []
             return [row] if row else []
         return self.history
         raise AssertionError(table)
