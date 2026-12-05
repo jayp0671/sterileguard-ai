@@ -64,7 +64,7 @@
     "otplib": "^13.6.0",
     "serwist": "9.6.0",
     "tailwindcss": "^4",
-    "typescript": "^5",
+    "typescript": "^6",
     "vitest": "^5.1.2"
   }
 }
