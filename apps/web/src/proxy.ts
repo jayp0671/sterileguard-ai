@@ -8,7 +8,8 @@ import { buildCsp, type CspMode, makeNonce, responseCspHeaders } from "@/lib/sec
 const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "";
 const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com";
 // ADR-0013: report-only until the full policy is checked signed-in on staging.
-const CSP_MODE: CspMode = process.env.CSP_MODE === "enforce" ? "enforce" : "report";
+// Enforced since Dec 5 (ADR-0013 update). CSP_MODE=report on Vercel is the rollback switch.
+const CSP_MODE: CspMode = process.env.CSP_MODE === "report" ? "report" : "enforce";
 
 function cspFor(request: NextRequest, nonce: string): string {
   const consent = parseConsent(request.headers.get("cookie") ?? "");

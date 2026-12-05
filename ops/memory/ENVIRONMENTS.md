@@ -34,7 +34,7 @@ URL or the active model changes. No secrets here: keys live in .env and the host
 | Prod API: ENV=prod, SUPABASE_*, CORS_ORIGINS, INTERNAL_TOKEN, MODEL_BUCKET, SITE_URL | Render service sterileguard-api-prod, branch `release` (not created yet) |
 | SUPABASE_DB_URL_PROD, SUPABASE_URL_PROD, SUPABASE_SERVICE_ROLE_KEY_PROD, WEB_URL_PROD, API_URL_PROD | Main checkout .env (sg release, sg db migrate --env prod, sg demo, sg ml register) |
 | WEB_URL_PROD, API_URL_PROD (variables), SUPABASE_DB_URL_PROD (secret) | GitHub Actions (release.yml prod smoke, keepalive.yml prod ping; skipped until set) |
-| CSP_MODE (unset = report-only; enforce after the nonce work) | Vercel project env |
+| CSP_MODE (unset = enforced full nonce CSP since Dec 5; set `report` to roll back to report-only) | Vercel project env |
 | NEXT_PUBLIC_OAUTH_PROVIDERS (azure,google; not set yet) | Vercel project env (needs a redeploy) and .env |
 | AUTOFIX_ENABLED (variable), NIM_API_KEY (secret) (not set yet) | GitHub Actions (autofix.yml) |
 | E2E_<ROLE>_EMAIL/PASSWORD/TOTP_SECRET for 6 roles incl. outsider (not set yet) | GitHub Actions secrets, written by sg demo e2e-secrets --apply |
