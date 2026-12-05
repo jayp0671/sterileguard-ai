@@ -71,8 +71,8 @@ export function sessionCookie(): { name: string; value: string } {
 
 function send(req: IncomingMessage, res: ServerResponse, status: number, body?: unknown) {
   res.writeHead(status, {
-    "Access-Control-Allow-Origin": req.headers.origin ?? "*",
-    "Access-Control-Allow-Credentials": "true",
+    // Bearer tokens in headers, never cookies: no credentials mode, so any origin is safe here.
+    "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
     "Access-Control-Allow-Headers": req.headers["access-control-request-headers"] ?? "*",
     "Content-Type": status >= 400 ? "application/problem+json" : "application/json",
