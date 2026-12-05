@@ -46,6 +46,30 @@ def test_nim_down_uses_the_template() -> None:
     assert out.text.startswith("Tomorrow's overtime is most likely")
 
 
+class _Stalled:
+    """A NIM that never answers (rate limited and backing off, or hung)."""
+
+    async def complete(self, model: str, messages: list[dict[str, str]], **kw: object) -> object:
+        await asyncio.sleep(3600)
+        raise AssertionError("unreachable")
+
+
+def test_slow_nim_falls_back_to_the_template_within_the_deadline() -> None:
+    payload = payloads()[0]
+    client = NimClient(mode="live", api_key="k", transport=_Stalled())  # type: ignore[arg-type]
+
+    async def run() -> tuple[briefing.Briefing, float]:
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        out = await briefing.generate(client, payload, identity, deadline_s=0.2)
+        return out, loop.time() - started
+
+    out, took = asyncio.run(run())
+    assert out.source == "template" and out.rejected == ["nim_timeout"]
+    assert out.text == briefing.template(payload)
+    assert took < 2
+
+
 @pytest.mark.parametrize("payload", payloads()[:6], ids=lambda p: f"{p['date']}-{p['locale']}")
 def test_the_template_always_passes_its_own_guardrail(payload: dict[str, object]) -> None:
     assert briefing.check(briefing.template(payload), payload, identity).ok
