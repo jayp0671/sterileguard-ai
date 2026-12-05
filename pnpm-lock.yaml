@@ -38,7 +38,7 @@ importers:
         version: 16.4.6
       '@serwist/next':
         specifier: 9.6.0
-        version: 9.6.0(@serwist/cli@9.6.0(@types/node@24.19.4)(browserslist@4.29.4)(esbuild@0.28.2)(typescript@5.9.3))(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
+        version: 9.6.0(@serwist/cli@9.6.0(@types/node@24.19.4)(browserslist@4.29.4)(esbuild@0.28.2)(typescript@6.0.3))(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
       '@sg/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -132,7 +132,7 @@ importers:
         version: 1.65.2
       '@serwist/cli':
         specifier: 9.6.0
-        version: 9.6.0(@types/node@24.19.4)(browserslist@4.29.4)(esbuild@0.28.2)(typescript@5.9.3)
+        version: 9.6.0(@types/node@24.19.4)(browserslist@4.29.4)(esbuild@0.28.2)(typescript@6.0.3)
       '@tailwindcss/postcss':
         specifier: ^4
         version: 4.3.3
@@ -177,22 +177,22 @@ importers:
         version: 31.0.1(@noble/hashes@2.4.0)
       msw:
         specifier: ^3.0.8
-        version: 3.0.9(@types/node@24.19.4)(typescript@5.9.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 3.0.9(@types/node@24.19.4)(typescript@6.0.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
       otplib:
         specifier: ^13.6.0
         version: 13.6.0
       serwist:
         specifier: 9.6.0
-        version: 9.6.0(browserslist@4.29.4)(typescript@5.9.3)
+        version: 9.6.0(browserslist@4.29.4)(typescript@6.0.3)
       tailwindcss:
         specifier: ^4
         version: 4.3.3
       typescript:
-        specifier: ^5
-        version: 5.9.3
+        specifier: ^6
+        version: 6.0.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.9(@types/node@24.19.4)(typescript@5.9.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.9(@types/node@24.19.4)(typescript@6.0.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
 
   packages/contracts:
     dependencies:
@@ -205,13 +205,13 @@ importers:
         version: 24.19.4
       openapi-typescript:
         specifier: ^7.13.0
-        version: 7.13.0(typescript@5.9.3)
+        version: 7.13.0(typescript@6.0.3)
       typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
+        specifier: ^6.0.3
+        version: 6.0.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.9(@types/node@24.19.4)(typescript@5.9.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.9(@types/node@24.19.4)(typescript@6.0.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
 
 packages:
 
@@ -4551,8 +4551,8 @@ packages:
     resolution: {integrity: sha512-NoSdpq/WEiAg5sjmBkmV/hfxv6HJH4NqPNrqjtSO5CwRmpsDfaf4begxW34KdJykH/l1yHtwBWQkCRdoXO8mPA==}
     engines: {node: '>=20'}
 
-  typescript@5.9.3:
-    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+  typescript@6.0.3:
+    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
     hasBin: true
 
@@ -6589,7 +6589,7 @@ snapshots:
 
   '@sec-ant/readable-stream@0.4.1': {}
 
-  '@serwist/build@9.6.0(browserslist@4.29.4)(typescript@5.9.3)':
+  '@serwist/build@9.6.0(browserslist@4.29.4)(typescript@6.0.3)':
     dependencies:
       '@serwist/utils': 9.6.0(browserslist@4.29.4)
       common-tags: 1.8.2
@@ -6599,14 +6599,14 @@ snapshots:
       type-fest: 5.10.0
       zod: 4.6.7
     optionalDependencies:
-      typescript: 5.9.3
+      typescript: 6.0.3
     transitivePeerDependencies:
       - browserslist
 
-  '@serwist/cli@9.6.0(@types/node@24.19.4)(browserslist@4.29.4)(esbuild@0.28.2)(typescript@5.9.3)':
+  '@serwist/cli@9.6.0(@types/node@24.19.4)(browserslist@4.29.4)(esbuild@0.28.2)(typescript@6.0.3)':
     dependencies:
       '@inquirer/prompts': 8.7.2(@types/node@24.19.4)
-      '@serwist/build': 9.6.0(browserslist@4.29.4)(typescript@5.9.3)
+      '@serwist/build': 9.6.0(browserslist@4.29.4)(typescript@6.0.3)
       '@serwist/utils': 9.6.0(browserslist@4.29.4)
       chalk: 6.0.1
       chokidar: 5.0.0
@@ -6624,23 +6624,23 @@ snapshots:
       - browserslist
       - typescript
 
-  '@serwist/next@9.6.0(@serwist/cli@9.6.0(@types/node@24.19.4)(browserslist@4.29.4)(esbuild@0.28.2)(typescript@5.9.3))(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@5.9.3)':
+  '@serwist/next@9.6.0(@serwist/cli@9.6.0(@types/node@24.19.4)(browserslist@4.29.4)(esbuild@0.28.2)(typescript@6.0.3))(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@6.0.3)':
     dependencies:
-      '@serwist/build': 9.6.0(browserslist@4.29.4)(typescript@5.9.3)
+      '@serwist/build': 9.6.0(browserslist@4.29.4)(typescript@6.0.3)
       '@serwist/utils': 9.6.0(browserslist@4.29.4)
-      '@serwist/webpack-plugin': 9.6.0(browserslist@4.29.4)(typescript@5.9.3)
-      '@serwist/window': 9.6.0(browserslist@4.29.4)(typescript@5.9.3)
+      '@serwist/webpack-plugin': 9.6.0(browserslist@4.29.4)(typescript@6.0.3)
+      '@serwist/window': 9.6.0(browserslist@4.29.4)(typescript@6.0.3)
       browserslist: 4.29.4
       glob: 14.0.7
       kolorist: 1.8.0
       next: 16.4.6(@babel/core@7.29.7)(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       semver: 7.8.5
-      serwist: 9.6.0(browserslist@4.29.4)(typescript@5.9.3)
+      serwist: 9.6.0(browserslist@4.29.4)(typescript@6.0.3)
       zod: 4.6.7
     optionalDependencies:
-      '@serwist/cli': 9.6.0(@types/node@24.19.4)(browserslist@4.29.4)(esbuild@0.28.2)(typescript@5.9.3)
-      typescript: 5.9.3
+      '@serwist/cli': 9.6.0(@types/node@24.19.4)(browserslist@4.29.4)(esbuild@0.28.2)(typescript@6.0.3)
+      typescript: 6.0.3
     transitivePeerDependencies:
       - webpack
 
@@ -6648,23 +6648,23 @@ snapshots:
     optionalDependencies:
       browserslist: 4.29.4
 
-  '@serwist/webpack-plugin@9.6.0(browserslist@4.29.4)(typescript@5.9.3)':
+  '@serwist/webpack-plugin@9.6.0(browserslist@4.29.4)(typescript@6.0.3)':
     dependencies:
-      '@serwist/build': 9.6.0(browserslist@4.29.4)(typescript@5.9.3)
+      '@serwist/build': 9.6.0(browserslist@4.29.4)(typescript@6.0.3)
       '@serwist/utils': 9.6.0(browserslist@4.29.4)
       pretty-bytes: 6.1.1
       zod: 4.6.7
     optionalDependencies:
-      typescript: 5.9.3
+      typescript: 6.0.3
     transitivePeerDependencies:
       - browserslist
 
-  '@serwist/window@9.6.0(browserslist@4.29.4)(typescript@5.9.3)':
+  '@serwist/window@9.6.0(browserslist@4.29.4)(typescript@6.0.3)':
     dependencies:
       '@types/trusted-types': 2.0.7
-      serwist: 9.6.0(browserslist@4.29.4)(typescript@5.9.3)
+      serwist: 9.6.0(browserslist@4.29.4)(typescript@6.0.3)
     optionalDependencies:
-      typescript: 5.9.3
+      typescript: 6.0.3
     transitivePeerDependencies:
       - browserslist
 
@@ -6948,7 +6948,7 @@ snapshots:
       picocolors: 1.1.1
       redent: 3.0.0
     optionalDependencies:
-      vitest: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.9(@types/node@24.19.4)(typescript@5.9.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
+      vitest: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.9(@types/node@24.19.4)(typescript@6.0.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
 
   '@testing-library/react@16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -7071,7 +7071,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.9(@types/node@24.19.4)(typescript@5.9.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
+      vitest: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.9(@types/node@24.19.4)(typescript@6.0.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
 
   '@vitest/istanbul-lib-coverage@2.1.1': {}
 
@@ -7079,14 +7079,14 @@ snapshots:
     dependencies:
       '@vitest/istanbul-lib-coverage': 2.1.1
 
-  '@vitest/mocker@5.1.2(msw@3.0.9(@types/node@24.19.4)(typescript@5.9.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))':
+  '@vitest/mocker@5.1.2(msw@3.0.9(@types/node@24.19.4)(typescript@6.0.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      msw: 3.0.9(@types/node@24.19.4)(typescript@5.9.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
+      msw: 3.0.9(@types/node@24.19.4)(typescript@6.0.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
       vite: 8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)
 
   '@vitest/spy@5.1.2': {}
@@ -8053,7 +8053,7 @@ snapshots:
 
   ms@2.1.3: {}
 
-  msw@3.0.9(@types/node@24.19.4)(typescript@5.9.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)):
+  msw@3.0.9(@types/node@24.19.4)(typescript@6.0.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)):
     dependencies:
       '@inquirer/confirm': 6.4.2(@types/node@24.19.4)
       '@msw/url': 0.1.3
@@ -8068,7 +8068,7 @@ snapshots:
       until-async: 3.0.3
       yargs: 18.2.0
     optionalDependencies:
-      typescript: 5.9.3
+      typescript: 6.0.3
       vite: 8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)
     transitivePeerDependencies:
       - '@types/node'
@@ -8182,14 +8182,14 @@ snapshots:
 
   openapi-typescript-helpers@0.1.0: {}
 
-  openapi-typescript@7.13.0(typescript@5.9.3):
+  openapi-typescript@7.13.0(typescript@6.0.3):
     dependencies:
       '@redocly/openapi-core': 1.34.21(supports-color@10.2.2)
       ansi-colors: 4.1.3
       change-case: 5.4.4
       parse-json: 8.3.0
       supports-color: 10.2.2
-      typescript: 5.9.3
+      typescript: 6.0.3
       yargs-parser: 21.1.1
 
   ora@8.2.0:
@@ -8574,12 +8574,12 @@ snapshots:
 
   semver@7.8.5: {}
 
-  serwist@9.6.0(browserslist@4.29.4)(typescript@5.9.3):
+  serwist@9.6.0(browserslist@4.29.4)(typescript@6.0.3):
     dependencies:
       '@serwist/utils': 9.6.0(browserslist@4.29.4)
       idb: 8.0.3
     optionalDependencies:
-      typescript: 5.9.3
+      typescript: 6.0.3
     transitivePeerDependencies:
       - browserslist
 
@@ -8856,7 +8856,7 @@ snapshots:
     dependencies:
       tagged-tag: 1.0.0
 
-  typescript@5.9.3: {}
+  typescript@6.0.3: {}
 
   undici-types@7.24.6: {}
 
@@ -8954,10 +8954,10 @@ snapshots:
       fsevents: 2.3.3
       jiti: 2.7.0
 
-  vitest@5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.9(@types/node@24.19.4)(typescript@5.9.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)):
+  vitest@5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(msw@3.0.9(@types/node@24.19.4)(typescript@6.0.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(msw@3.0.9(@types/node@24.19.4)(typescript@5.9.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
+      '@vitest/mocker': 5.1.2(msw@3.0.9(@types/node@24.19.4)(typescript@6.0.3)(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.3.5(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
