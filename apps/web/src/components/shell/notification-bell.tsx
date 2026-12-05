@@ -2,7 +2,7 @@
 
 import { Bell } from "lucide-react";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -58,6 +58,7 @@ export function useNotificationText() {
 export function NotificationBell() {
   const t = useTranslations("notifications");
   const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   const q = useNotifications(10);
   const mark = useMarkRead();
   const text = useNotificationText();
@@ -115,7 +116,7 @@ export function NotificationBell() {
                   {text(n)}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {format.relativeTime(new Date(n.created_at))}
+                  {format.relativeTime(new Date(n.created_at), now)}
                 </span>
               </Link>
             </DropdownMenuItem>
