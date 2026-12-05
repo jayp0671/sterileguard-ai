@@ -34,7 +34,8 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm --filter @sg/web exec playwright install --with-deps chromium
       - name: Visual tests
-        run: uv run sg test visual $UPDATE
+        # SG-32 Part A: Arabic adds a right-to-left set (rtl-*.png baselines).
+        run: uv run sg test visual --rtl ar $UPDATE
       - if: env.UPDATE != ''
         uses: actions/upload-artifact@v4
         with:
