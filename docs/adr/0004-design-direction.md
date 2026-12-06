@@ -1,6 +1,6 @@
 # 0004. Design direction: instrument panel, surgical steel
 
-- Status: proposed
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-10-24
 - Deciders: Jay
 - Ticket: SG-10

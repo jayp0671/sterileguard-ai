@@ -1,6 +1,6 @@
 # 0015. Nightly automation through internal API routes, age-encrypted backups, manual activation
 
-- Status: proposed
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-12-04
 - Deciders: Jay (reviewer needed)
 - Ticket: SG-30

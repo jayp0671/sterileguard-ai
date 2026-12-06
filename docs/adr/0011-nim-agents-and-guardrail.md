@@ -1,6 +1,6 @@
 # 0011. NIM agents: hosted API details, guardrail and stand-in cassettes
 
-- Status: proposed (needs a human reviewer: Leo for the mapping agent, Carlos for the evals)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-11-23
 - Deciders: Jay
 - Ticket: SG-23 (and SG-26 Part B)

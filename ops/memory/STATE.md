@@ -3,7 +3,7 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: chore/sg-34-hardening-checkpoint
+- Branch: docs/sg-34-accept-adrs
 - Latest migration: 0019_is_invited.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
@@ -49,7 +49,12 @@
 
 ## Tests
 
-- no test report yet (ops/reports/test/latest.json)
+- agents: 89 passed, 1 failed, 0 skipped (25daa34)
+- api: 237 passed, 0 failed, 0 skipped (b86a934)
+- db-staging: 1067 passed, 0 failed, 0 skipped (9969f16)
+- python: 743 passed, 1 failed, 0 skipped (b86a934)
+- web-contracts: 4 passed, 0 failed, 0 skipped (b86a934)
+- web-web: 238 passed, 3 failed, 0 skipped (b86a934)
 
 ## Deployed URLs
 
@@ -70,13 +75,13 @@
 
 ## Last 10 commits
 
-- 14cd21f jayp0671: docs(release): v1.0.0-rc.1 notes [SG-34]
-- dad095e jayp0671: docs(testing): flake findings, shared-session rules, AI usage row [SG-26]
-- 906b81f jayp0671: Merge remote-tracking branch 'origin/main' into chore/sg-34-hardening-checkpoint
+- 6d6e1cc Jay Patel: [SG-34] Hardening docs: regression rows, keyboard pass, ADR-0022, ADR review sheet, handoff (#113)
 - 34c3020 Jay Patel: test(e2e): idle test blocks the service worker so WebKit routes the logout [SG-26] (#117)
 - e0ff637 Jay Patel: test(e2e): axe scans the cookie dialog after it finishes opening [SG-26] (#116)
 - fa3f215 Jay Patel: docs(legal): review aid for the 11 legal drafts and es.json [SG-25] (#115)
 - b5a03f0 Jay Patel: test(e2e): idle sign-out no longer revokes the shared technician session [SG-26] (#114)
-- 80909bf jayp0671: chore(memory): SG-34 night handoff [SG-34]
 - 3012c62 Jay Patel: feat(agents): record the golden cassettes live from NIM [SG-23] (#112)
-- 030a5f2 jayp0671: docs(adr): one-page review sheet for Jay [SG-34]
+- 734f2df Jay Patel: ci(e2e): flake report goes to a file, uploaded, failures named [SG-26] (#111)
+- 4d100e1 Jay Patel: docs(ml): PSI bins checked, false-alarm and detection rates [SG-33] (#110)
+- 12964d3 Jay Patel: docs(adr): the Dec 16 demo runs on staging [SG-34] (#109)
+- 25daa34 Jay Patel: ci(e2e): flake runs one browser and one worker at a time [SG-26] (#108)

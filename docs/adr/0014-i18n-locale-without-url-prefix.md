@@ -1,6 +1,6 @@
 # 0014. Locale from profile, cookie and Accept-Language, without a URL prefix
 
-- Status: proposed
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-12-04
 - Deciders: Jay (reviewer needed)
 - Ticket: SG-27

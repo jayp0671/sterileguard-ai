@@ -1,6 +1,6 @@
 # 0020. Production launch: simulated demo department in prod, release branch, demo-safety freeze
 
-- Status: proposed; demo environment decided by Jay on 2026-12-05 (update below)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md); demo runs on staging (update below)
 - Date: 2026-12-05
 - Deciders: coding agent (Sprint 8); Jay to confirm
 - Ticket: SG-34

@@ -1,6 +1,6 @@
 # 0010. Data steward commits through a security definer function
 
-- Status: proposed (needs a human reviewer: Leo or Carlos)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-11-23
 - Deciders: Jay
 - Ticket: SG-24

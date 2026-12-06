@@ -1,6 +1,6 @@
 # 0022. Local Supabase auth config matches the hosted projects
 
-- Status: proposed (needs Jay's review: auth settings, hard rule 7)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md); applied in the same week (see the PR that edits supabase/config.toml)
 - Date: 2026-12-05
 - Deciders: coding agent (Sprint 8) drafted; Jay to decide and apply
 - Ticket: SG-26 (handoff 2026-12-05 Next (1)), SG-34

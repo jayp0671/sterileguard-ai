@@ -1,6 +1,6 @@
 # 0005. Forecast range and central estimate
 
-- Status: proposed (needs Leo's review)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-10-25
 - Deciders: Jay, Leo
 - Ticket: SG-13

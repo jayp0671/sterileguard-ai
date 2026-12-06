@@ -1,6 +1,6 @@
 # 0019. Machine-translated partial locales with English fallback
 
-- Status: proposed (needs a human reviewer: it changes what `sg i18n check` fails on)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-12-04
 - Deciders: coding agent (Sprint 7); Jay to confirm
 - Ticket: SG-32 Part A
