@@ -66,11 +66,13 @@ def record() -> None:
     result = core.Result("agents", "record")
     script = "packages/agents/tests/make_cassettes.py"
     args = ["uv", "run", "python", script, "--live"]
-    if not (os.environ.get("NIM_API_KEY") or core.env_value("NIM_API_KEY")):
+    key = os.environ.get("NIM_API_KEY") or core.env_value("NIM_API_KEY")
+    if not key:
         result.ok = False
         result.add("NIM_API_KEY is not set; stand-in cassettes stay in place")
         result.finish()
         return
-    result.ok = core.run(args, check=False) == 0
+    # The key may live only in .env: hand it to the recorder, which reads the environment.
+    result.ok = core.run(args, env={"NIM_API_KEY": key}, check=False) == 0
     result.add("review the diff of packages/agents/tests/cassettes before committing")
     result.finish()
