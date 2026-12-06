@@ -9,6 +9,10 @@ on:
       base_url:
         description: Deployment URL to test (a preview or staging)
         required: true
+      projects:
+        description: Browser projects to run, as a JSON list (rerun only the ones that failed)
+        required: false
+        default: '["chromium", "firefox", "webkit", "tablet"]'
 
 permissions:
   contents: read
@@ -28,7 +32,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        project: [chromium, firefox, webkit, tablet]
+        project: ${{ fromJSON(inputs.projects) }}
     env:
       E2E_BASE_URL: ${{ inputs.base_url }}
       E2E_API_URL: ${{ vars.API_URL }}
@@ -53,9 +57,19 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm --filter @sg/web exec playwright install --with-deps chromium ${{ matrix.project == 'tablet' && 'webkit' || matrix.project }}
       - name: 10 runs, no retries
+        # The JSON reporter writes to a file: on stdout it was mixed with other output and
+        # flake.json did not parse (run 47590556885).
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/flake.json
         run: |
           pnpm --filter @sg/web exec playwright test --project=${{ matrix.project }} e2e/journeys \
-            --repeat-each=10 --retries=0 --workers=1 --reporter=json > flake.json || true
+            --repeat-each=10 --retries=0 --workers=1 --reporter=json || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: flake-${{ matrix.project }}
+          path: flake.json
+          if-no-files-found: warn
       - name: Flake rate
         run: |
           python3 - <<'PY'
@@ -65,6 +79,18 @@ jobs:
           ran = s["expected"] + s["unexpected"] + s["flaky"]
           rate = (s["unexpected"] + s["flaky"]) / ran if ran else 0
           line = f"${{ matrix.project }}: {ran} runs, {s['unexpected']} failed, {s['flaky']} flaky, {s['skipped']} skipped, rate {rate:.1%}"
+          failed = {}
+          def walk(suite, path=""):
+              for spec in suite.get("specs", []):
+                  for t in spec.get("tests", []):
+                      if t.get("status") in ("unexpected", "flaky"):
+                          name = f"{suite.get('file', path)}: {spec['title']}"
+                          failed[name] = failed.get(name, 0) + 1
+              for child in suite.get("suites", []):
+                  walk(child, suite.get("file", path))
+          for top in r.get("suites", []):
+              walk(top)
+          line += "".join(f"\n- {n} ({c}x)" for n, c in sorted(failed.items()))
           print(line)
           open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a").write(line + "\n")
           raise SystemExit(1 if rate >= 0.02 else 0)
