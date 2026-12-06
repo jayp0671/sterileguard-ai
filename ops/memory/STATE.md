@@ -2,12 +2,12 @@
 
 # STATE
 
-- Current sprint: Sprint 8 (release, SG-34) closed Dec 5: release tooling, bug bash and regression done; prod creation, rc tag and B5 fix listed in handoff.md. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: chore/sg-26-e2e-handoff
+- Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
+- Branch: chore/sg-34-hardening-checkpoint
 - Latest migration: 0019_is_invited.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Manual steps for Jay: (1) ADR plus reviewer before committing the two local auth settings that e2e-local.yml sets only in the runner: [auth.email] enable_signup = true (the CLI reads it as 'email provider on'; false blocks local password sign-in) and the hosted /auth/confirm invite template. (2) Run sg demo reset-demo --env staging after each staging e2e run.
+- Next up (from handoff): Jay: (1) three GitHub secrets from .env (INTERNAL_TOKEN_STAGING, SUPABASE_SERVICE_ROLE_KEY_STAGING, NIM_API_KEY); SMTP optional. (2) Move ops/secrets/backup-age.key offline. (3) Review ADRs via docs/adr/REVIEW.md and apply ADR-0022 (supabase/config.toml auth keys are yours). (4) Legal and Spanish reviewers use docs/legal-review-aid.md; it lists real mismatches: agent_calls (1 year) and consents (2 years) are never purged, drafts fall back to 30 days without a department setting, cookie table misses NEXT_LOCALE, sg.sidebar.collapsed and the PWA storage, Spanish/translations still called planned, licenses.md predates the Dec 5 upgrades. (5) Screen-reader pass. (6) es_core_news_sm approval. (7) B21: journey 4's rejected-rows download did not start once in 10 on chromium and firefox (within the 2% budget). Dec 16 morning: wake Render /ready, sg demo reset-demo --env staging, sign in with TOTP, load the forecast until the live briefing shows (NIM free tier 429s in bursts; live text is cached), click through, keep the backup video open.
 
 ## Tickets
 
@@ -28,7 +28,7 @@
 - SG-14 done; staging migrated (0007); ADR-0006 needs Leo: SHAP drivers and model registry with hot swap
 - SG-15 done; staging migrated (0008): Forecast API and Forecast home page
 - SG-16 done; web on Vercel, API on Render (ADR-0007); shared demo users not created: Staging deployment, keep-alive, demo seed
-- SG-17 gates done; E2E folded into SG-26 journeys, waits on demo users + E2E_* secrets: ML activation gates and first E2E journeys
+- SG-17 done: gates, and E2E folded into SG-26 journeys (green on 4 projects): ML activation gates and first E2E journeys
 - SG-18 deck updated, live demo works; placeholders, narrated video and Canvas are the team's: Midterm presentation and live demo (moved to Nov 8, video)
 - SG-19 done; staging migrated (0009); ADR-0008 needs Leo; screenshots on the PR; staffing sensitivity finding for Leo: Staffing scenario engine, API, Scenarios page
 - SG-20 done; staging migrated (0010); screenshots on the PR: Shift actuals: API, Log a shift, history, approvals, backfill
@@ -37,7 +37,7 @@
 - SG-23 in progress: merged; NIM_API_KEY not set (models unconfirmed, cassettes are stand-ins); ADR-0011 needs review: NVIDIA NIM client, briefing agent with number guardrail, import mapping agent
 - SG-24 in progress: merged; staging migrated (0012); staging import run needs a steward login; ADR-0010 needs review: Imports review UI and Model Performance page
 - SG-25 in progress: merged; staging migrated (0014); legal text needs human review; ADR-0012 needs review: Admin console, audit log viewer, Trust Center, policy acceptance, cookie consent
-- SG-26 in progress: journeys written, public checks pass; role journeys and flake run wait on demo users: Role end-to-end journeys across browsers, AI agent evals
+- SG-26 done: 7 journeys green on 4 projects (run 47588574560), agent evals replay green, flake rate chromium 0.33%, firefox 0.66%, webkit 0%, tablet 0% (runs 47609997199, 47618192544): Role end-to-end journeys across browsers, AI agent evals
 - SG-27 in progress: coding merged (all 963 strings, i18n CI, Spanish legal banner, translate endpoint 0016, ADR-0014/0017); needs a Spanish review of es.json, es_core_news_sm approval, NIM_API_KEY: i18n EN/ES: messages, locale switching, Spanish drafts
 - SG-28 in progress: merged; nonce on next-themes and Turnstile, Zod jitless (#80); CSP report-only until after Dec 16 (ADR-0013); before enforce: Next nonce missing on Vercel (B6), Turnstile versioned loader (B7); signed-in axe/Lighthouse wait on demo users; manual a11y passes (Carlos): Security and accessibility: headers, CSP, scanners, threat model, ASVS, axe, Lighthouse
 - SG-29 in progress: synthetic-only tooling merged; no real data (team decision); ADR-0016 values pending: Real data: ingest, recalibrate, sim-to-real, freeze thresholds
@@ -45,7 +45,7 @@
 - SG-31 in progress: all merged; visual stable 5/5 with Arabic RTL set; public load run passes (p95 241 ms); autofix live drill needs AUTOFIX_ENABLED + NIM_API_KEY; authed load run needs demo users + E2E_* secrets: QA extras: autofix loop, k6 load tests, visual regression
 - SG-32 in progress: all merged; staging migrated (0018, 0019); needs NIM full translations (sg i18n translate --all), language reviews, OAuth app registrations + NEXT_PUBLIC_OAUTH_PROVIDERS, ADR-0019 review: Product extras: 12 languages, offline PWA, Microsoft/Google sign-in, notifications
 - SG-33 done: merged; staging migrated (0017); drift drill opened issue #62: Drift and accuracy monitoring
-- SG-34 in progress: tooling merged; staging smoke 19/19; regression green on main 21feb00 (ops/reports/release/v1.0.0-regression.md); prod projects, rc tag (preflight needs Jay's .env and B5 fixed) and launch are Jay's (ops/runbooks/production-launch.md): Release: prod config, sg release, migration plan, smoke, launch runbook, regression, bug bash
+- SG-34 in progress: tooling merged; bug bash B8-B21 fixed or recorded (ops/reports/release/v1.0.0-regression.md); B5 relabelled (0 real rows); preflight 9/9 and v1.0.0-rc.1 tagged on 34c3020 (Dec 6); demo on staging (ADR-0020 update); Jay's review items in handoff.md: Release: prod config, sg release, migration plan, smoke, launch runbook, regression, bug bash
 
 ## Tests
 
@@ -59,24 +59,24 @@
 - Keep-alive: .github/workflows/keepalive.yml every 6 hours (API /health and one Supabase query)
 - Nightly (SG-30): .github/workflows/nightly.yml at 6 PM New York (forecasts and alerts, cleanup, age-encrypted backups, memory sync) and retrain.yml Sundays 14:00 UTC; every step skips until its setting exists (ADR-0015)
 - Security headers (SG-28): web serves them plus CSP-Report-Only (ADR-0013); the API's headers go live with the first Render deploy after Nov 23 (Render deploys only when every check on the main commit passes; the failing Dependabot uv job that blocked it was removed in #42)
-- Demo login: Jay's own account is supervisor of Dental Central Sterile (dental-cs); no shared demo users or E2E_* secrets yet (steps: ops/runbooks/demo.md)
-- NVIDIA NIM: not configured (NIM_API_KEY empty in .env and Render), so briefings use the template; steps: ops/runbooks/nim.md
+- Demo login: Jay's own account is supervisor of Dental Central Sterile (dental-cs). Six shared demo users (technician, supervisor, dept_admin, data_steward, platform_admin, outsider) exist on staging with E2E_* GitHub secrets; local credentials stay in the gitignored secrets file (ops/runbooks/demo.md)
+- NVIDIA NIM: configured (NIM_API_KEY in .env and Render; ping ok on all 4 models, Dec 5). Cassettes recorded live on Dec 5 except the adversarial set and the scripted afternoon_cover mapping. The free tier answers 429 in bursts: a briefing then falls back to the template, and a live one is cached per forecast and locale. Steps: ops/runbooks/nim.md
 - Trust Center: https://sterileguard-ai.vercel.app/trust (11 draft pages) and /.well-known/security.txt (Expires 2027-06-30)
 - Offline PWA (SG-32): Serwist worker at /sw.js (built by `serwist build` after `next build`), /offline fallback, never caches API data (ops/runbooks/pwa.md)
 - Microsoft/Google sign-in (SG-32): code live, buttons hidden until NEXT_PUBLIC_OAUTH_PROVIDERS is set and the providers are on in Supabase (ops/runbooks/oauth.md)
 - QA workflows (SG-31): visual.yml on web PRs (Linux baselines via the visual-baseline label; light, dark, pseudo, Arabic RTL), load.yml by dispatch (public run 2026-12-05 passed, p95 241 ms), autofix.yml off until AUTOFIX_ENABLED
-- Production: not created yet; Jay's steps in ops/runbooks/production-launch.md (SG-34, ADR-0020): Supabase sterileguard-ai-prod, Render sterileguard-api-prod and Vercel sterileguard-ai-prod, all from the `release` branch (moves only to a v* tag); names in .env.production.example
+- Production: not created; the Dec 16 demo runs on staging (Jay, Dec 5, ADR-0020 update). If ever launched: Jay's steps in ops/runbooks/production-launch.md (SG-34, ADR-0020): Supabase sterileguard-ai-prod, Render sterileguard-api-prod and Vercel sterileguard-ai-prod, all from the `release` branch (moves only to a v* tag); names in .env.production.example
 - Release tooling (SG-34): sg release preflight / smoke / plan / notes / tag / rollback; release.yml smoke-tests on v* tags; freeze.yml enforces the Dec 12-17 demo freeze (release-fix label only)
 
 ## Last 10 commits
 
-- cded418 Jay Patel: test(e2e): journeys fit ADR-0021 demo entries; reset-demo clears them [SG-26] (#86)
-- 213a853 Jay Patel: [SG-26] Submitting a shift cancels the pending draft save (#85)
-- 6be8000 Jay Patel: chore(memory): B5 fixed in code, staging relabel and preflight for Jay [SG-34] (#84)
-- c045f4a Jay Patel: fix(api): demo department entries are simulated, not real (ADR-0021) [SG-34] (#83)
-- 6d48f86 Jay Patel: [SG-26] Onboarding journey on a local stack in CI (#76)
-- e764a70 Jay Patel: fix(web): notification badge shows the count its name reads [SG-28] (#82)
-- 3e2bb8f Jay Patel: chore(memory): Sprint 8 close, regression report and bug bash [SG-34] (#81)
-- 21feb00 Jay Patel: [SG-28] CSP nonce for next-themes and Turnstile; Zod jitless (CSP stays report-only) (#80)
-- fe9f87d Jay Patel: [SG-34] Fill the last sg stubs: ops, docs, ml explain/model-card, sim scenario-grid (#78)
-- db889dc Jay Patel: [SG-26] Fix CSV downloads and the last staging journey failures (#79)
+- 14cd21f jayp0671: docs(release): v1.0.0-rc.1 notes [SG-34]
+- dad095e jayp0671: docs(testing): flake findings, shared-session rules, AI usage row [SG-26]
+- 906b81f jayp0671: Merge remote-tracking branch 'origin/main' into chore/sg-34-hardening-checkpoint
+- 34c3020 Jay Patel: test(e2e): idle test blocks the service worker so WebKit routes the logout [SG-26] (#117)
+- e0ff637 Jay Patel: test(e2e): axe scans the cookie dialog after it finishes opening [SG-26] (#116)
+- fa3f215 Jay Patel: docs(legal): review aid for the 11 legal drafts and es.json [SG-25] (#115)
+- b5a03f0 Jay Patel: test(e2e): idle sign-out no longer revokes the shared technician session [SG-26] (#114)
+- 80909bf jayp0671: chore(memory): SG-34 night handoff [SG-34]
+- 3012c62 Jay Patel: feat(agents): record the golden cassettes live from NIM [SG-23] (#112)
+- 030a5f2 jayp0671: docs(adr): one-page review sheet for Jay [SG-34]
