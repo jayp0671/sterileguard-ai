@@ -48,32 +48,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      # The CLI reads [auth.email] enable_signup as "email provider enabled", so the committed
-      # value turns off every email/password sign-in locally (422). Hosted projects keep the
-      # email provider on with sign-ups off ([auth] enable_signup = false, kept here too).
-      # Only this runner's copy changes: the committed auth settings need an ADR and a reviewer.
-      - name: Email sign-in on the throwaway stack (sign-ups stay off)
+      # supabase/config.toml carries the hosted auth behaviour (ADR-0022): email provider on,
+      # invites through /auth/confirm. Guard that sign-ups stay off.
+      - name: Sign-ups stay off
         run: |
           python3 - <<'EOF'
           import re, pathlib
-          p = pathlib.Path("supabase/config.toml")
-          s = p.read_text()
-          s, n = re.subn(r"(\[auth\.email\]\n(?:#.*\n)*)enable_signup = false", r"\1enable_signup = true", s)
-          assert n == 1, "auth.email enable_signup not found"
-          assert re.search(r"\[auth\]\n(?:.*\n)*?enable_signup = false", s)
-          p.write_text(s)
+          s = pathlib.Path("supabase/config.toml").read_text()
+          assert re.search(r"\[auth\]\n(?:.*\n)*?enable_signup = false", s), "[auth] enable_signup must stay false"
           EOF
-      # Hosted projects send invites through the app's /auth/confirm route (template in
-      # ops/runbooks/auth-settings.md). The CLI default links to GoTrue's /verify instead, so the
-      # runner's copy gets the hosted link. Not committed: it is an auth setting (rule 7).
-      - name: Hosted invite link on the throwaway stack
-        run: |
-          mkdir -p supabase/templates
-          cat > supabase/templates/invite.html <<'EOF'
-          <h2>You're invited to SterileGuard AI</h2>
-          <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite">Accept the invite</a></p>
-          EOF
-          printf '\n[auth.email.template.invite]\nsubject = "You are invited to SterileGuard AI"\ncontent_path = "./supabase/templates/invite.html"\n' >> supabase/config.toml
       - name: Start the local Supabase stack
         run: pnpm exec supabase start -x studio,imgproxy,vector,logflare,edge-runtime,supavisor
       - name: Local stack settings for the API, the web app and sg
