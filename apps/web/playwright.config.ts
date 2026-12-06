@@ -8,6 +8,14 @@ const baseURL = process.env.E2E_BASE_URL || "http://localhost:3000";
 const isCI = Boolean(process.env.CI);
 const reportDir = path.resolve(__dirname, "../../ops/reports/test");
 
+const ROLE_CHANGE = /05-administration\.spec\.ts$/;
+const browsers: [string, (typeof devices)[string]][] = [
+  ["chromium", devices["Desktop Chrome"]],
+  ["firefox", devices["Desktop Firefox"]],
+  ["webkit", devices["Desktop Safari"]],
+  ["tablet", { ...devices["iPad (gen 7)"], hasTouch: true }],
+];
+
 export default defineConfig({
   testDir: "./e2e",
   // Visual regression has its own config and mock backend (playwright.visual.config.ts).
@@ -32,12 +40,13 @@ export default defineConfig({
     video: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
-    { name: "tablet", use: { ...devices["iPad (gen 7)"], hasTouch: true } },
-  ],
+  // Journey 5 promotes the shared demo technician to supervisor and back. Run in parallel it
+  // made technician specs see supervisor controls, so it runs as each browser's teardown: after
+  // that browser's other tests have finished, pass or fail.
+  projects: browsers.flatMap(([name, device]) => [
+    { name, use: device, testIgnore: ROLE_CHANGE, teardown: `${name}-roles` },
+    { name: `${name}-roles`, use: device, testMatch: ROLE_CHANGE },
+  ]),
   // Locally, start the whole stack unless E2E_BASE_URL points somewhere else.
   webServer: process.env.E2E_BASE_URL
     ? undefined
