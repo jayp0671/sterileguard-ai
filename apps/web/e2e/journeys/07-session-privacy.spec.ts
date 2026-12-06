@@ -43,6 +43,15 @@ test.describe("idle timeout", () => {
   test.use({ storageState: existsSync(file) ? file : undefined });
 
   test("warns at 14 minutes and signs out at 15", async ({ page }) => {
+    // The idle sign-out revokes its session on the server, and this page uses the technician
+    // session that global setup shares with every technician spec. Revoked, it signed out
+    // journey 3 and every later repeat of this test (flake run 47600153875: 9 of 10 failed).
+    // Answer the logout call here instead and check the app made it.
+    const logouts: string[] = [];
+    await page.route("**/auth/v1/logout**", async (route) => {
+      logouts.push(route.request().url());
+      await route.fulfill({ status: 204 });
+    });
     await page.clock.install();
     await page.goto("/app");
     // The idle timer starts when the page hydrates; WebKit can hydrate after `load`, and a jump
@@ -56,6 +65,7 @@ test.describe("idle timeout", () => {
     await expect(page.getByRole("dialog", { name: "Still there?" })).toBeVisible();
     await page.clock.fastForward("01:00");
     await page.waitForURL(/\/sign-in/);
+    expect(logouts).toHaveLength(1);
   });
 });
 
