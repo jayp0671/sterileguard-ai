@@ -62,3 +62,20 @@ Other choices:
 - Good: alerts mean something at a 20-day sample; the panel and issue explain every flag.
 - Bad: a real but small shift (under about 20%) can take several weeks to flag.
 - The p-value guard is an addition to the ticket's rule and needs a reviewer's agreement.
+
+## Validation 2026-12-05 (Leo's bin check, done by the coding agent)
+
+`packages/ml/scripts/psi_false_alarm.py` takes bins from one half of the 5,000-day simulated
+dataset (seed 42) and draws 500 plan windows from the other half:
+
+| Shift | 20 days | 28 days |
+| --- | ---: | ---: |
+| none (false alarm) | 5.0% | 5.0% |
+| patients x1.2 | 80.6% | 94.0% |
+| patients x1.4 | 99.6% | 100.0% |
+
+PSI above 0.2 alone fires on 97-100% of unshifted windows, so the chi-square condition is what
+makes the rule usable. The bins are sound (training deciles, de-duplicated for the discrete staff
+counts, right-closed). A Bonferroni threshold (p < 0.00125 over 8 inputs) cuts false alarms to
+0.6% but detects a x1.2 shift only 65% / 86% of the time; we keep p < 0.01 (about one false
+issue in 20 weekly checks). Simulated data only.
