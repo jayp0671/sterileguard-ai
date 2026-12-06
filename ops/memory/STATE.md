@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: docs/sg-34-accept-adrs
-- Latest migration: 0019_is_invited.sql
+- Branch: chore/sg-34-jay-review-handoff
+- Latest migration: 0020_retention_purges.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Jay: (1) three GitHub secrets from .env (INTERNAL_TOKEN_STAGING, SUPABASE_SERVICE_ROLE_KEY_STAGING, NIM_API_KEY); SMTP optional. (2) Move ops/secrets/backup-age.key offline. (3) Review ADRs via docs/adr/REVIEW.md and apply ADR-0022 (supabase/config.toml auth keys are yours). (4) Legal and Spanish reviewers use docs/legal-review-aid.md; it lists real mismatches: agent_calls (1 year) and consents (2 years) are never purged, drafts fall back to 30 days without a department setting, cookie table misses NEXT_LOCALE, sg.sidebar.collapsed and the PWA storage, Spanish/translations still called planned, licenses.md predates the Dec 5 upgrades. (5) Screen-reader pass. (6) es_core_news_sm approval. (7) B21: journey 4's rejected-rows download did not start once in 10 on chromium and firefox (within the 2% budget). Dec 16 morning: wake Render /ready, sg demo reset-demo --env staging, sign in with TOTP, load the forecast until the live briefing shows (NIM free tier 429s in bursts; live text is cached), click through, keep the backup video open.
+- Next up (from handoff): Jay: (1) say yes to apply migration 0020 on staging (supabase CLI needs --yes from a person). (2) Confirm or drop #121 given GPL-3.0. (3) Three GitHub secrets from .env/Render (NIM_API_KEY, SUPABASE_SERVICE_ROLE_KEY_STAGING, INTERNAL_TOKEN_STAGING), then the agent runs nightly, retrain and i18n once. (4) Move ops/secrets/backup-age.key offline. (5) Screen-reader pass (NVDA). (6) A Spanish speaker reviews es.json. Open review-aid items: Turnstile status, OAuth rows, privacy additions, licenses refresh.
 
 ## Tickets
 
@@ -49,7 +49,7 @@
 
 ## Tests
 
-- agents: 89 passed, 1 failed, 0 skipped (25daa34)
+- agents: 90 passed, 0 failed, 0 skipped (6d6e1cc)
 - api: 237 passed, 0 failed, 0 skipped (b86a934)
 - db-staging: 1067 passed, 0 failed, 0 skipped (9969f16)
 - python: 743 passed, 1 failed, 0 skipped (b86a934)
@@ -75,13 +75,13 @@
 
 ## Last 10 commits
 
+- efda516 Jay Patel: [SG-25] Nightly purge matches the data-retention page (migration 0020) (#122)
+- 7968dde Jay Patel: docs(legal): pages match the app, per Jay's review [SG-25] (#123)
+- 7be2eec Jay Patel: fix(db): local auth config matches hosted, per ADR-0022 [SG-26] (#119)
+- 81da454 Jay Patel: docs(adr): Jay accepts ADRs 0003-0022 via the review sheet [SG-34] (#118)
 - 6d6e1cc Jay Patel: [SG-34] Hardening docs: regression rows, keyboard pass, ADR-0022, ADR review sheet, handoff (#113)
 - 34c3020 Jay Patel: test(e2e): idle test blocks the service worker so WebKit routes the logout [SG-26] (#117)
 - e0ff637 Jay Patel: test(e2e): axe scans the cookie dialog after it finishes opening [SG-26] (#116)
 - fa3f215 Jay Patel: docs(legal): review aid for the 11 legal drafts and es.json [SG-25] (#115)
 - b5a03f0 Jay Patel: test(e2e): idle sign-out no longer revokes the shared technician session [SG-26] (#114)
 - 3012c62 Jay Patel: feat(agents): record the golden cassettes live from NIM [SG-23] (#112)
-- 734f2df Jay Patel: ci(e2e): flake report goes to a file, uploaded, failures named [SG-26] (#111)
-- 4d100e1 Jay Patel: docs(ml): PSI bins checked, false-alarm and detection rates [SG-33] (#110)
-- 12964d3 Jay Patel: docs(adr): the Dec 16 demo runs on staging [SG-34] (#109)
-- 25daa34 Jay Patel: ci(e2e): flake runs one browser and one worker at a time [SG-26] (#108)
