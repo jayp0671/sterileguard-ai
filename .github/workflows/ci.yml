@@ -181,7 +181,7 @@ jobs:
         run: |
           if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "db=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "origin/${BASE_REF}...HEAD"               | grep -qE '^(supabase/|packages/contracts/src/db\.ts|ops/scripts/src/sg_cli/(pgtap\.py|commands/db\.py))'; then
+          elif git diff --name-only "origin/${BASE_REF}...HEAD"               | grep -qE '^(supabase/|package\.json$|\.github/workflows/(ci|db-nightly)\.yml$|packages/contracts/src/db\.ts|ops/scripts/src/sg_cli/(pgtap\.py|commands/db\.py))'; then
             echo "db=true" >> "$GITHUB_OUTPUT"
           else
             echo "db=false" >> "$GITHUB_OUTPUT"
@@ -190,7 +190,7 @@ jobs:
       - if: steps.changes.outputs.db == 'true'
         uses: ./.github/actions/setup
       - if: steps.changes.outputs.db == 'true'
-        run: pnpm exec supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor,realtime,storage-api
+        run: pnpm exec supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime,storage-api
       - if: steps.changes.outputs.db == 'true'
         run: uv run sg test db
       - if: steps.changes.outputs.db == 'true'
