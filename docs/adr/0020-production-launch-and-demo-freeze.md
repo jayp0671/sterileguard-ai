@@ -1,6 +1,6 @@
 # 0020. Production launch: simulated demo department in prod, release branch, demo-safety freeze
 
-- Status: proposed (Jay to confirm; he runs the launch)
+- Status: proposed; demo environment decided by Jay on 2026-12-05 (update below)
 - Date: 2026-12-05
 - Deciders: coding agent (Sprint 8); Jay to confirm
 - Ticket: SG-34
@@ -76,6 +76,13 @@ Freeze:
 - Bad: Render's free services sleep after 15 idle minutes on prod too: wake it before presenting
   (presentation checklist).
 - Bad: the freeze blocks Dependabot security bumps for five days unless labelled `release-fix`.
+
+## Update 2026-12-05: the demo runs on staging
+
+Jay decided to keep the presentation on staging (`https://sterileguard-ai.vercel.app`) and not
+launch production before Dec 16. Production (section 0-6 of `ops/runbooks/production-launch.md`)
+stays documented but is not created; it needs Jay's own accounts. The freeze and the rc and
+`v1.0.0` tags still apply, cut from staging. The fallback is the recorded video.
 
 ## Links
 
