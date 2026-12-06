@@ -47,6 +47,7 @@ department) is added only by `sg db seed --env prod --allow-prod-demo` (ADR-0020
 | 17 | `0017_monitoring.sql` | SG-33 | drift and accuracy monitoring (plan §12.7) | model_monitoring | - |
 | 18 | `0018_notifications.sql` | SG-32 Part D | in-app notifications and per-user alert preferences (plan §6.5) | notifications, notification_prefs | notify_department, notify_shift_submitted, notify_import_committed, notify_model_candidate, alert_recipients_with_prefs |
 | 19 | `0019_is_invited.sql` | SG-32 Part C | Microsoft and Google sign-in stay invite-only | - | is_invited |
+| 20 | `0020_retention_purges.sql` | SG-25 | the nightly purge matches the data-retention page (Jay, 2026-12-06, docs/legal-review-aid.md) | - | purge_expired |
 
 <!-- END GENERATED -->
 
