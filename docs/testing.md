@@ -63,6 +63,23 @@ summary into `ops/memory/STATE.md`.
 `HYPOTHESIS_PROFILE=ci` (CI): `max_examples=50, deadline=None, derandomize=True`.
 `dev` (default locally): 100 examples. Registered in the repo-root `conftest.py`.
 
+## Shared staging state in e2e
+
+The journeys share demo users and one staging department. Journey 5 promotes the demo technician
+and changes it back, so it runs as each browser's teardown project (`<browser>-roles`), after the
+rest. Selecting `--project=chromium` therefore also runs journey 5; for a targeted local run that
+should not touch roles, add `--no-deps`. Never run two staging e2e jobs at once (the API allows
+120 requests a minute per IP); `e2e.yml` and `e2e-flake.yml` share the `e2e-staging` group.
+
+Global setup signs each role in once and every spec of that role reuses the session. A spec that
+signs out (idle timeout, a 401) revokes that shared session on the server unless it answers the
+`**/auth/v1/logout**` call itself; such a spec must also set `serviceWorkers: "block"`, because
+once the PWA service worker controls the page WebKit does not route its requests (#114, #117).
+Axe on a dialog waits for its open animation to finish, or it measures blended colors (#116).
+A queued `deployment_status` run of `e2e.yml` replaces a queued flake run in the shared group:
+dispatch `e2e-flake.yml` when nothing else is queued. Its `projects` input reruns only some
+browsers.
+
 ## Flaky test policy
 
 1. Tag it: `@pytest.mark.skip(reason="flaky: SG-XX")` or Playwright `test.fixme` with the ticket.
