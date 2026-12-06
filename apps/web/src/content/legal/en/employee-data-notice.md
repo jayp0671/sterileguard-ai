@@ -20,5 +20,5 @@ The Terms of Use forbid these uses.
 
 ## Who sees it
 
-Members of your department, according to their role. Supervisors log and approve the daily
-totals. Every change is recorded in the audit log.
+Members of your department, according to their role. Technicians and supervisors log the daily
+totals; supervisors approve them. Every change is recorded in the audit log.

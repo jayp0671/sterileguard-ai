@@ -14,6 +14,9 @@ status: draft, needs human review
 | `theme` (local storage) | Light or dark theme | Until you clear it |
 | `sg_anon_id` (local storage) | Random ID that links your cookie choice before sign-in | Until you clear it |
 | `sg.department` (local storage) | The department you last opened | Until you clear it |
+| `NEXT_LOCALE` | Your language choice | 12 months |
+| `sg.sidebar.collapsed` (local storage) | Whether the side menu is collapsed | Until you clear it |
+| Offline storage (IndexedDB and the app's offline cache) | Keeps entries you made offline until they are sent, and the app's own files (no tracking) | Entries until sent; app files up to 30 days |
 
 ## Analytics cookies (off by default)
 

@@ -9,7 +9,7 @@ status: draft, needs human review
 | Supabase | Database, authentication, file storage | Accounts, operational counts, logs | In use |
 | Vercel | Hosts the web app | Request logs | In use |
 | Render | Hosts the API | Request logs | In use |
-| NVIDIA (NIM API) | Language model for briefings and import suggestions | Forecast numbers and column headers only, no personal data | In use when configured |
+| NVIDIA (NIM API) | Language model for briefings and import suggestions | Forecast numbers and column headers only, no personal data | In use |
 | GitHub | Source code, CI | No production data | In use |
 | Cloudflare (Turnstile) | Bot protection on sign-in forms | Browser signals | In use when enabled |
 | Hugging Face | Former API host, still available for deployment | None today | Not in use |

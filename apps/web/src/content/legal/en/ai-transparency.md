@@ -13,7 +13,7 @@ status: draft, needs human review
 | Staffing scenarios | Re-runs the model for staffing changes and suggests the smallest change | The supervisor |
 | Briefing | A language model (NVIDIA NIM) rewrites the forecast numbers into sentences | Information only |
 | Import suggestions | A language model suggests how file columns map to fields | A data steward approves each one |
-| Translations (planned) | A language model drafts Spanish text | Reviewed before release |
+| Translations | A language model translates shift notes on request, and drafted the Spanish screens and 12 other languages, which are marked as machine translated | Information only; a person reviews the Spanish screens |
 
 ## Forecasts are estimates
 
