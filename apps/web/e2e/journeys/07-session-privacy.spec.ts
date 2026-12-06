@@ -40,7 +40,11 @@ test("footer notice and legal links are on public pages", async ({ page }) => {
 test.describe("idle timeout", () => {
   const file = authFile("technician");
   test.skip(!existsSync(file), "no technician storage state");
-  test.use({ storageState: existsSync(file) ? file : undefined });
+  // The app's service worker (PWA) claims the page once it activates. WebKit does not pass a
+  // controlled page's requests through page.route, so the logout below sometimes reached the
+  // server after all (flake run 47609997199: webkit passed 3 times, then every technician
+  // spec ran signed out). With no service worker every request is routed, as in Chromium.
+  test.use({ storageState: existsSync(file) ? file : undefined, serviceWorkers: "block" });
 
   test("warns at 14 minutes and signs out at 15", async ({ page }) => {
     // The idle sign-out revokes its session on the server, and this page uses the technician

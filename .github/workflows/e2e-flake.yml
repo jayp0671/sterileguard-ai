@@ -9,6 +9,10 @@ on:
       base_url:
         description: Deployment URL to test (a preview or staging)
         required: true
+      projects:
+        description: Browser projects to run, as a JSON list (rerun only the ones that failed)
+        required: false
+        default: '["chromium", "firefox", "webkit", "tablet"]'
 
 permissions:
   contents: read
@@ -28,7 +32,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        project: [chromium, firefox, webkit, tablet]
+        project: ${{ fromJSON(inputs.projects) }}
     env:
       E2E_BASE_URL: ${{ inputs.base_url }}
       E2E_API_URL: ${{ vars.API_URL }}
