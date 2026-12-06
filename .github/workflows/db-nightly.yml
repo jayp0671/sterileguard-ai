@@ -23,6 +23,6 @@ jobs:
         with:
           ref: main
       - uses: ./.github/actions/setup
-      - run: pnpm exec supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor,realtime,storage-api
+      - run: pnpm exec supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime,storage-api
       - run: uv run sg test db
       - run: uv run sg db lint
