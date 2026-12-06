@@ -14,6 +14,7 @@ Adversarial cassettes are always stand-ins: they are the attack, not a recording
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import sys
 from pathlib import Path
@@ -25,7 +26,7 @@ sys.path.insert(0, str(HERE))
 from golden import ADVERSARIAL, BRIEFING_CASES, LOCALES, MAPPING_CASES, forecast  # noqa: E402
 
 from sg_agents import briefing, mapping  # noqa: E402
-from sg_agents.nim import Completion, NimClient, load_config  # noqa: E402
+from sg_agents.nim import Completion, NimClient, NimError, load_config  # noqa: E402
 from sg_data.imports.mapping import MAPPABLE  # noqa: E402
 from sg_data.imports.pipeline import run  # noqa: E402
 
@@ -97,19 +98,41 @@ def mark(agent: str, key: str, stand_in: bool, extra: dict[str, Any] | None = No
     )
 
 
+# Pauses between live retries (seconds): long enough for the free tier's 429 bursts to pass.
+RETRY_WAITS = (5, 15, 30, 60, 60)
+
+
 async def main(live: bool) -> None:
     cfg = load_config()
     fake = StandIn()
     standin = NimClient(cfg, mode="record", transport=fake, cassette_dir=CASSETTES)
-    real = NimClient(cfg, mode="record", cassette_dir=CASSETTES) if live else None
+    # The recorder retries 429 bursts itself, so the breaker must not shut it out for 5 minutes.
+    live_cfg = dataclasses.replace(cfg, breaker_failures=10**6)
+    real = NimClient(live_cfg, mode="record", cassette_dir=CASSETTES) if live else None
+    if real is not None and not real.available:
+        # Without a key, briefing would fall back to the template and the cassette would be
+        # wrongly marked as a live answer.
+        raise SystemExit("--live needs NIM_API_KEY in the environment")
     client = real or standin
 
     for case in BRIEFING_CASES:
         for loc in LOCALES:
             p = briefing.build_input(case, loc, case.get("minimum_change"))  # type: ignore[arg-type]
             fake.answer = standin_briefing(p)
-            await briefing.generate(client, p)
-            mark("briefing", briefing.input_hash(client, p), not live)
+            key = briefing.input_hash(client, p)
+            if real is None:
+                await briefing.generate(client, p)
+                mark("briefing", key, True)
+                continue
+            # The free tier answers 429 in bursts; briefing then falls back to the template and
+            # records nothing. Retry, and mark live only when a live answer was written.
+            for wait in RETRY_WAITS:
+                if (await briefing.generate(real, p)).source == "llm":
+                    mark("briefing", key, False)
+                    break
+                await asyncio.sleep(wait)
+            else:
+                raise SystemExit(f"no live briefing for {case['name']} ({loc}) after retries")
 
     for name, p in adversarial_inputs().items():
         fake.answer = ADVERSARIAL[name]
@@ -132,8 +155,21 @@ async def main(live: bool) -> None:
                 "{input_json}", mapping.canonical(payload)
             )
             msgs = [{"role": "user", "content": prompt}]
-            await client.chat("mapping", mapping.PROMPT_VERSION, msgs, input_hash=key)
-            mark("mapping", key, not live, {"case": case["name"], "attempt": attempt})
+            # afternoon_cover scripts the retry path (invalid JSON, then an uncertain column), so it
+            # stays a stand-in even in a live recording.
+            scripted = case["name"] == "afternoon_cover"
+            who = standin if scripted else client
+            for wait in RETRY_WAITS if live and not scripted else (0,):
+                try:
+                    await who.chat("mapping", mapping.PROMPT_VERSION, msgs, input_hash=key)
+                    break
+                except NimError:
+                    if not live or scripted:
+                        raise
+                    await asyncio.sleep(wait)
+            else:
+                raise SystemExit(f"no live mapping answer for {case['name']} after retries")
+            mark("mapping", key, scripted or not live, {"case": case["name"], "attempt": attempt})
             if case["name"] != "afternoon_cover":
                 break
     print(f"wrote cassettes under {CASSETTES}")

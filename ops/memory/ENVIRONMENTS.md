@@ -11,7 +11,7 @@ URL or the active model changes. No secrets here: keys live in .env and the host
 - Nightly (SG-30): .github/workflows/nightly.yml at 6 PM New York (forecasts and alerts, cleanup, age-encrypted backups, memory sync) and retrain.yml Sundays 14:00 UTC; every step skips until its setting exists (ADR-0015)
 - Security headers (SG-28): web serves them plus CSP-Report-Only (ADR-0013); the API's headers go live with the first Render deploy after Nov 23 (Render deploys only when every check on the main commit passes; the failing Dependabot uv job that blocked it was removed in #42)
 - Demo login: Jay's own account is supervisor of Dental Central Sterile (dental-cs); no shared demo users or E2E_* secrets yet (steps: ops/runbooks/demo.md)
-- NVIDIA NIM: not configured (NIM_API_KEY empty in .env and Render), so briefings use the template; steps: ops/runbooks/nim.md
+- NVIDIA NIM: configured (NIM_API_KEY in .env and Render; ping ok on all 4 models, Dec 5). Cassettes recorded live on Dec 5 except the adversarial set and the scripted afternoon_cover mapping. The free tier answers 429 in bursts: a briefing then falls back to the template, and a live one is cached per forecast and locale. Steps: ops/runbooks/nim.md
 - Trust Center: https://sterileguard-ai.vercel.app/trust (11 draft pages) and /.well-known/security.txt (Expires 2027-06-30)
 - Offline PWA (SG-32): Serwist worker at /sw.js (built by `serwist build` after `next build`), /offline fallback, never caches API data (ops/runbooks/pwa.md)
 - Microsoft/Google sign-in (SG-32): code live, buttons hidden until NEXT_PUBLIC_OAUTH_PROVIDERS is set and the providers are on in Supabase (ops/runbooks/oauth.md)
