@@ -36,11 +36,13 @@ Locale = Literal["en", "es"]
 
 def phi_identity_check(text: str, locale: str) -> bool:
     """True when the text looks like it names a person or holds contact details or IDs.
-    spaCy's small English model reads Spanish words as names, so for Spanish only the pattern
-    recognizers count (email, phone, SSN, MRN, honorific + surname); see SG-27."""
+    For Spanish only the pattern recognizers count (email, phone, SSN, MRN, honorific +
+    surname): both small spaCy models read ordinary Spanish words as names, and the Spanish one
+    flags the required ending "Estimación del modelo." in 16 of 20 recorded briefings
+    (ADR-0011, ADR-0017). Briefing input holds no free text, so a name can only be invented."""
     from sg_data.phi import guard_text
 
-    types = set(guard_text(text).entity_types)
+    types = set(guard_text(text, "en").entity_types)
     if locale != "en":
         types.discard("PERSON")
     return bool(types)

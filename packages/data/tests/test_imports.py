@@ -334,3 +334,31 @@ def test_dates_booleans_times_and_shift_labels() -> None:
         "morning",
         "evening",
     ]
+
+
+# ADR-0017 option 1: Spanish notes go to the Spanish model.
+@pytest.mark.parametrize(
+    ("text", "lang"),
+    [
+        ("La lavadora 2 se detuvo dos veces y nos quedamos hasta las 4.", "es"),
+        ("Esterilizador 1 en mantenimiento toda la mañana.", "es"),
+        ("Washer 2 down after lunch, 392 patients", "en"),
+        ("392 patients, 20 MF cases", "en"),
+    ],
+)
+def test_detect_language(text: str, lang: str) -> None:
+    assert phi.detect_language(text) == lang
+
+
+def test_spanish_specialty_is_not_a_name() -> None:
+    # The English model read "Periodoncia" as a person (ADR-0017 table).
+    assert phi.guard_text("Se recibieron instrumentos de Periodoncia sin lavar; retrabajo de 40 minutos.").ok
+
+
+def test_spanish_first_name_is_caught() -> None:
+    res = phi.guard_text("Llegaron cajas de emergencia de cirugía oral a las 2, Marta se quedó tarde.")
+    assert res.entity_types == ["PERSON"]
+
+
+def test_spanish_contact_details_are_caught() -> None:
+    assert "PHONE_NUMBER" in phi.guard_text("Llamar al 201-555-0147 por las bandejas").entity_types

@@ -74,6 +74,22 @@ Now: option 3. Proposed next step: option 1, once a human approves the new depen
   until option 1 lands. The Spanish title pattern can also flag an English note that writes
   "Sr" (senior) before a capitalized word.
 
+## Update 2026-12-06: option 1 applied (Jay approved the dependency)
+
+- `es-core-news-sm` 3.8.0 from the official explosion/spacy-models release, in
+  `packages/data/pyproject.toml`. **License: GPL-3.0** (its training data, UD Spanish AnCora, is
+  GPL), unlike `en_core_web_sm` (MIT). The model runs inside our API and is not shipped to anyone;
+  the licenses page lists it.
+- `analyzer(lang)` builds one engine per language, lazily; the custom recognizers are registered
+  for both. `detect_language(text)` counts common words and Spanish letters and defaults to
+  English for short or mixed notes. `guard_text(text, language=None)` detects when not told.
+- Measured (same sentences as the table above): every row correct, and the "Periodoncia" false
+  positive is gone. "Marta", "Dra. García", "Juan Pérez" plus a phone number are still caught.
+- Briefings do **not** switch (step 4 dropped): the Spanish model reads the required ending
+  "Estimación del modelo." as a person in 16 of 20 recorded Spanish briefings, so they keep the
+  ADR-0011 rule (patterns only for Spanish). The agent evals stay at 40/40 accepted, 6/6 rejected.
+- Memory: the Spanish model loads only on the first Spanish note (measured in the PR).
+
 ## Links
 
 - ADR-0009 (PHI guard), ADR-0011 item 5 (Spanish briefings), ADR-0014 (locales)

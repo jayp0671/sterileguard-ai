@@ -2,7 +2,8 @@
 
 Microsoft Presidio Analyzer with spaCy's small English model (en_core_web_sm: about 120 MB in
 memory and 4 s to load, about 5 ms per short text; the larger models do not fit beside the API
-on the free host, ADR-0009), plus custom recognizers for MRN-like IDs, US phone numbers, email
+on the free host, ADR-0009). Spanish text goes to the small Spanish model (es_core_news_sm,
+ADR-0017), loaded only the first time a Spanish text arrives. Both get custom recognizers for MRN-like IDs, US phone numbers, email
 addresses, SSNs and dates of birth.
 
 Rules:
@@ -69,10 +70,10 @@ class GuardResult:
 _lock = threading.Lock()
 
 
-def _custom_recognizers() -> list[Any]:
+def _custom_recognizers(lang: str = "en") -> list[Any]:
     from presidio_analyzer import Pattern, PatternRecognizer
 
-    return [
+    recognizers = [
         PatternRecognizer(
             supported_entity="MRN",
             patterns=[
@@ -129,10 +130,39 @@ def _custom_recognizers() -> list[Any]:
             ],
         ),
     ]
+    for rec in recognizers:
+        rec.supported_language = lang
+    return recognizers
+
+
+SPACY_MODELS = {"en": "en_core_web_sm", "es": "es_core_news_sm"}
+
+# Words that are common in one language and rare in the other. "a", "no" and "me" are left out:
+# both languages use them.
+_ES_WORDS = frozenset(
+    "de la el las los del que en por con para una se al lo como pero sus le ya este esta "
+    "entre cuando muy sin sobre también hasta hay donde desde todo nos durante uno les ni "
+    "otros eso esto antes unos otro otra tanto esa estos mucho nada cual poco ella estas "
+    "algo y es son fue están estaba quedó llegaron tarde turno lavadora bandejas cajas".split()
+)
+_EN_WORDS = frozenset(
+    "the and of to in is it for on with at was after before from by up down back our we "
+    "were had has be are this that not stayed late shift washer trays boxes until".split()
+)
+_ES_CHARS = frozenset("ñáéíóúü¿¡ÑÁÉÍÓÚ")
+
+
+def detect_language(text: str) -> str:
+    """'es' or 'en' from a count of common words and Spanish letters. Short or mixed notes
+    default to English, which errs on the safe side for Spanish (ADR-0017)."""
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    es = sum(w in _ES_WORDS for w in words) + sum(c in _ES_CHARS for c in text)
+    en = sum(w in _EN_WORDS for w in words)
+    return "es" if es >= 2 and es > en else "en"
 
 
 @cache
-def analyzer() -> Any:
+def analyzer(lang: str = "en") -> Any:
     from presidio_analyzer import AnalyzerEngine
     from presidio_analyzer.nlp_engine import NlpEngineProvider
 
@@ -140,25 +170,27 @@ def analyzer() -> Any:
         provider = NlpEngineProvider(
             nlp_configuration={
                 "nlp_engine_name": "spacy",
-                "models": [{"lang_code": "en", "model_name": "en_core_web_sm"}],
+                "models": [{"lang_code": lang, "model_name": SPACY_MODELS[lang]}],
             }
         )
-        engine = AnalyzerEngine(nlp_engine=provider.create_engine(), supported_languages=["en"])
-        for rec in _custom_recognizers():
+        engine = AnalyzerEngine(nlp_engine=provider.create_engine(), supported_languages=[lang])
+        for rec in _custom_recognizers(lang):
             engine.registry.add_recognizer(rec)
         return engine
 
 
-def entities(text: str | None) -> list[str]:
-    """Blocking entity types found in a text, sorted, without the matched text."""
+def entities(text: str | None, language: str | None = None) -> list[str]:
+    """Blocking entity types found in a text, sorted, without the matched text. The language
+    is detected when not given; anything but 'es' is checked as English."""
     if text is None or not str(text).strip():
         return []
-    results = analyzer().analyze(text=str(text), language="en", entities=list(BLOCKING))
+    lang = language if language in SPACY_MODELS else detect_language(str(text))
+    results = analyzer(lang).analyze(text=str(text), language=lang, entities=list(BLOCKING))
     return sorted({r.entity_type for r in results if r.score >= SCORE_MIN})
 
 
-def guard_text(text: str | None) -> GuardResult:
-    found = entities(text)
+def guard_text(text: str | None, language: str | None = None) -> GuardResult:
+    found = entities(text, language)
     return GuardResult(not found, found)
 
 

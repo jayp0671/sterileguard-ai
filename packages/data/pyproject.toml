@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "charset-normalizer>=3.4",
     "en-core-web-sm",
+    "es-core-news-sm",
     "openpyxl>=3.1",
     "pandas>=2.2",
     "pandera>=0.24",
@@ -27,3 +28,5 @@ packages = ["src/sg_data"]
 [tool.uv.sources]
 # spaCy's small English model (PHI guard, SG-21). Official release from explosion/spacy-models.
 en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
+# spaCy's small Spanish model (Spanish notes, ADR-0017, approved by Jay on 2026-12-06).
+es-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/es_core_news_sm-3.8.0/es_core_news_sm-3.8.0-py3-none-any.whl" }
