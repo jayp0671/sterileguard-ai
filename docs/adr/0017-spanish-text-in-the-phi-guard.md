@@ -1,6 +1,6 @@
 # 0017. Spanish text in the PHI guard
 
-- Status: proposed (needs a human reviewer, and Jay's OK to add a dependency)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-12-04
 - Deciders: Jay
 - Ticket: SG-27 (revisits ADR-0011 item 5)

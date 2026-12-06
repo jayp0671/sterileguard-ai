@@ -1,6 +1,6 @@
 # 0013. Security headers now, the full nonce CSP report-only until the app renders per request
 
-- Status: proposed; full policy enforced since 2026-12-05 (update below)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md); full policy enforced since 2026-12-05 (update below)
 - Date: 2026-12-03
 - Deciders: Jay (reviewer needed)
 - Ticket: SG-28

@@ -1,6 +1,6 @@
 # 0008. Staffing scenario engine: support check, volunteer what-ifs, apply
 
-- Status: proposed (needs Leo's review)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-11-02
 - Deciders: Jay, Leo
 - Ticket: SG-19

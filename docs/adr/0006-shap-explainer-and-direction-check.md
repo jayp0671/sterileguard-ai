@@ -1,6 +1,6 @@
 # 0006. SHAP explainer and the staffing direction check
 
-- Status: proposed (needs Leo's review; the SG-17 gate definition needs Carlos's review)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-10-25
 - Deciders: Jay, Leo, Carlos
 - Ticket: SG-14 (and the shap_direction gate in SG-17)

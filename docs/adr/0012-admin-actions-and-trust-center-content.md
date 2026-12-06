@@ -1,6 +1,6 @@
 # 0012. Audited admin actions and plain-Markdown Trust Center pages
 
-- Status: proposed (needs a human reviewer; legal page text is a draft for human review)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-11-23
 - Deciders: Jay
 - Ticket: SG-25

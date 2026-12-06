@@ -1,6 +1,6 @@
 # 0018. Drift monitoring: PSI with a significance guard, global rows, card bins
 
-- Status: proposed
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-12-04
 - Deciders: Jay (reviewer needed), Leo (data)
 - Ticket: SG-33

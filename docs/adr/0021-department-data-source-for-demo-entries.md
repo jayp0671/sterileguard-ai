@@ -1,6 +1,6 @@
 # 0021. Department data source: entries in the demo department are simulated
 
-- Status: accepted for the prototype (coding agent, Sprint 8, on the head chat's request); Jay to review
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-12-05
 - Deciders: coding agent (Sprint 8); Jay to review
 - Ticket: SG-34 (bug B5 in `ops/reports/release/v1.0.0-regression.md`)

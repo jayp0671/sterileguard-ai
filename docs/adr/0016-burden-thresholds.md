@@ -1,6 +1,6 @@
 # 0016. Burden thresholds frozen from terciles of real overtime
 
-- Status: proposed, values pending real data
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md) for simulated data; revisit the values once real data exists
 - Date: 2026-12-04
 - Deciders: Leo (domain), Jay (reviewer needed)
 - Ticket: SG-29

@@ -1,6 +1,6 @@
 # 0009. Import pipeline v1 and the PHI guard
 
-- Status: proposed (needs Leo's review; Carlos for the SG-22 tests)
+- Status: accepted (Jay, 2026-12-06, docs/adr/REVIEW.md)
 - Date: 2026-11-02
 - Deciders: Jay, Leo
 - Ticket: SG-21
