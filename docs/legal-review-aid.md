@@ -10,6 +10,20 @@ How to use: tick each box after checking. Rows marked **Mismatch** are places wh
 the code disagree today; the reviewer decides whether the text or the code changes (code changes
 go through a ticket; text changes need the reviewer's sign-off).
 
+## Decisions (Jay, 2026-12-06)
+
+- Cookies: the three missing rows are added (language cookie, sidebar, offline storage).
+- Retention: the code changes, not the text: migration 0020 purges `agent_calls` after 1 year
+  and `consents` after 2 years, and drafts fall back to 90 days.
+- Translations are no longer "planned" (AI transparency, accessibility).
+- Subprocessors: NVIDIA NIM is "In use"; email stays "Not in use".
+- Employee notice: technicians and supervisors log; supervisors approve.
+- Contact stays GitHub issues. Version stays 1.0.0 (no forced re-acceptance).
+- New Jersey "45 days": matches the New Jersey Data Privacy Act as summarized by several law
+  firms (45 days, one 45-day extension with notice). Text unchanged.
+- Open: Turnstile status, OAuth rows, privacy additions (language, notifications), the
+  licenses page refresh, and the Spanish review of es.json.
+
 ## Across all drafts
 
 - [ ] "Academic prototype" and "HIPAA-style safeguards" wording kept; no page claims HIPAA
