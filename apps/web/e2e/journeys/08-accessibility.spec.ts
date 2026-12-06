@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { expectAccessible } from "../a11y";
 import { authFile, type Role } from "../roles";
 
@@ -39,6 +39,14 @@ test.describe("public pages", () => {
       .getByRole("region", { name: "Cookie choices" })
       .getByRole("button", { name: "Preferences" })
       .click();
+    // The dialog fades and zooms in (100 ms). Scanned mid-animation, its text blends with the
+    // page behind it and axe reports contrast that no user sees (flake run 47600153875:
+    // tablet 6 of 10, webkit 1 of 10). Scan the dialog once it has finished opening.
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+    );
     await expectAccessible(page, "cookie preferences");
   });
 });
