@@ -3,7 +3,10 @@ import en from "@/messages/en.json";
 import es from "@/messages/es.json";
 import {
   directionOf,
+  ENABLED_LOCALES,
   fromAcceptLanguage,
+  isLocale,
+  LOCALE_GROUPS,
   LOCALES,
   NATIVE_NAMES,
   resolveLocale,
@@ -31,10 +34,22 @@ describe("locale resolution", () => {
   });
 
   it("matches region tags and Chinese to zh-CN", () => {
-    expect(fromAcceptLanguage("pt-BR,pt;q=0.9")).toBe("pt");
-    expect(fromAcceptLanguage("zh-TW,zh;q=0.8")).toBe("zh-CN");
-    expect(fromAcceptLanguage("zh-cn")).toBe("zh-CN");
-    expect(resolveLocale({ cookie: "zh-CN" })).toBe("zh-CN");
+    // Matching across every language file; the app offers only ENABLED_LOCALES (next test).
+    expect(fromAcceptLanguage("pt-BR,pt;q=0.9", LOCALES)).toBe("pt");
+    expect(fromAcceptLanguage("zh-TW,zh;q=0.8", LOCALES)).toBe("zh-CN");
+    expect(fromAcceptLanguage("zh-cn", LOCALES)).toBe("zh-CN");
+    expect(resolveLocale({ cookie: "zh-CN", among: LOCALES })).toBe("zh-CN");
+  });
+
+  it("offers only English and Spanish; switched-off languages fall back to English", () => {
+    expect(ENABLED_LOCALES).toEqual(["en", "es"]);
+    expect(LOCALE_GROUPS.reviewed).toEqual(["en"]);
+    expect(LOCALE_GROUPS.machine).toEqual(["es"]);
+    expect(isLocale("fr")).toBe(false);
+    expect(resolveLocale({ cookie: "fr" })).toBe("en");
+    expect(resolveLocale({ cookie: "ar", acceptLanguage: "es-MX" })).toBe("es");
+    expect(fromAcceptLanguage("pt-BR,pt;q=0.9")).toBeNull();
+    expect(fromAcceptLanguage("zh-TW")).toBeNull();
   });
 
   it("names languages in their own language", () => {

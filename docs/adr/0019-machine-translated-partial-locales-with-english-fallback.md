@@ -45,3 +45,17 @@ Option 3 would hide untranslated text from the coverage report and from translat
 
 - Plan section: §6.4 (languages)
 - ADR-0014 (locale resolution), ADR-0017 (Spanish text in the PHI guard)
+
+## Update 2026-12-06: only English and Spanish are offered
+
+Jay decided on Dec 6 to switch off the 12 partial languages for the Dec 10 demo. A count on main
+showed each covers 79 of 1,055 keys (Arabic 215), so they showed mostly English. NIM was too
+slow that day to translate the rest (i18n.yml timed out).
+
+- `ENABLED_LOCALES = ["en", "es"]` in `apps/web/src/i18n/config.ts`. The switcher, cookie,
+  profile and Accept-Language resolution only accept those two. Anything else resolves to English.
+- The 12 message files stay in the repo and `sg i18n translate` still fills them. To bring a
+  language back, add it to `ENABLED_LOCALES` once its file is complete.
+- Spanish stays a machine-translated draft. The human review was dropped on Dec 6 (Jay).
+- Legal pages that mention "12 other languages" (accessibility, ai-transparency) need Jay's
+  wording change (hard rule 7). The proposed wording is in the PR.
