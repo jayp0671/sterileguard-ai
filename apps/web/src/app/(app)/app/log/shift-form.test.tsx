@@ -133,6 +133,45 @@ describe("ShiftForm", () => {
     expect(await screen.findByText("Draft saved")).toBeInTheDocument();
   });
 
+  it("updates the saved shift when an edit arrives during the first save", async () => {
+    const methods: string[] = [];
+    server.use(
+      http.post(`${API}/v1/shifts`, async ({ request }) => {
+        methods.push("POST");
+        const body = (await request.json()) as Record<string, unknown>;
+        await new Promise((r) => setTimeout(r, 400));
+        return HttpResponse.json(
+          { id: "s-1", department_id: DEPT, shift_date: body.shift_date, status: "draft" },
+          { status: 201 },
+        );
+      }),
+      http.patch(`${API}/v1/shifts/:id`, ({ params }) => {
+        methods.push(`PATCH ${params.id}`);
+        return HttpResponse.json({ id: "s-1", status: "draft" });
+      }),
+    );
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const field = screen.getByLabelText("Overtime labor-hours past 3:00 PM");
+    fireEvent.change(field, { target: { value: "4" } });
+    await waitFor(() => expect(methods).toHaveLength(1), { timeout: 3000 });
+    fireEvent.change(field, { target: { value: "5" } });
+    await waitFor(() => expect(methods).toHaveLength(2), { timeout: 4000 });
+    expect(methods).toEqual(["POST", "PATCH s-1"]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says Submitting only after Submit is pressed", () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.change(screen.getByLabelText("Overtime labor-hours past 3:00 PM"), {
+      target: { value: "2" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("button", { name: "Submit for approval" })).toBeInTheDocument();
+  });
+
   it("offers backfill only to supervisors", () => {
     setup();
     const { unmount } = renderForm(["technician"]);

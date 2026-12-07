@@ -76,6 +76,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
       const { departmentId: dept, shiftDate, id } = (e as CustomEvent<OutboxSynced>).detail;
       if (dept !== departmentId) return;
       setServerState("saved");
+      serverId.current ??= id;
       setD((cur) => (cur.serverId || cur.shiftDate !== shiftDate ? cur : { ...cur, serverId: id }));
     };
     window.addEventListener(OUTBOX_SYNCED_EVENT, onSynced);
@@ -94,6 +95,10 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const shownStep = useRef<number | null>(null);
   const inFlight = useRef<Promise<string | null> | null>(null);
+  // The latest server id: a save timer set before the first save answered still sees the old
+  // draft, and created the shift a second time ("already logged", final walkthrough).
+  const serverId = useRef<string | null>(d.serverId);
+  const [submitting, setSubmitting] = useState(false);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (overtime === null || d.backfill || !d.savedAt) return;
@@ -106,10 +111,11 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
         settle = resolve;
       });
       save.mutate(
-        { id: d.serverId, shiftDate: d.shiftDate, fields: draftBody(d) },
+        { id: d.serverId ?? serverId.current, shiftDate: d.shiftDate, fields: draftBody(d) },
         {
           onSuccess: (s) => {
             settle(s.id);
+            serverId.current = s.id;
             setServerState("saved");
             setError(null);
             if (!d.serverId) setD((cur) => ({ ...cur, serverId: s.id }));
@@ -123,7 +129,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
             else
               void enqueue({
                 departmentId,
-                shiftId: d.serverId,
+                shiftId: d.serverId ?? serverId.current,
                 shiftDate: d.shiftDate,
                 fields: draftBody(d),
               });
@@ -148,6 +154,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
 
   async function submit() {
     setError(null);
+    setSubmitting(true);
     if (pending.current) clearTimeout(pending.current);
     pending.current = null;
     const autosaved = inFlight.current ? await inFlight.current : null;
@@ -161,7 +168,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
           )
         : null;
       const saved = await save.mutateAsync({
-        id: d.serverId ?? autosaved,
+        id: d.serverId ?? serverId.current ?? autosaved,
         shiftDate: d.shiftDate,
         fields: draftBody(d),
         plan,
@@ -175,6 +182,7 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
       setError(problemText(err, offline));
     } finally {
       saving.current = false;
+      setSubmitting(false);
     }
   }
 
@@ -339,7 +347,9 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
 
         {error ? (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {error.includes("/app/history?shift=")
+              ? `${error.slice(0, error.indexOf("/app/history")).replace(/[:\s]+$/, "")}.`
+              : error}
             {error.includes("/app/history?shift=") ? (
               <>
                 {" "}
@@ -386,10 +396,10 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
             ) : (
               <Button
                 className="min-h-11"
-                disabled={!stepValid.every(Boolean) || save.isPending || transition.isPending}
+                disabled={!stepValid.every(Boolean) || submitting}
                 onClick={() => void submit()}
               >
-                {save.isPending || transition.isPending ? t("submitting") : t("submit")}
+                {submitting ? t("submitting") : t("submit")}
               </Button>
             )}
           </div>
