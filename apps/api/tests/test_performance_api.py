@@ -288,3 +288,14 @@ def test_performance_includes_monitoring(api: TestClient, pgw: PerfGateway) -> N
     assert mon["active_alert"] is True and mon["psi_threshold"] == 0.2
     assert mon["latest"]["reasons"] == ["PSI of regular_patients is 0.310 (above 0.2)"]
     assert mon["latest"]["metric_days"] == 12
+
+
+def test_card_view_shows_current_limitation_wording() -> None:
+    from sg_ml.registry import STALE_LIMITATIONS
+
+    old = next(iter(STALE_LIMITATIONS))
+    view = perf.card_view(
+        {"version": "v1", "feature_set": "full", "card": {**CARD, "limitations": [old]}}
+    )
+    assert view["card"]["limitations"] == [STALE_LIMITATIONS[old]]
+    assert "late November" not in " ".join(view["card"]["limitations"])
