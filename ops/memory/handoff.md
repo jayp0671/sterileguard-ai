@@ -302,3 +302,9 @@ Add entries with `sg memory handoff --ticket SG-XX --done "..." --next "..." --g
 - Done: Schedule: the final presentation moved from Dec 16 to Dec 10, 2026, and everything must be ready by Dec 9 (Jay, Dec 6). freeze.yml now runs Dec 9 00:00 to Dec 11 00:00 New York; docs-only PRs pass until Dec 10; nothing merges Dec 10. ADR-0020 has an update section. Runbooks, release skill and ENVIRONMENTS now say Dec 10.
 - Next: By the end of Dec 8: apply migration 0020 to staging; decide #121 (es_core_news_sm, GPL-3.0); add the three GitHub secrets, then run nightly, retrain and i18n once; green regression; tag v1.0.0; verify staging; run sg demo reset-demo --env staging. Dec 9 (docs only): NVDA pass, Spanish review, rehearsal. Dec 10 morning: presentation-checklist steps 1-5.
 - Gotchas: CSP enforce and Dependabot majors stay until after Dec 10.
+
+## 2026-12-06 · Claude (for Jay) · SG-28
+
+- Done: Screen-reader pass by the agent (accessibility tree, live regions, titles, focus) on Forecast, Plan, Scenarios and Log a shift on staging. Fixed two problems: every app page had the same title (WCAG 2.4.2), and focus was lost after Next/Back in Log a shift (2.4.3). Jay dropped the Spanish human review (Dec 6): es.json stays a machine-translated draft, labelled as one, and the demo says so.
+- Next: Optional: a real NVDA listen to confirm (Carlos). My side by Dec 8: check the workflows once the secrets are in, run the regression, tag v1.0.0.
+- Gotchas: none

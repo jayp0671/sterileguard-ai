@@ -90,6 +90,9 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
   // Submit waits for a save in flight and cancels one not yet sent: otherwise both created the
   // shift and the second answered "already logged" (SG-26 journey 3 on webkit).
   const saving = useRef(false);
+  // Screen readers: after Next, Back or a step button, focus moves to the new step's heading.
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef<number | null>(null);
   const inFlight = useRef<Promise<string | null> | null>(null);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -175,6 +178,11 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
     }
   }
 
+  useEffect(() => {
+    if (shownStep.current !== null && shownStep.current !== d.step) stepHeading.current?.focus();
+    shownStep.current = d.step;
+  }, [d.step]);
+
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
@@ -209,6 +217,9 @@ export function ShiftForm({ departmentId, roles }: { departmentId: string; roles
       ) : null}
 
       <section className="flex flex-col gap-5 rounded-lg border bg-card p-4 sm:p-6">
+        <h2 ref={stepHeading} tabIndex={-1} className="sr-only">
+          {t("step", { n: d.step + 1 })}: {t(`stepNames.${STEPS[d.step]}`)}
+        </h2>
         {d.step === 0 ? (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
