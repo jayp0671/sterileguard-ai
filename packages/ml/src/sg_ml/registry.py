@@ -30,9 +30,24 @@ INTENDED_USE = (
     "Dental Central Sterile department, computed the evening before from inputs known by 7:00 AM. "
     "It never makes staffing decisions. Model estimate, not a guarantee."
 )
-LIMITATIONS = [
+STALE_LIMITATION_NEW = (
+    "Trained on simulated days from the calibrated SimPy model. No real days have been logged yet "
+    "(SG-29), so real-data validation is still pending; the demo department's logs are simulated."
+)
+# Cards already registered keep their text; current_limitations() shows the up-to-date wording.
+STALE_LIMITATIONS = {
     "Trained on simulated days from the calibrated SimPy model; real-data validation is pending "
-    "(about 35 to 40 real days expected by late November).",
+    "(about 35 to 40 real days expected by late November).": STALE_LIMITATION_NEW,
+}
+
+
+def current_limitations(limitations: list[str]) -> list[str]:
+    """A stored card's limitations with superseded sentences replaced."""
+    return [STALE_LIMITATIONS.get(text, text) for text in limitations]
+
+
+LIMITATIONS = [
+    STALE_LIMITATION_NEW,
     "Burden categories are provisional terciles of simulated overtime until real-data "
     "thresholds are frozen (SG-29).",
     "Returned unused instruments, emergency patients and downtime are unknown before the shift "

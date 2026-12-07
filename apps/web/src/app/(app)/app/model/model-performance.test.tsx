@@ -101,7 +101,7 @@ describe("PerformanceBody", () => {
   it("shows the empty state with a link to Log a shift before real actuals exist", () => {
     show(empty);
     expect(
-      screen.getByText("Real-world accuracy appears after approved shift logs exist."),
+      screen.getByText("Accuracy on logged days appears after approved shift logs exist."),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Log a shift" })).toHaveAttribute("href", "/app/log");
     expect(screen.getByText("Provisional (simulated)")).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe("PerformanceBody", () => {
     show(withReal);
     expect(screen.getByText("1.25 h", { selector: "dd" })).toBeInTheDocument();
     expect(
-      screen.getAllByText(/covered 1 of 2 real days \(50%\); target 80%/).length,
+      screen.getAllByText(/covered 1 of 2 logged days \(50%\); target 80%/).length,
     ).toBeGreaterThan(0);
     const toggles = screen.getAllByRole("button", { name: /view as table/i });
     expect(toggles.length).toBe(3); // predicted vs actual, errors, SHAP
