@@ -23,6 +23,12 @@ max_tokens:
   briefing: 600
 # Below the roughly 40 requests/minute free limit. NVIDIA also returns 429 to back-to-back
 # calls on one model; the client retries those with backoff.
+# Live only: answers the briefing when minimax has not answered in 10 s (2026-12-07: minimax
+# hung on every call for hours). With thinking off (the briefing extra_body above) it passed the
+# guardrail on 9 of 10 English golden cases in about 1 s; Spanish answers missed the fixed
+# ending, so Spanish then falls back to the template. Replay evals never use it.
+fallbacks:
+  briefing: nvidia/nemotron-3.5-lightning-30b-a3b
 requests_per_minute: 30
 timeout_s: 20
 max_retries: 3
