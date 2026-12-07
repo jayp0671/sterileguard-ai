@@ -57,7 +57,7 @@ the full policy is already exercised in every browser, so the switch is a small,
   report-only violations. B7 (Turnstile versioned loader) did not reproduce; Cloudflare documents
   that Turnstile propagates the nonce and works with `'strict-dynamic'`.
 - Enforced by default in code; `CSP_MODE=report` in the Vercel project is the rollback. This
-  happens before the Dec 12-17 freeze (ADR-0020), at Jay's request to finish everything now.
+  happens before the demo freeze (ADR-0020; Dec 12-17 then, Dec 9-11 since Dec 6), at Jay's request to finish everything now.
 
 ## Links
 

@@ -89,3 +89,15 @@ stays documented but is not created; it needs Jay's own accounts. The freeze and
 - Plan section: §17 (environments, release workflow)
 - ops/runbooks/production-launch.md, docs/release/migration-plan.md, .env.production.example
 - ADR-0007 (API on Render), ADR-0013 (CSP report-only), ADR-0016 (thresholds, real data pending)
+
+## Update 2026-12-06: presentation moved to Dec 10
+
+Jay: the final presentation moved from Dec 16 to **Dec 10, 2026**, with everything ready by Dec 9.
+The freeze keeps its shape and shifts with the date:
+
+- Dec 6 to 8: fixes merge normally on green CI. `v1.0.0` is tagged by the evening of Dec 8 after
+  a green regression, and staging is verified and reset the same evening.
+- **Dec 9 00:00 to Dec 11 00:00 (New York): demo-safety freeze.** `freeze.yml` fails every code PR
+  without the `release-fix` label. Docs-only changes may merge on Dec 9; nothing merges on Dec 10.
+- The other rules above (no Dependabot majors, CSP changes, migrations or UI changes during the
+  freeze; demo on staging, recorded video as the last resort) are unchanged.

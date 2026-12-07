@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: chore/sg-34-jay-review-handoff
+- Branch: docs/demo-date-dec-10
 - Latest migration: 0020_retention_purges.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Jay: (1) say yes to apply migration 0020 on staging (supabase CLI needs --yes from a person). (2) Confirm or drop #121 given GPL-3.0. (3) Three GitHub secrets from .env/Render (NIM_API_KEY, SUPABASE_SERVICE_ROLE_KEY_STAGING, INTERNAL_TOKEN_STAGING), then the agent runs nightly, retrain and i18n once. (4) Move ops/secrets/backup-age.key offline. (5) Screen-reader pass (NVDA). (6) A Spanish speaker reviews es.json. Open review-aid items: Turnstile status, OAuth rows, privacy additions, licenses refresh.
+- Next up (from handoff): By the end of Dec 8: apply migration 0020 to staging; decide #121 (es_core_news_sm, GPL-3.0); add the three GitHub secrets, then run nightly, retrain and i18n once; green regression; tag v1.0.0; verify staging; run sg demo reset-demo --env staging. Dec 9 (docs only): NVDA pass, Spanish review, rehearsal. Dec 10 morning: presentation-checklist steps 1-5.
 
 ## Tickets
 
@@ -70,11 +70,12 @@
 - Offline PWA (SG-32): Serwist worker at /sw.js (built by `serwist build` after `next build`), /offline fallback, never caches API data (ops/runbooks/pwa.md)
 - Microsoft/Google sign-in (SG-32): code live, buttons hidden until NEXT_PUBLIC_OAUTH_PROVIDERS is set and the providers are on in Supabase (ops/runbooks/oauth.md)
 - QA workflows (SG-31): visual.yml on web PRs (Linux baselines via the visual-baseline label; light, dark, pseudo, Arabic RTL), load.yml by dispatch (public run 2026-12-05 passed, p95 241 ms), autofix.yml off until AUTOFIX_ENABLED
-- Production: not created; the Dec 16 demo runs on staging (Jay, Dec 5, ADR-0020 update). If ever launched: Jay's steps in ops/runbooks/production-launch.md (SG-34, ADR-0020): Supabase sterileguard-ai-prod, Render sterileguard-api-prod and Vercel sterileguard-ai-prod, all from the `release` branch (moves only to a v* tag); names in .env.production.example
-- Release tooling (SG-34): sg release preflight / smoke / plan / notes / tag / rollback; release.yml smoke-tests on v* tags; freeze.yml enforces the Dec 12-17 demo freeze (release-fix label only)
+- Production: not created; the Dec 10 demo (moved from Dec 16 on Dec 6) runs on staging (Jay, Dec 5, ADR-0020 update). If ever launched: Jay's steps in ops/runbooks/production-launch.md (SG-34, ADR-0020): Supabase sterileguard-ai-prod, Render sterileguard-api-prod and Vercel sterileguard-ai-prod, all from the `release` branch (moves only to a v* tag); names in .env.production.example
+- Release tooling (SG-34): sg release preflight / smoke / plan / notes / tag / rollback; release.yml smoke-tests on v* tags; freeze.yml enforces the Dec 9-11 demo freeze (release-fix label only)
 
 ## Last 10 commits
 
+- 06356a1 Jay Patel: chore(memory): handoff after Jay's review [SG-34] (#124)
 - efda516 Jay Patel: [SG-25] Nightly purge matches the data-retention page (migration 0020) (#122)
 - 7968dde Jay Patel: docs(legal): pages match the app, per Jay's review [SG-25] (#123)
 - 7be2eec Jay Patel: fix(db): local auth config matches hosted, per ADR-0022 [SG-26] (#119)
@@ -84,4 +85,3 @@
 - e0ff637 Jay Patel: test(e2e): axe scans the cookie dialog after it finishes opening [SG-26] (#116)
 - fa3f215 Jay Patel: docs(legal): review aid for the 11 legal drafts and es.json [SG-25] (#115)
 - b5a03f0 Jay Patel: test(e2e): idle sign-out no longer revokes the shared technician session [SG-26] (#114)
-- 3012c62 Jay Patel: feat(agents): record the golden cassettes live from NIM [SG-23] (#112)

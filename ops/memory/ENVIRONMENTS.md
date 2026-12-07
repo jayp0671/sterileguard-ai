@@ -17,8 +17,8 @@ URL or the active model changes. No secrets here: keys live in .env and the host
 - Microsoft/Google sign-in (SG-32): code live, buttons hidden until NEXT_PUBLIC_OAUTH_PROVIDERS is set and the providers are on in Supabase (ops/runbooks/oauth.md)
 - QA workflows (SG-31): visual.yml on web PRs (Linux baselines via the visual-baseline label; light, dark, pseudo, Arabic RTL), load.yml by dispatch (public run 2026-12-05 passed, p95 241 ms), autofix.yml off until AUTOFIX_ENABLED
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Production: not created; the Dec 16 demo runs on staging (Jay, Dec 5, ADR-0020 update). If ever launched: Jay's steps in ops/runbooks/production-launch.md (SG-34, ADR-0020): Supabase sterileguard-ai-prod, Render sterileguard-api-prod and Vercel sterileguard-ai-prod, all from the `release` branch (moves only to a v* tag); names in .env.production.example
-- Release tooling (SG-34): sg release preflight / smoke / plan / notes / tag / rollback; release.yml smoke-tests on v* tags; freeze.yml enforces the Dec 12-17 demo freeze (release-fix label only)
+- Production: not created; the Dec 10 demo (moved from Dec 16 on Dec 6) runs on staging (Jay, Dec 5, ADR-0020 update). If ever launched: Jay's steps in ops/runbooks/production-launch.md (SG-34, ADR-0020): Supabase sterileguard-ai-prod, Render sterileguard-api-prod and Vercel sterileguard-ai-prod, all from the `release` branch (moves only to a v* tag); names in .env.production.example
+- Release tooling (SG-34): sg release preflight / smoke / plan / notes / tag / rollback; release.yml smoke-tests on v* tags; freeze.yml enforces the Dec 9-11 demo freeze (release-fix label only)
 
 ## Where each setting lives
 

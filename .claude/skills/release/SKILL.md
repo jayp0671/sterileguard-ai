@@ -34,5 +34,5 @@ Every command takes `--dry-run` and `--json`; reports go to `ops/reports/release
 5. Before a demo: wake the API (`/ready`), `sg demo reset-demo --env <env>`.
 6. Rollback: `sg release rollback --env prod`; never edit or revert a merged migration, write a
    forward fix.
-7. Freeze Dec 12 to Dec 17 (`freeze.yml`): only `release-fix` PRs merge.
+7. Freeze Dec 9 to Dec 11 (`freeze.yml`, demo Dec 10): only `release-fix` PRs merge.
 8. Update ENVIRONMENTS.md, `sg memory handoff`, `sg memory sync`.
