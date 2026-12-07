@@ -1,8 +1,9 @@
 name: i18n
 
 # Plan §17.2 (SG-27/SG-32, wired in SG-34): when English strings change on main, translate the
-# new or changed keys with NVIDIA NIM (`sg i18n translate --all`) and open a PR with the machine
-# drafts (reviewed: false). Without the NIM_API_KEY secret the run only lists what is pending.
+# new or changed keys with NVIDIA NIM (`sg i18n translate --locale es`) and open a PR with the
+# machine drafts (reviewed: false). Only enabled languages are translated: the 12 partial ones
+# are switched off (ADR-0019 update, Dec 7) and translating all of them timed out on NIM. Without the NIM_API_KEY secret the run only lists what is pending.
 # The ci.yml i18n job still checks every PR (missing keys, ICU placeholders, hard-coded strings).
 
 on:
@@ -29,10 +30,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Pending keys
-        run: uv run sg --dry-run i18n translate --all | tee -a "$GITHUB_STEP_SUMMARY"
+        run: uv run sg --dry-run i18n translate --locale es | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Translate
         if: env.NIM_API_KEY != ''
-        run: uv run sg i18n translate --all
+        run: uv run sg i18n translate --locale es
       - name: Check
         if: env.NIM_API_KEY != ''
         run: uv run sg i18n check
