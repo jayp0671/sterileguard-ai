@@ -21,8 +21,11 @@ go through a ticket; text changes need the reviewer's sign-off).
 - Contact stays GitHub issues. Version stays 1.0.0 (no forced re-acceptance).
 - New Jersey "45 days": matches the New Jersey Data Privacy Act as summarized by several law
   firms (45 days, one 45-day extension with notice). Text unchanged.
-- Open: Turnstile status, OAuth rows, privacy additions (language, notifications), the
-  licenses page refresh, and the Spanish review of es.json.
+- Languages (later on Dec 6): only English and Spanish are offered (ADR-0019 update). The
+  accessibility and AI transparency pages no longer mention 12 other languages. The Spanish
+  review is dropped, so AI transparency says no Spanish speaker has reviewed the Spanish screens.
+- Open: Turnstile status, OAuth rows, privacy additions (language, notifications), and the
+  licenses page refresh.
 
 ## Across all drafts
 
