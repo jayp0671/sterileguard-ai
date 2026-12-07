@@ -348,3 +348,39 @@ def test_ml_register_refuses_prod_without_confirm() -> None:
         ml.register(run="r1", env="prod", confirm=False)
     with pytest.raises(typer.BadParameter, match="never prod"):
         ml._registry_env("prod")
+
+
+def _no_comments(text: str) -> list[str]:
+    return [line for line in text.splitlines() if not line.startswith("#")]
+
+
+def test_requirements_txt_is_current() -> None:
+    """The course asks for requirements.txt (PLAN §20.8); it must match uv.lock."""
+    import shutil
+    import subprocess
+
+    uv = shutil.which("uv")
+    if uv is None:
+        pytest.skip("uv not on PATH")
+    out = subprocess.run(
+        [
+            uv,
+            "export",
+            "--format",
+            "requirements-txt",
+            "--no-hashes",
+            "--all-packages",
+            "--no-dev",
+            "--no-emit-workspace",
+            "--frozen",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    current = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert _no_comments(out) == _no_comments(current), (
+        "requirements.txt is stale: run `uv export --format requirements-txt --no-hashes "
+        "--all-packages --no-dev --no-emit-workspace -o requirements.txt`"
+    )
