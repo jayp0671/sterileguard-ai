@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: chore/sg-26-final-polish-handoff
+- Branch: chore/final-handoff-dec7
 - Latest migration: 0020_retention_purges.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Jay records the final video before the Dec 9 freeze from the updated script; video link into README and release notes; freeze starts Dec 9 00:00 ET
+- Next up (from handoff): Team: narrate over the demo video from the cue sheet; email the 10-minute presentation video by Dec 9 11:59 PM ET; fill in team contributions and sign the pledge in the report; add the demo video link to the README; Canvas package by Dec 16 11:59 PM ET. Before the live demo: wake Render /ready, sg demo reset-demo --env staging, compute the forecast once so the briefing is cached.
 
 ## Tickets
 
@@ -49,12 +49,7 @@
 
 ## Tests
 
-- agents: 90 passed, 0 failed, 0 skipped (6d6e1cc)
-- api: 237 passed, 0 failed, 0 skipped (b86a934)
-- db-staging: 1067 passed, 0 failed, 0 skipped (9969f16)
-- python: 743 passed, 1 failed, 0 skipped (b86a934)
-- web-contracts: 4 passed, 0 failed, 0 skipped (b86a934)
-- web-web: 238 passed, 3 failed, 0 skipped (b86a934)
+- no test report yet (ops/reports/test/latest.json)
 
 ## Deployed URLs
 
@@ -75,13 +70,13 @@
 
 ## Last 10 commits
 
+- 21fd30f Jay Patel: docs: README usage, dependencies and AI tools for the course submission [SG-34] (#145)
+- 701a52a Jay Patel: fix(agents): a hung briefing model hands over to a fallback model [SG-23] (#144)
+- e81d6c3 Jay Patel: fix(web): the bulk approve dialog keeps its count while closing [SG-26] (#143)
+- 5dddade Jay Patel: test(api): the model card endpoint shows current limitation wording [SG-29] (#142)
+- 206db07 Jay Patel: chore(memory): final polish handoff, release notes, AI usage [SG-26] (#141)
 - 908ccf2 Jay Patel: fix(web): the footer language picker saves to the profile when signed in [SG-27] (#140)
 - b8b13af Jay Patel: [SG-27] Model features and the overtime field read in words (#138)
 - 0d2396e Jay Patel: ci(i18n): translate only enabled languages; Spanish hashes current [SG-27] (#139)
 - 7575357 Jay Patel: fix(web): Model page says logged days, not real-world [SG-29] (#137)
 - 58def03 Jay Patel: fix(web): an edit during the first draft save does not log the shift twice [SG-26] (#136)
-- 338b47c Jay Patel: fix(web): a language switch is not undone by the profile [SG-27] (#135)
-- 8593550 Jay Patel: build: requirements.txt exported from uv.lock, with a freshness test [SG-36] (#133)
-- a4a9847 Jay Patel: docs: README final pass for v1.0.0 [SG-36] (#134)
-- 8a22d74 Jay Patel: chore(release): v1.0.0 notes and final regression [SG-34] (#132)
-- 83823cf Jay Patel: chore: drop local vexp hooks committed by mistake in #129 (#131)
