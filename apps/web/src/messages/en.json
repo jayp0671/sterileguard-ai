@@ -923,26 +923,26 @@
     }
   },
   "model": {
-    "coverage": "The 80% range covered {inside} of {days} real days ({pct}); target {target}.",
+    "coverage": "The 80% range covered {inside} of {days} logged days ({pct}); target {target}.",
     "loadFailed": "Performance could not be loaded",
     "eyebrow": "Data",
     "title": "Model performance",
-    "description": "How close the forecasts have been. Simulated holdout numbers come from training; real-world numbers use approved shift logs.",
+    "description": "How close the forecasts have been. Simulated holdout numbers come from training; logged-day numbers use approved shift logs (the demo department's logs are simulated).",
     "window": "Window",
     "lastDays": "Last {days} days",
-    "realAccuracy": "Real-world accuracy",
+    "realAccuracy": "Accuracy on logged days",
     "hoursValue": "{hours} h",
     "tile": {
       "mae": "Mean absolute error",
       "coverage": "80% range coverage",
       "bias": "Bias (actual − most likely)",
       "biasSim": "0 by construction",
-      "days": "Real days scored",
+      "days": "Logged days scored",
       "daysSim": "window {days} days",
       "simulated": "Simulated holdout: {value}"
     },
-    "emptyTitle": "No real-world results yet",
-    "emptyDescription": "Real-world accuracy appears after approved shift logs exist.",
+    "emptyTitle": "No logged-day results yet",
+    "emptyDescription": "Accuracy on logged days appears after approved shift logs exist.",
     "logShift": "Log a shift",
     "featureSet": "Feature set",
     "version": {
@@ -957,7 +957,7 @@
       "real": "Real data"
     },
     "live": {
-      "title": "Predicted vs actual (real days)",
+      "title": "Predicted vs actual (logged days)",
       "date": "Date",
       "low": "Low (p10)",
       "likely": "Most likely",
@@ -978,7 +978,7 @@
     "coverageTitle": "Interval coverage vs the 80% target",
     "confusion": {
       "title": "Burden category: actual (rows) vs predicted (columns)",
-      "caption": "Burden confusion matrix on real days"
+      "caption": "Burden confusion matrix on logged days"
     },
     "class": {
       "low": "Low",

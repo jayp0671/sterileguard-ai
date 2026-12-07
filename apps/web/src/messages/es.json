@@ -1936,26 +1936,26 @@
     }
   },
   "model": {
-    "coverage": "El rango del 80 % cubrió {inside} de {days} días reales ({pct}); objetivo {target}.",
+    "coverage": "El rango del 80 % cubrió {inside} de {days} días registrados ({pct}); objetivo {target}.",
     "loadFailed": "No se pudo cargar el rendimiento",
     "eyebrow": "Datos",
     "title": "Rendimiento del modelo",
-    "description": "Qué tan cerca han estado los pronósticos. Las cifras de prueba simulada vienen del entrenamiento; las cifras reales usan registros de turno aprobados.",
+    "description": "Qué tan cerca han estado los pronósticos. Las cifras de prueba simulada vienen del entrenamiento; las de días registrados usan registros de turno aprobados (los del departamento de demostración son simulados).",
     "window": "Período",
     "lastDays": "Últimos {days} días",
-    "realAccuracy": "Precisión en el mundo real",
+    "realAccuracy": "Precisión en días registrados",
     "hoursValue": "{hours} h",
     "tile": {
       "mae": "Error absoluto medio",
       "coverage": "Cobertura del rango del 80 %",
       "bias": "Sesgo (real − más probable)",
       "biasSim": "0 por construcción",
-      "days": "Días reales evaluados",
+      "days": "Días registrados evaluados",
       "daysSim": "período de {days} días",
       "simulated": "Prueba simulada: {value}"
     },
-    "emptyTitle": "Todavía no hay resultados reales",
-    "emptyDescription": "La precisión real aparece cuando existen registros de turno aprobados.",
+    "emptyTitle": "Todavía no hay resultados de días registrados",
+    "emptyDescription": "La precisión en días registrados aparece cuando existen registros de turno aprobados.",
     "logShift": "Registrar un turno",
     "featureSet": "Conjunto de variables",
     "version": {
@@ -1970,7 +1970,7 @@
       "real": "Datos reales"
     },
     "live": {
-      "title": "Previsto frente a real (días reales)",
+      "title": "Previsto frente a real (días registrados)",
       "date": "Fecha",
       "low": "Bajo (p10)",
       "likely": "Más probable",
@@ -1991,7 +1991,7 @@
     "coverageTitle": "Cobertura del intervalo frente al objetivo del 80 %",
     "confusion": {
       "title": "Categoría de carga: real (filas) frente a prevista (columnas)",
-      "caption": "Matriz de confusión de la carga en días reales"
+      "caption": "Matriz de confusión de la carga en días registrados"
     },
     "class": {
       "low": "Baja",

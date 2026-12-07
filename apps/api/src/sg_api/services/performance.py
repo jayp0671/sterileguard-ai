@@ -17,6 +17,8 @@ import math
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from sg_ml.registry import current_limitations
+
 CLASSES = ("low", "moderate", "high")
 HIST_BINS = 10
 COVERAGE_TARGET = 0.8
@@ -179,7 +181,7 @@ def card_view(row: Mapping[str, Any]) -> dict[str, Any]:
         ],
         "card": {
             "intended_use": card.get("intended_use"),
-            "limitations": list(card.get("limitations") or []),
+            "limitations": current_limitations(list(card.get("limitations") or [])),
             "features": list(card.get("features") or []),
             "run_id": card.get("run_id"),
             "trained_at": card.get("created_at"),

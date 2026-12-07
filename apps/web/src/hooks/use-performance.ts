@@ -60,7 +60,7 @@ export function useRegistryAction() {
   });
 }
 
-/** "Covered 11 of 14 real days (79%); target 80%." */
+/** "Covered 11 of 14 logged days (79%); target 80%." */
 export function coverageText(
   live: LiveMetrics,
   t: (key: string, values?: Record<string, string | number>) => string,
