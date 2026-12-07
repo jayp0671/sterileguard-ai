@@ -18,7 +18,7 @@ We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA.
 
 ## Known issues
 
-- Spanish and 12 other languages are machine translated and may read awkwardly; screens without a translation show English.
+- The Spanish screens are machine translated and may read awkwardly; screens without a translation show English.
 - Some chart tooltips need a mouse; the table view has the same values.
 - A full screen reader audit has not been done yet (planned before release).
 
