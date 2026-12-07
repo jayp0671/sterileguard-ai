@@ -355,7 +355,15 @@ function usePageTitle(sections: NavSection[]) {
       ? t("settings")
       : null;
   useEffect(() => {
-    document.title = page ? `${page} · SterileGuard AI` : "SterileGuard AI";
+    const want = page ? `${page} · SterileGuard AI` : "SterileGuard AI";
+    const apply = () => {
+      if (document.title !== want) document.title = want;
+    };
+    apply();
+    // On a full page load Next streams the root <title> in after hydration; put ours back.
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
   }, [page]);
 }
 
