@@ -1609,6 +1609,9 @@
     "loading": "Calculando escenarios de personal"
   },
   "fields": {
+    "ot_labor_hours": {
+      "label": "Horas de trabajo extra después de las 15:00"
+    },
     "academic_event": {
       "label": "Evento académico"
     },
@@ -1985,6 +1988,20 @@
     }
   },
   "model": {
+    "featureName": {
+      "total_afternoon_staff": "Personal total de la tarde",
+      "staff_hours_before_15": "Horas de personal antes de las 3:00 pm",
+      "patients_per_morning_staff": "Pacientes por persona a las 7:00 am",
+      "demand_units_est": "Carga de trabajo estimada",
+      "capacity_ratio": "Carga de trabajo frente a capacidad",
+      "day_of_week": "Día de la semana",
+      "is_monday": "Lunes",
+      "is_friday": "Viernes",
+      "week_of_semester": "Semana del semestre",
+      "ot_hours_prev_day": "Horas extra del día anterior",
+      "ot_hours_7d_mean": "Horas extra, promedio de 7 días",
+      "missing": "{name} (sin dato)"
+    },
     "coverage": "El rango del 80 % cubrió {inside} de {days} días registrados ({pct}); objetivo {target}.",
     "loadFailed": "No se pudo cargar el rendimiento",
     "eyebrow": "Datos",

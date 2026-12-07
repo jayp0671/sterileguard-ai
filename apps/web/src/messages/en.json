@@ -547,6 +547,9 @@
     "loading": "Computing staffing scenarios"
   },
   "fields": {
+    "ot_labor_hours": {
+      "label": "Overtime labor-hours past 3:00 PM"
+    },
     "academic_event": {
       "label": "Academic event"
     },
@@ -923,6 +926,20 @@
     }
   },
   "model": {
+    "featureName": {
+      "total_afternoon_staff": "Total afternoon staff",
+      "staff_hours_before_15": "Staff hours before 3:00 PM",
+      "patients_per_morning_staff": "Patients per 7:00 AM staff",
+      "demand_units_est": "Estimated workload",
+      "capacity_ratio": "Workload vs capacity",
+      "day_of_week": "Day of the week",
+      "is_monday": "Monday",
+      "is_friday": "Friday",
+      "week_of_semester": "Week of the semester",
+      "ot_hours_prev_day": "Overtime the day before",
+      "ot_hours_7d_mean": "Overtime, 7-day average",
+      "missing": "{name} (not entered)"
+    },
     "coverage": "The 80% range covered {inside} of {days} logged days ({pct}); target {target}.",
     "loadFailed": "Performance could not be loaded",
     "eyebrow": "Data",

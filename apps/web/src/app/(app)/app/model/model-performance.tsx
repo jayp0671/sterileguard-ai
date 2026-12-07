@@ -41,6 +41,7 @@ import {
   usePerformance,
   useRegistryAction,
 } from "@/hooks/use-performance";
+import { useFieldText } from "@/lib/plan-fields";
 import { useFormats } from "@/lib/use-formats";
 import { cn } from "@/lib/utils";
 import { MonitoringBanner, MonitoringPanel } from "./monitoring-panel";
@@ -360,12 +361,22 @@ export function LiveCharts({ live }: { live: LiveMetrics }) {
   );
 }
 
+/** A model feature in words: plan field labels, then engineered features, then the raw name. */
+export function useFeatureName() {
+  const t = useTranslations("model.featureName");
+  const ft = useFieldText();
+  const one = (name: string): string =>
+    t.has(name) ? t(name) : ft.label(name, name.replaceAll("_", " "));
+  return (name: string) =>
+    name.endsWith("__missing") ? t("missing", { name: one(name.slice(0, -9)) }) : one(name);
+}
+
 function ModelDetails({ model }: { model: ModelCardView }) {
   const t = useTranslations("model");
   const { h, pct } = useNumbers();
-  // Feature identifiers stay as they are (technical names, the same in every language).
+  const featureName = useFeatureName();
   const shap = model.shap_global.map((s) => ({
-    feature: s.feature.replaceAll("_", " "),
+    feature: featureName(s.feature),
     value: s.mean_abs_shap ?? 0,
   }));
   const sets = Object.entries(model.feature_sets);
