@@ -60,7 +60,35 @@ row-level security blocks them.
 | Database and auth | Postgres with RLS, Supabase Auth with TOTP, Storage for models | Supabase |
 | Simulator | SimPy, calibrated with Optuna, 5,000 days | offline |
 | ML | HistGradientBoosting with monotonic constraints, quantile models, calibrated classifier, 7 activation gates | offline, weekly retrain in GitHub Actions |
-| AI agents | NVIDIA NIM: briefing (number guardrail, template fallback), import mapping, translations | hosted API |
+| AI agents | NVIDIA NIM: briefing (number guardrail; a fallback model if the primary hangs, then the template), import mapping, translations | hosted API |
+
+## Usage
+
+The evening before a shift, on the live app:
+
+1. **Supervisor, Plan tomorrow:** check the suggested inputs (patients, staff by start time,
+   equipment), change what you know, then **Finalize plan**.
+2. **Forecast:** **Compute forecast** shows the most likely overtime, its 80% range, the burden
+   category with its probability, the drivers in plain language and the AI briefing.
+3. **Scenarios:** **Run scenarios** scores every staffing option and recommends the smallest change
+   that meets the department's target. **Apply to tomorrow's plan** asks first and recomputes.
+4. **After the shift, technician, Log a shift:** four steps (date, overtime past 3:00 PM, context,
+   review), then **Submit for approval**. Drafts are kept on the device, also offline.
+5. **Supervisor, Shift history:** approve the logged shift; predicted and actual sit side by side.
+6. **Model performance:** accuracy on logged days, drift checks and the model card.
+
+Accounts are invite-only. Course reviewers can ask the team for a demo account.
+
+## Dependencies
+
+| Layer | Needs | Main libraries |
+| --- | --- | --- |
+| Web | Node 24, pnpm | Next.js, React, TanStack Query, next-intl, Recharts, Tailwind, Supabase JS |
+| API and ML | Python 3.12, uv (or pip with `requirements.txt`) | FastAPI, scikit-learn, SHAP, pandas, SimPy, Optuna, psycopg, httpx |
+| Database | Docker (local Supabase) | Postgres 17, pgTAP |
+| AI agents | an NVIDIA NIM API key (optional: without it the app uses templates and manual mapping) | OpenAI-compatible client |
+
+`requirements.txt` lists every Python dependency with its version, exported from `uv.lock`.
 
 ## Run it locally
 
@@ -98,4 +126,23 @@ from `uv.lock`, and a test keeps it current.
 
 ## AI tools used
 
-Claude Code and Codex for implementation, NVIDIA NIM for in-app agents. See the AI usage log.
+Building it:
+
+- **Claude Code (Anthropic)** wrote most of the code, tests and documentation from the team's
+  plan and tickets: features end to end, Playwright journeys, security and accessibility passes,
+  staging bug bashes and release tooling. Every change went through a pull request with CI.
+- The repo is also set up for Codex and other agents through [AGENTS.md](AGENTS.md).
+- The team decided the scope, the domain rules and the data policy and reviewed the work. Every
+  meaningful use is in [docs/ai-usage-log.md](docs/ai-usage-log.md).
+
+Inside the app (NVIDIA NIM, hosted, free tier):
+
+- **Briefing:** `minimaxai/minimax-m3.1-flash`, with `nvidia/nemotron-3.5-lightning-30b-a3b` as a
+  fallback if it hangs. A guardrail rejects any number not in the forecast; otherwise a fixed
+  template answers.
+- **Import mapping** and **translation drafts:** `minimaxai/minimax-m3.1-flash`.
+- Models and settings: [ops/prompts/models.yaml](ops/prompts/models.yaml).
+
+## Demo video and presentation
+
+Links are added here after the final recording (Dec 9).
