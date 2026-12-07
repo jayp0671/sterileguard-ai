@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -23,6 +24,11 @@ PROMPT_VERSION = "v1"
 # client alone can take about 90 s (4 attempts of 20 s plus backoff) when NIM is slow or rate
 # limited, and the forecast page waits on this call.
 DEADLINE_S = 25.0
+# With a fallback model configured (models.yaml `fallbacks`), a live primary that has not
+# answered in this long hands over to the fallback for the rest of the deadline. A primary that
+# fails fast (an error, not a hang) still answers with the template. Replay never falls back,
+# so recorded evals keep testing the primary model.
+PRIMARY_S = 10.0
 MAX_CHARS = 600
 ENDINGS = {"en": "Model estimate.", "es": "Estimación del modelo."}
 CLASS_WORDS = {
@@ -208,17 +214,32 @@ async def generate(
     fallback = template(payload)
     if not client.available:
         return Briefing(fallback, "template", None, PROMPT_VERSION, ["nim_unavailable"])
+    backup = client.config.fallbacks.get(AGENT) if client.mode == "live" else None
+    started = time.monotonic()
     try:
         result = await asyncio.wait_for(
             client.chat(
                 AGENT, PROMPT_VERSION, messages(payload), input_hash=input_hash(client, payload)
             ),
-            deadline_s,
+            min(PRIMARY_S, deadline_s) if backup else deadline_s,
         )
     except NimError:
         return Briefing(fallback, "template", None, PROMPT_VERSION, ["nim_error"])
     except TimeoutError:
-        return Briefing(fallback, "template", None, PROMPT_VERSION, ["nim_timeout"])
+        reason = "nim_timeout"
+        left = deadline_s - (time.monotonic() - started)
+        if not backup or left <= 1:
+            return Briefing(fallback, "template", None, PROMPT_VERSION, [reason])
+        key = cache_key(AGENT, PROMPT_VERSION, backup, payload, str(payload["locale"]))
+        try:
+            result = await asyncio.wait_for(
+                client.chat(AGENT, PROMPT_VERSION, messages(payload), input_hash=key, model=backup),
+                left,
+            )
+        except NimError:
+            return Briefing(fallback, "template", None, PROMPT_VERSION, [reason, "nim_error"])
+        except TimeoutError:
+            return Briefing(fallback, "template", None, PROMPT_VERSION, [reason, "nim_timeout"])
     text = " ".join(result.text.split())
     verdict = check(text, payload, identity_check)
     if not verdict.ok:

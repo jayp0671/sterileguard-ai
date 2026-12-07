@@ -92,6 +92,8 @@ class Config:
     # example thinking off on a reasoning model) and a max_tokens override.
     extra_body: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     max_tokens: Mapping[str, int] = field(default_factory=dict)
+    # Live-only backup model per agent, tried when the primary hangs (see briefing.generate).
+    fallbacks: Mapping[str, str] = field(default_factory=dict)
 
     def model(self, agent: str) -> str:
         if agent not in self.models:
@@ -111,6 +113,7 @@ def load_config(path: Path | None = None) -> Config:
         breaker_open_s=float(raw.get("breaker_open_s", 300)),
         extra_body={k: dict(v) for k, v in (raw.get("extra_body") or {}).items()},
         max_tokens={k: int(v) for k, v in (raw.get("max_tokens") or {}).items()},
+        fallbacks={k: str(v) for k, v in (raw.get("fallbacks") or {}).items()},
     )
 
 
@@ -333,11 +336,18 @@ class NimClient:
         self.sleep = sleep
         self.rng = rng or random.Random()
         self.bucket = TokenBucket(self.config.requests_per_minute, clock, sleep)
-        self.breaker = CircuitBreaker(
-            self.config.breaker_failures, self.config.breaker_open_s, clock
-        )
+        self._clock = clock
+        # One breaker per model: an outage of one model must not block its fallback.
+        self.breakers: dict[str, CircuitBreaker] = {}
         # Replay keeps every request it served, so tests can assert what would have been sent.
         self.requests: list[dict[str, Any]] = []
+
+    def breaker_for(self, model: str) -> CircuitBreaker:
+        if model not in self.breakers:
+            self.breakers[model] = CircuitBreaker(
+                self.config.breaker_failures, self.config.breaker_open_s, self._clock
+            )
+        return self.breakers[model]
 
     @property
     def available(self) -> bool:
@@ -374,8 +384,11 @@ class NimClient:
         input_hash: str,
         temperature: float = 0.2,
         max_tokens: int = 400,
+        model: str | None = None,
     ) -> ChatResult:
-        model = self.config.model(agent)
+        """`model` overrides the agent's model (a fallback); prompt settings stay the agent's."""
+        model = model or self.config.model(agent)
+        breaker = self.breaker_for(model)
         started = time.perf_counter()
         base = {
             "agent": agent,
@@ -402,7 +415,7 @@ class NimClient:
 
         if not self.available:
             raise NimUnavailable("NIM is off (no NIM_API_KEY, or NIM_MODE=off)")
-        if self.breaker.is_open:
+        if breaker.is_open:
             await self._usage(**base, status="breaker_open", latency_ms=0)
             raise NimUnavailable("NIM circuit breaker is open")
 
@@ -424,7 +437,7 @@ class NimClient:
                     await self.sleep(backoff(attempt, self.rng))
                     continue
                 break
-            self.breaker.success()
+            breaker.success()
             latency = int((time.perf_counter() - started) * 1000)
             await self._usage(
                 **base,
@@ -452,7 +465,7 @@ class NimClient:
                 latency_ms=latency,
             )
 
-        self.breaker.failure()
+        breaker.failure()
         status = getattr(last, "status", None)
         await self._usage(
             **base,

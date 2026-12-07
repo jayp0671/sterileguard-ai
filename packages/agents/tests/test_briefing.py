@@ -70,6 +70,42 @@ def test_slow_nim_falls_back_to_the_template_within_the_deadline() -> None:
     assert took < 2
 
 
+class _PrimaryDown:
+    """The primary model hangs; any other model answers with a valid briefing."""
+
+    def __init__(self, primary: str, answer: str) -> None:
+        self.primary, self.answer, self.models = primary, answer, []
+
+    async def complete(self, model: str, messages: list[dict[str, str]], **kw: object) -> object:
+        from sg_agents.nim import Completion
+
+        self.models.append(model)
+        if model == self.primary:
+            await asyncio.sleep(3600)
+        return Completion(text=self.answer, tokens_in=1, tokens_out=1)
+
+
+def test_a_slow_primary_hands_over_to_the_fallback_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(briefing, "PRIMARY_S", 0.2)
+    payload = payloads()[0]
+    client = NimClient(mode="live", api_key="k")
+    primary = client.config.model(briefing.AGENT)
+    backup = client.config.fallbacks[briefing.AGENT]
+    fake = _PrimaryDown(primary, briefing.template(payload))
+    client._transport = fake  # type: ignore[assignment]
+    out = asyncio.run(briefing.generate(client, payload, identity, deadline_s=3))
+    assert out.source == "llm" and out.model == backup
+    assert fake.models == [primary, backup]
+
+
+def test_replay_never_uses_the_fallback_model() -> None:
+    client = NimClient(mode="replay")
+    out = asyncio.run(briefing.generate(client, payloads()[0], identity))
+    assert out.model != client.config.fallbacks[briefing.AGENT]
+
+
 @pytest.mark.parametrize("payload", payloads()[:6], ids=lambda p: f"{p['date']}-{p['locale']}")
 def test_the_template_always_passes_its_own_guardrail(payload: dict[str, object]) -> None:
     assert briefing.check(briefing.template(payload), payload, identity).ok
