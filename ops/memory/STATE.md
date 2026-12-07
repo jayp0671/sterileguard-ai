@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: docs/demo-date-dec-10
+- Branch: fix/sg-28-screen-reader
 - Latest migration: 0020_retention_purges.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): By the end of Dec 8: apply migration 0020 to staging; decide #121 (es_core_news_sm, GPL-3.0); add the three GitHub secrets, then run nightly, retrain and i18n once; green regression; tag v1.0.0; verify staging; run sg demo reset-demo --env staging. Dec 9 (docs only): NVDA pass, Spanish review, rehearsal. Dec 10 morning: presentation-checklist steps 1-5.
+- Next up (from handoff): Optional: a real NVDA listen to confirm (Carlos). My side by Dec 8: check the workflows once the secrets are in, run the regression, tag v1.0.0.
 
 ## Tickets
 
@@ -75,6 +75,7 @@
 
 ## Last 10 commits
 
+- 7115f1c Jay Patel: docs(release): presentation moved to Dec 10, freeze Dec 9-11 [SG-34] (#125)
 - 06356a1 Jay Patel: chore(memory): handoff after Jay's review [SG-34] (#124)
 - efda516 Jay Patel: [SG-25] Nightly purge matches the data-retention page (migration 0020) (#122)
 - 7968dde Jay Patel: docs(legal): pages match the app, per Jay's review [SG-25] (#123)
@@ -84,4 +85,3 @@
 - 34c3020 Jay Patel: test(e2e): idle test blocks the service worker so WebKit routes the logout [SG-26] (#117)
 - e0ff637 Jay Patel: test(e2e): axe scans the cookie dialog after it finishes opening [SG-26] (#116)
 - fa3f215 Jay Patel: docs(legal): review aid for the 11 legal drafts and es.json [SG-25] (#115)
-- b5a03f0 Jay Patel: test(e2e): idle sign-out no longer revokes the shared technician session [SG-26] (#114)

@@ -92,6 +92,21 @@ describe("ShiftForm", () => {
     expect(window.localStorage.getItem(`sg.shift-draft.${DEPT}`)).toBeNull();
   });
 
+  it("moves focus to the new step's heading after Next and Back", () => {
+    setup();
+    renderForm();
+    const first = screen.getByRole("heading", { level: 2, name: "Step 1: Date" });
+    expect(document.activeElement).not.toBe(first);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 2, name: "Step 2: Overtime" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 2, name: "Step 1: Date" }),
+    );
+  });
+
   it("recovers an unsent draft from this device", () => {
     setup();
     saveDraft(DEPT, {

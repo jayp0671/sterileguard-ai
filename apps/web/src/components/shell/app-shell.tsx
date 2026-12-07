@@ -336,11 +336,35 @@ function CommandPalette({
   );
 }
 
+/**
+ * Each page gets its own tab title ("Plan tomorrow · SterileGuard AI"), the first thing a screen
+ * reader announces after navigation (WCAG 2.4.2). Pages are client components, so the title
+ * comes from the active nav item instead of route metadata.
+ */
+function usePageTitle(sections: NavSection[]) {
+  const pathname = usePathname();
+  const t = useTranslations("shell");
+  const tn = useTranslations("nav");
+  const items = sections.flatMap((section) => section.items);
+  const match = items
+    .filter((item) => (item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href)))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const page = match
+    ? tn(navKey(match.label))
+    : pathname.startsWith("/app/settings")
+      ? t("settings")
+      : null;
+  useEffect(() => {
+    document.title = page ? `${page} · SterileGuard AI` : "SterileGuard AI";
+  }, [page]);
+}
+
 function ShellFrame({ children, failed }: { children: ReactNode; failed: boolean }) {
   const { roles, me } = useDepartment();
   const t = useTranslations("shell");
   useLocaleFromProfile(me?.locale);
   const sections = navFor(roles, { showDevOnly });
+  usePageTitle(sections);
   const [collapsed, setCollapsed] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);

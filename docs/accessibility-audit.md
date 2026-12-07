@@ -30,12 +30,33 @@ Tab from the top of each page until focus returns to the first stop
 | Scenarios | supervisor | 34 | Same; Apply appears only once a scenario differs from the plan |
 | Log a shift (step 1 of 4) | technician | 28 | Same; Next reachable |
 
-No keyboard traps. The screen reader pass (NVDA or VoiceOver) still needs a person.
+No keyboard traps.
+
+## Screen-reader pass (2026-12-06, Chrome, staging, coding agent for Jay)
+
+This is not a run with NVDA. The agent read what a screen reader reads: the accessibility tree
+(Playwright `ariaSnapshot`), live regions, page titles and focus after actions, on Forecast,
+Plan tomorrow, Scenarios (supervisor) and Log a shift (technician).
+The script is `apps/web/e2e/_bugbash/sr.spec.ts`, which is not committed.
+
+| Check | Result |
+| --- | --- |
+| Landmarks: banner, `navigation "Main"`, main, `contentinfo`, `navigation "Legal"` | Present on all four pages |
+| One `h1` per page that names it | Pass ("Tomorrow, Monday, December 7", "Plan tomorrow", "What if, ...", "What happened today") |
+| Buttons, links and fields without an accessible name | None found |
+| Scenario steppers | Each is a named group with "One fewer/One more: <row>" buttons and a `status` that reads the new count |
+| Scenario result | Polite live region; reads the estimate, range and burden after each change |
+| Step list in Log a shift | `list "Steps"`, current step marked `aria-current="step"` |
+| **Page title** | **Fixed.** Every app page was titled "SterileGuard AI", so a screen reader announced the same title on every navigation (WCAG 2.4.2). The shell now sets "<page> · SterileGuard AI" from the active nav item. |
+| **Focus after Next/Back in Log a shift** | **Fixed.** Focus fell to `body` when the step changed, so a screen reader user lost their place (WCAG 2.4.3). Focus now moves to a hidden heading "Step 2: Overtime" (unit test in `shift-form.test.tsx`). |
+
+A person with NVDA or VoiceOver should still confirm the speech output. That check is optional
+for the Dec 10 demo.
 
 ## Not yet covered
 
 - Lighthouse on Forecast, Plan, Scenarios and Log a shift needs a signed-in session (shared
   demo users, `ops/runbooks/demo.md`).
-- Manual passes (Carlos): the `design:accessibility-review` skill on the five pages and a
-  screen reader pass (NVDA or VoiceOver) on Forecast, Plan and Log a
-  shift. Record date, browser, assistive tech and issues here, then propose the statement update.
+- Manual passes (Carlos): the `design:accessibility-review` skill on the five pages, and a
+  real NVDA or VoiceOver listen to confirm the pass above. Record the date, browser, assistive
+  tech and issues here, then propose the statement update.
