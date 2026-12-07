@@ -6,7 +6,7 @@ never add a card or pick a paid plan. About 60 to 90 minutes the first time.
 
 Production = Supabase project `sterileguard-ai-prod` + Render service `sterileguard-api-prod`
 + Vercel project `sterileguard-ai-prod`, all built from the `release` branch, which only moves
-to a tagged commit. Staging keeps following `main` and stays the fallback for the Dec 16 demo.
+to a tagged commit. Staging keeps following `main` and stays the fallback for the Dec 10 demo.
 
 Run every command in the **main checkout** (`C:\Users\JayVe\OneDrive - stevens.edu\sterileguard-ai`),
 which has `.env`. The names to fill are in `.env.production.example`; values never go in git.
@@ -177,7 +177,7 @@ performance if needed. The database is never rolled back: write a forward-fix mi
 
 ## Demo-safety freeze (ADR-0020)
 
-- Dec 12 00:00 to Dec 17 00:00 New York: `freeze.yml` fails code PRs without the
-  `release-fix` label. Docs-only PRs pass until Dec 15. Nothing merges Dec 15 and 16.
-- Do not move `release`, change env vars, or activate another model between Dec 12 and the
+- Dec 9 00:00 to Dec 11 00:00 New York (demo Dec 10): `freeze.yml` fails code PRs without the
+  `release-fix` label. Docs-only PRs pass until Dec 10. Nothing merges on Dec 10.
+- Do not move `release`, change env vars, or activate another model between Dec 9 and the
   presentation unless a P0 bug forces it; if it does, use the rollback above.

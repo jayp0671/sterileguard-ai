@@ -1,9 +1,9 @@
 name: freeze
 
-# SG-34, ADR-0020: demo-safety freeze around the Dec 16, 2026 final presentation.
-# From Dec 12 00:00 to Dec 17 00:00 New York time, a PR that changes anything outside docs/,
+# SG-34, ADR-0020: demo-safety freeze around the Dec 10, 2026 final presentation
+# (moved from Dec 16 on Dec 6). From Dec 9 00:00 to Dec 11 00:00 New York time, a PR that changes anything outside docs/,
 # ops/memory/, ops/reports/ or *.md fails this check unless it has the `release-fix` label (P0
-# fixes only). Docs-only PRs pass until Dec 15 00:00; from then until Dec 17 nothing passes
+# fixes only). Docs-only PRs pass until Dec 10 00:00; on Dec 10 nothing passes
 # without the label. Outside the window the check always passes.
 
 on:
@@ -24,9 +24,9 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          FREEZE_START: "2026-12-12T00:00:00-05:00"
-          DOCS_UNTIL: "2026-12-15T00:00:00-05:00"
-          FREEZE_END: "2026-12-17T00:00:00-05:00"
+          FREEZE_START: "2026-12-09T00:00:00-05:00"
+          DOCS_UNTIL: "2026-12-10T00:00:00-05:00"
+          FREEZE_END: "2026-12-11T00:00:00-05:00"
         run: |
           now=$(date -u +%s)
           start=$(date -u -d "$FREEZE_START" +%s)
@@ -41,10 +41,10 @@ jobs:
           code=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' \
             | grep -vE '^(docs/|ops/memory/|ops/reports/)|\.md$' || true)
           if [ -z "$code" ] && [ "$now" -lt "$docs_until" ]; then
-            echo "Docs-only change before Dec 15: allowed." >> "$GITHUB_STEP_SUMMARY"; exit 0
+            echo "Docs-only change before Dec 10: allowed." >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           {
-            echo "Demo-safety freeze until Dec 17 (ADR-0020). Merge after the presentation, or"
+            echo "Demo-safety freeze until Dec 11 (ADR-0020). Merge after the presentation, or"
             echo "label the PR release-fix if it fixes a P0 bug."
             if [ -n "$code" ]; then echo; echo "Code files:"; echo "$code" | head -50; fi
           } | tee -a "$GITHUB_STEP_SUMMARY"

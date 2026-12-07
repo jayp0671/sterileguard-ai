@@ -2,7 +2,10 @@
 
 Agent-written checklist for Jay. Nothing here needs code; every row needs a person, a key or an account.
 
-## Before the presentation (Dec 16, moved from Dec 4), in order
+## Before the presentation (Dec 10; moved from Dec 4, then Dec 16), in order
+
+Have everything ready by the end of Dec 8: code freezes on Dec 9 (ADR-0020).
+
 
 1. **Wake staging 10 minutes before you present** (Render sleeps after 15 idle minutes):
    open https://sterileguard-api.onrender.com/ready until it says `"status": "ready"`, then
@@ -35,4 +38,4 @@ Agent-written checklist for Jay. Nothing here needs code; every row needs a pers
 | 7 | A person reviews the 11 legal drafts and the Spanish `es.json` | apps/web/src/content/legal/en, apps/web/src/messages/es.json | Release (SG-25, SG-27) |
 | 8 | Review ADRs 0010-0015 (proposed) | docs/adr | Hard rule 7 |
 | 9 | Decide SG-29 real data with Leo (team stayed on mock data) | ClickUp SG-29 | Thresholds, sim-to-real |
-| 10 | After Dec 16: set `CSP_MODE=enforce` only after the nonce work (ADR-0013); review Dependabot majors | Vercel env, GitHub PRs | SG-28 |
+| 10 | After Dec 10: set `CSP_MODE=enforce` only after the nonce work (ADR-0013); review Dependabot majors | Vercel env, GitHub PRs | SG-28 |
