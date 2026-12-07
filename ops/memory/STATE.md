@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: fix/sg-28-screen-reader
+- Branch: feat/sg-27-en-es-only
 - Latest migration: 0020_retention_purges.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Optional: a real NVDA listen to confirm (Carlos). My side by Dec 8: check the workflows once the secrets are in, run the regression, tag v1.0.0.
+- Next up (from handoff): Jay to approve the legal wording for accessibility.md and ai-transparency.md. Re-check NIM speed (sg agents ping) on Dec 8 before the demo.
 
 ## Tickets
 
@@ -75,6 +75,8 @@
 
 ## Last 10 commits
 
+- 8dfba77 Jay Patel: fix(web): keep the page title after a full load [SG-28] (#127)
+- 676afbe Jay Patel: fix(web): page titles and step focus for screen readers [SG-28] (#126)
 - 7115f1c Jay Patel: docs(release): presentation moved to Dec 10, freeze Dec 9-11 [SG-34] (#125)
 - 06356a1 Jay Patel: chore(memory): handoff after Jay's review [SG-34] (#124)
 - efda516 Jay Patel: [SG-25] Nightly purge matches the data-retention page (migration 0020) (#122)
@@ -83,5 +85,3 @@
 - 81da454 Jay Patel: docs(adr): Jay accepts ADRs 0003-0022 via the review sheet [SG-34] (#118)
 - 6d6e1cc Jay Patel: [SG-34] Hardening docs: regression rows, keyboard pass, ADR-0022, ADR review sheet, handoff (#113)
 - 34c3020 Jay Patel: test(e2e): idle test blocks the service worker so WebKit routes the logout [SG-26] (#117)
-- e0ff637 Jay Patel: test(e2e): axe scans the cookie dialog after it finishes opening [SG-26] (#116)
-- fa3f215 Jay Patel: docs(legal): review aid for the 11 legal drafts and es.json [SG-25] (#115)

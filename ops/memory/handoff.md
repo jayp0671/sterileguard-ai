@@ -308,3 +308,9 @@ Add entries with `sg memory handoff --ticket SG-XX --done "..." --next "..." --g
 - Done: Screen-reader pass by the agent (accessibility tree, live regions, titles, focus) on Forecast, Plan, Scenarios and Log a shift on staging. Fixed two problems: every app page had the same title (WCAG 2.4.2), and focus was lost after Next/Back in Log a shift (2.4.3). Jay dropped the Spanish human review (Dec 6): es.json stays a machine-translated draft, labelled as one, and the demo says so.
 - Next: Optional: a real NVDA listen to confirm (Carlos). My side by Dec 8: check the workflows once the secrets are in, run the regression, tag v1.0.0.
 - Gotchas: none
+
+## 2026-12-06 · Claude (for Jay) · SG-27
+
+- Done: Only English and Spanish are offered now (ENABLED_LOCALES, ADR-0019 update). The 12 partial languages showed about 7% translated text. i18n.yml failed on Dec 6 because NIM minimax was slow (29 s per call); nightly and retrain passed with Jay's new secrets.
+- Next: Jay to approve the legal wording for accessibility.md and ai-transparency.md. Re-check NIM speed (sg agents ping) on Dec 8 before the demo.
+- Gotchas: none

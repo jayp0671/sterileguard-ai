@@ -25,6 +25,14 @@ export const LOCALES = [
   "ru",
 ] as const;
 export type Locale = (typeof LOCALES)[number];
+
+/**
+ * Languages offered in the app (Jay, 2026-12-06, ADR-0019 update). The other 12 message files
+ * cover about 7% of the screens and showed mostly English, so they are switched off for the
+ * Dec 10 demo. Their files stay; add a locale back here once its file is complete.
+ * A cookie, profile or Accept-Language for a switched-off language resolves to English.
+ */
+export const ENABLED_LOCALES: readonly Locale[] = ["en", "es"];
 export const DEFAULT_LOCALE: Locale = "en";
 export const PSEUDO_LOCALE = "xx";
 export const LOCALE_COOKIE = "NEXT_LOCALE";
@@ -66,16 +74,22 @@ export function isReviewed(locale: Locale): boolean {
 
 /** The switcher's two groups: reviewed languages, then machine-translated drafts. */
 export const LOCALE_GROUPS = {
-  reviewed: LOCALES.filter((l) => REVIEWED_LOCALES.includes(l)),
-  machine: LOCALES.filter((l) => !REVIEWED_LOCALES.includes(l)),
+  reviewed: ENABLED_LOCALES.filter((l) => REVIEWED_LOCALES.includes(l)),
+  machine: ENABLED_LOCALES.filter((l) => !REVIEWED_LOCALES.includes(l)),
 } as const;
 
-export function isLocale(value: unknown): value is Locale {
-  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+export function isLocale(
+  value: unknown,
+  among: readonly Locale[] = ENABLED_LOCALES,
+): value is Locale {
+  return typeof value === "string" && (among as readonly string[]).includes(value);
 }
 
 /** Best match from an Accept-Language header ("es-MX,es;q=0.9,en;q=0.8" -> "es"). */
-export function fromAcceptLanguage(header: string | null | undefined): Locale | null {
+export function fromAcceptLanguage(
+  header: string | null | undefined,
+  among: readonly Locale[] = ENABLED_LOCALES,
+): Locale | null {
   if (!header) return null;
   const ranked = header
     .split(",")
@@ -87,11 +101,11 @@ export function fromAcceptLanguage(header: string | null | undefined): Locale | 
     .filter((x) => x.tag && Number.isFinite(x.q) && x.q > 0)
     .sort((a, b) => b.q - a.q);
   for (const { tag } of ranked) {
-    const exact = LOCALES.find((l) => l.toLowerCase() === tag);
+    const exact = among.find((l) => l.toLowerCase() === tag);
     if (exact) return exact;
     const base = tag.split("-")[0];
-    if (base === "zh") return "zh-CN";
-    if (isLocale(base)) return base;
+    if (base === "zh" && among.includes("zh-CN")) return "zh-CN";
+    if (isLocale(base, among)) return base;
   }
   return null;
 }
@@ -100,10 +114,12 @@ export function resolveLocale(input: {
   cookie?: string | null;
   acceptLanguage?: string | null;
   allowPseudo?: boolean;
+  among?: readonly Locale[];
 }): Locale | typeof PSEUDO_LOCALE {
+  const among = input.among ?? ENABLED_LOCALES;
   if (input.allowPseudo && input.cookie === PSEUDO_LOCALE) return PSEUDO_LOCALE;
-  if (isLocale(input.cookie)) return input.cookie;
-  return fromAcceptLanguage(input.acceptLanguage) ?? DEFAULT_LOCALE;
+  if (isLocale(input.cookie, among)) return input.cookie;
+  return fromAcceptLanguage(input.acceptLanguage, among) ?? DEFAULT_LOCALE;
 }
 
 type Tree = { [key: string]: string | Tree };
