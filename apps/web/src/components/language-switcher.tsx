@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useId, useTransition } from "react";
+import { useCallback, useEffect, useId, useRef, useTransition } from "react";
 import {
   directionOf,
   isLocale,
@@ -40,13 +40,18 @@ export function useSwitchLocale(userId?: string) {
 
 /**
  * Profile first (SG-27 resolution order): after sign-in, if the saved profile language differs
- * from the cookie, adopt the profile's and re-render once.
+ * from the cookie, adopt the profile's and re-render once. Only once per profile value: a switch
+ * made afterwards (footer or account menu) must not be undone by a profile that is still loading
+ * or was read before the switch.
  */
 export function useLocaleFromProfile(profileLocale: string | undefined) {
   const current = useLocale();
   const router = useRouter();
+  const adopted = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!isLocale(profileLocale) || profileLocale === current) return;
+    if (!isLocale(profileLocale) || adopted.current === profileLocale) return;
+    adopted.current = profileLocale;
+    if (profileLocale === current) return;
     writeLocaleCookie(profileLocale);
     router.refresh();
   }, [profileLocale, current, router]);
