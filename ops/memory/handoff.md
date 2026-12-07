@@ -314,3 +314,9 @@ Add entries with `sg memory handoff --ticket SG-XX --done "..." --next "..." --g
 - Done: Only English and Spanish are offered now (ENABLED_LOCALES, ADR-0019 update). The 12 partial languages showed about 7% translated text. i18n.yml failed on Dec 6 because NIM minimax was slow (29 s per call); nightly and retrain passed with Jay's new secrets.
 - Next: Jay to approve the legal wording for accessibility.md and ai-transparency.md. Re-check NIM speed (sg agents ping) on Dec 8 before the demo.
 - Gotchas: none
+
+## 2026-12-07 · jayp0671 · SG-26/SG-27/SG-29 final polish
+
+- Done: Fixed the final-walkthrough issues on staging: language switch reverted (#135, #140: footer picker saves to the profile, page choice wins over a late profile read); Log a shift step 4 false 'already logged' 409 from a stale autosave closure, premature 'Submitting', raw path in the message (#136); Model page 'Real-world accuracy/Real days' now 'logged days', stored model-card limitation shown in current wording via sg_ml.registry.current_limitations (#137); SHAP chart and import mapping in plain words (#138); i18n.yml translates only es and es source hashes refreshed so main stays green and Render deploys (#139). Verified on staging: Spanish sticks across page loads; step 4 POST then PATCH, no 409.
+- Next: Jay records the final video before the Dec 9 freeze from the updated script; video link into README and release notes; freeze starts Dec 9 00:00 ET
+- Gotchas: Console 404 on /app is GET /v1/forecasts/next-day before tomorrow's forecast exists (expected). The Model page's 20 logged days are simulated demo entries (ADR-0021).

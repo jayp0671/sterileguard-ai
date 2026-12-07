@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: feat/sg-27-en-es-only
+- Branch: chore/sg-26-final-polish-handoff
 - Latest migration: 0020_retention_purges.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Jay to approve the legal wording for accessibility.md and ai-transparency.md. Re-check NIM speed (sg agents ping) on Dec 8 before the demo.
+- Next up (from handoff): Jay records the final video before the Dec 9 freeze from the updated script; video link into README and release notes; freeze starts Dec 9 00:00 ET
 
 ## Tickets
 
@@ -75,13 +75,13 @@
 
 ## Last 10 commits
 
-- 8dfba77 Jay Patel: fix(web): keep the page title after a full load [SG-28] (#127)
-- 676afbe Jay Patel: fix(web): page titles and step focus for screen readers [SG-28] (#126)
-- 7115f1c Jay Patel: docs(release): presentation moved to Dec 10, freeze Dec 9-11 [SG-34] (#125)
-- 06356a1 Jay Patel: chore(memory): handoff after Jay's review [SG-34] (#124)
-- efda516 Jay Patel: [SG-25] Nightly purge matches the data-retention page (migration 0020) (#122)
-- 7968dde Jay Patel: docs(legal): pages match the app, per Jay's review [SG-25] (#123)
-- 7be2eec Jay Patel: fix(db): local auth config matches hosted, per ADR-0022 [SG-26] (#119)
-- 81da454 Jay Patel: docs(adr): Jay accepts ADRs 0003-0022 via the review sheet [SG-34] (#118)
-- 6d6e1cc Jay Patel: [SG-34] Hardening docs: regression rows, keyboard pass, ADR-0022, ADR review sheet, handoff (#113)
-- 34c3020 Jay Patel: test(e2e): idle test blocks the service worker so WebKit routes the logout [SG-26] (#117)
+- 908ccf2 Jay Patel: fix(web): the footer language picker saves to the profile when signed in [SG-27] (#140)
+- b8b13af Jay Patel: [SG-27] Model features and the overtime field read in words (#138)
+- 0d2396e Jay Patel: ci(i18n): translate only enabled languages; Spanish hashes current [SG-27] (#139)
+- 7575357 Jay Patel: fix(web): Model page says logged days, not real-world [SG-29] (#137)
+- 58def03 Jay Patel: fix(web): an edit during the first draft save does not log the shift twice [SG-26] (#136)
+- 338b47c Jay Patel: fix(web): a language switch is not undone by the profile [SG-27] (#135)
+- 8593550 Jay Patel: build: requirements.txt exported from uv.lock, with a freshness test [SG-36] (#133)
+- a4a9847 Jay Patel: docs: README final pass for v1.0.0 [SG-36] (#134)
+- 8a22d74 Jay Patel: chore(release): v1.0.0 notes and final regression [SG-34] (#132)
+- 83823cf Jay Patel: chore: drop local vexp hooks committed by mistake in #129 (#131)
