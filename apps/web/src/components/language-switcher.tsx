@@ -18,17 +18,29 @@ export function writeLocaleCookie(locale: string): void {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE_S}; samesite=lax`;
 }
 
+// A language picked on this page wins over a profile that loads afterwards.
+let chosenOnThisPage: string | null = null;
+/** Tests only. */
+export function forgetLocaleChoice(): void {
+  chosenOnThisPage = null;
+}
+
 /** Change the language: cookie now, profile too when signed in, then re-render on the server. */
 export function useSwitchLocale(userId?: string) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const switchTo = useCallback(
     (locale: Locale) => {
+      chosenOnThisPage = locale;
       writeLocaleCookie(locale);
       start(async () => {
-        if (userId) {
+        const supabase = createClient();
+        // The footer picker does not know the user: a signed-in session saves to the profile
+        // too, or the next page load would bring the profile's language back.
+        const id = userId ?? (await supabase.auth.getSession()).data.session?.user.id;
+        if (id) {
           // RLS lets users update only their own profile row (0001_tenancy).
-          await createClient().from("profiles").update({ locale }).eq("user_id", userId);
+          await supabase.from("profiles").update({ locale }).eq("user_id", id);
         }
         router.refresh();
       });
@@ -49,7 +61,7 @@ export function useLocaleFromProfile(profileLocale: string | undefined) {
   const router = useRouter();
   const adopted = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!isLocale(profileLocale) || adopted.current === profileLocale) return;
+    if (!isLocale(profileLocale) || chosenOnThisPage || adopted.current === profileLocale) return;
     adopted.current = profileLocale;
     if (profileLocale === current) return;
     writeLocaleCookie(profileLocale);
