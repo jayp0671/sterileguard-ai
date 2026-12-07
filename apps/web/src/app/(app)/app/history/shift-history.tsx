@@ -99,6 +99,8 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
   const shifts = useShifts(departmentId, filters);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmBulk, setConfirmBulk] = useState(false);
+  // The rows being confirmed, kept while the dialog closes (it read "Approve 0 shifts?").
+  const [confirming, setConfirming] = useState<string[]>([]);
   const [reauth, setReauth] = useState(false);
   const open = params.get("shift");
   const setOpen = (id: string | null) =>
@@ -207,7 +209,7 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
   }, [isLead, selected, t, h, signed, roleLabel]);
 
   async function approveSelected() {
-    const ids = [...selected];
+    const ids = confirming;
     const results = await Promise.allSettled(
       ids.map((id) => transition.mutateAsync({ id, action: "approve" })),
     );
@@ -292,7 +294,10 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
           <Button
             className="ms-auto min-h-11"
             disabled={selected.size === 0}
-            onClick={() => setConfirmBulk(true)}
+            onClick={() => {
+              setConfirming([...selected]);
+              setConfirmBulk(true);
+            }}
           >
             <CheckCheck aria-hidden /> {t("approveSelected", { count: selected.size })}
           </Button>
@@ -321,12 +326,12 @@ export function ShiftHistory({ departmentId, roles }: { departmentId: string; ro
       <Dialog open={confirmBulk} onOpenChange={setConfirmBulk}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("approveTitle", { count: selected.size })}</DialogTitle>
+            <DialogTitle>{t("approveTitle", { count: confirming.length })}</DialogTitle>
             <DialogDescription>{t("approveDescription")}</DialogDescription>
           </DialogHeader>
           <ul className="flex flex-col gap-1 text-sm">
             {data
-              .filter((s) => selected.has(s.id))
+              .filter((s) => confirming.includes(s.id))
               .map((s) => (
                 <li key={s.id} className="tabular">
                   {t("dayHours", { date: s.shift_date, hours: h(s.ot_labor_hours) })}

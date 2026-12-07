@@ -90,4 +90,16 @@ describe("ShiftHistory", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(approved).toEqual(["a"]));
   });
+
+  it("keeps the count in the dialog title while it closes", async () => {
+    setup();
+    renderHistory(["supervisor"]);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select 2026-10-30" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve selected (1)" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Approve 1 shift?");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(screen.queryByText("Approve 0 shifts?")).not.toBeInTheDocument());
+    expect(screen.queryByText(/Approve 0 shifts/)).not.toBeInTheDocument();
+  });
 });
