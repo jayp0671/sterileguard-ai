@@ -137,9 +137,9 @@ Building it:
 
 Inside the app (NVIDIA NIM, hosted, free tier):
 
-- **Briefing:** `minimaxai/minimax-m3.1-flash`, with `nvidia/nemotron-3.5-lightning-30b-a3b` as a
-  fallback if it hangs. A guardrail rejects any number not in the forecast; otherwise a fixed
-  template answers.
+- **Briefing:** `nvidia/nemotron-3.5-lightning-30b-a3b`, with `minimaxai/minimax-m3.1-flash` as a
+  fallback if it hangs ([ADR-0023](docs/adr/0023-briefing-primary-model-nemotron.md)). A
+  guardrail rejects any number not in the forecast; otherwise a fixed template answers.
 - **Import mapping** and **translation drafts:** `minimaxai/minimax-m3.1-flash`.
 - Models and settings: [ops/prompts/models.yaml](ops/prompts/models.yaml).
 

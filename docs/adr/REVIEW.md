@@ -27,3 +27,4 @@ Recommendation was: accept (each matches what is merged, tested and green on sta
 | [x] | 0020 demo freeze | Freeze Dec 12-17; demo runs on staging (decided Dec 5) | Jay |
 | [x] | 0021 demo data source | The demo department's own entries are labelled simulated, never real | Jay |
 | [x] | 0022 local auth config | Local Supabase gets the hosted auth behaviour with the CLI 3 keys (diff in the ADR) | Jay (then apply) |
+| [ ] | 0023 briefing model | Nemotron writes the briefing with prompt v2 (one language, one ending); minimax becomes the fallback | Jay |

@@ -19,7 +19,7 @@ from typing import Any, Literal
 from sg_agents.nim import NimClient, NimError, cache_key, canonical, load_prompt
 
 AGENT = "briefing"
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 # The whole LLM attempt, retries included, gets this long; then the template answers. The
 # client alone can take about 90 s (4 attempts of 20 s plus backoff) when NIM is slow or rate
 # limited, and the forecast page waits on this call.
@@ -31,6 +31,7 @@ DEADLINE_S = 25.0
 PRIMARY_S = 10.0
 MAX_CHARS = 600
 ENDINGS = {"en": "Model estimate.", "es": "Estimación del modelo."}
+LANGUAGES = {"en": "English", "es": "Spanish"}
 CLASS_WORDS = {
     "en": {"low": "low", "moderate": "moderate", "high": "high"},
     "es": {"low": "baja", "moderate": "moderada", "high": "alta"},
@@ -199,7 +200,15 @@ def input_hash(client: NimClient, payload: Mapping[str, Any]) -> str:
 
 
 def messages(payload: Mapping[str, Any]) -> list[dict[str, str]]:
-    prompt = load_prompt(AGENT, PROMPT_VERSION).replace("{input_json}", canonical(payload))
+    # The prompt names one language and one ending, not a choice: given both endings, nemotron
+    # ended most Spanish briefings with the English one (2026-12-07).
+    locale = str(payload.get("locale", "en"))
+    prompt = (
+        load_prompt(AGENT, PROMPT_VERSION)
+        .replace("{language}", LANGUAGES.get(locale, LANGUAGES["en"]))
+        .replace("{ending}", ENDINGS.get(locale, ENDINGS["en"]))
+        .replace("{input_json}", canonical(payload))
+    )
     return [{"role": "user", "content": prompt}]
 
 

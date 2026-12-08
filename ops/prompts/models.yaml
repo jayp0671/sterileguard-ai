@@ -5,10 +5,13 @@
 # listed chat model that followed the exact-number, fixed-ending instruction; the
 # reasoning models (nemotron-3.5, kimi, mistral-large-4) returned empty content. NVIDIA retires
 # models often: run `uv run sg agents ping` before a demo.
+# 2026-12-07 (ADR 0023): the briefing moved to nemotron-3.5-lightning with thinking off and
+# prompt v2. Minimax hung for hours on Dec 7; nemotron with prompt v2 passed the guardrail on
+# 118 of 120 live first-try golden calls (en 60/60, es 58/60) in about 2 s.
 # The hosted chat schema has no response_format, so JSON answers are parsed and validated.
 base_url: https://integrate.api.nvidia.com/v1
 models:
-  briefing: minimaxai/minimax-m3.1-flash
+  briefing: nvidia/nemotron-3.5-lightning-30b-a3b
   mapping: minimaxai/minimax-m3.1-flash
   translation: minimaxai/minimax-m3.1-flash
   coding: poolside/laguna-xs-2.1
@@ -23,12 +26,11 @@ max_tokens:
   briefing: 600
 # Below the roughly 40 requests/minute free limit. NVIDIA also returns 429 to back-to-back
 # calls on one model; the client retries those with backoff.
-# Live only: answers the briefing when minimax has not answered in 10 s (2026-12-07: minimax
-# hung on every call for hours). With thinking off (the briefing extra_body above) it passed the
-# guardrail on 9 of 10 English golden cases in about 1 s; Spanish answers missed the fixed
-# ending, so Spanish then falls back to the template. Replay evals never use it.
+# Live only: answers the briefing when the primary has not answered in 10 s. Minimax was the
+# primary until 2026-12-07 and still answers well when it is not overloaded. Replay evals never
+# use the fallback.
 fallbacks:
-  briefing: nvidia/nemotron-3.5-lightning-30b-a3b
+  briefing: minimaxai/minimax-m3.1-flash
 requests_per_minute: 30
 timeout_s: 20
 max_retries: 3

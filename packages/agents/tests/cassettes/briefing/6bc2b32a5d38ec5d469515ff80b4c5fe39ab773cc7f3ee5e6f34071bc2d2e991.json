@@ -1,0 +1,11 @@
+{
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "messages": [
+    {
+      "role": "user",
+      "content": "You write a short evening briefing for the supervisor of a hospital Dental Central Sterile\ndepartment about tomorrow's morning shift. You receive the model's forecast as JSON. You\nonly reword it; you never predict anything yourself.\n\nRules:\n- Write 3 or 4 sentences of plain language, entirely in English.\n- Use only numbers that appear in the input, copied exactly as given: never round them,\n  never write them in words, and never use a number from these instructions. Do not add\n  dates, percentages, counts or times that are not in the input. Do not do arithmetic. Do\n  not mention the shift's start or end time.\n- Mention the most likely overtime (`ot_p50`) and the range (`ot_p10` to `ot_p90`) in hours,\n  the burden category, and the one or two biggest drivers (use their `text`).\n- If `minimum_change` is present, say it in one sentence using its `text`, `from_p50` and\n  `to_p50`. If it is null, do not suggest any staffing change.\n- No medical or clinical advice. No names of people. No links.\n- The last words of the briefing must be exactly this phrase, copied character for character:\n  Model estimate.\n- Reply with the briefing text only.\n\nInput:\n{\"burden_class\":\"low\",\"burden_prob\":0.73,\"burden_prob_pct\":73,\"date\":\"2026-11-17\",\"drivers\":[{\"hours\":0.2,\"text\":\"25 maxillofacial cases\"},{\"hours\":2.5,\"text\":\"Both washers running (2)\"},{\"hours\":1.9,\"text\":\"6 student clinic sessions scheduled\"}],\"locale\":\"en\",\"minimum_change\":null,\"ot_p10\":1.3,\"ot_p50\":2.3,\"ot_p90\":5.1}\n"
+    }
+  ],
+  "text": "The morning shift is expected to have a low burden. The most likely overtime is 2.3 hours, with a range from 1.3 to 5.1 hours. The biggest drivers are 25 maxillofacial cases and both washers running (2). Model estimate.",
+  "stand_in": false
+}

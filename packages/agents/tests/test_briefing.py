@@ -169,3 +169,15 @@ def test_property_no_briefing_ever_contains_an_invented_number(case, locale, inv
     # And whatever generate() returns only ever holds input numbers.
     for n in briefing.numbers_in(briefing.template(payload)):
         assert round(n, 6) in allowed
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_the_prompt_names_one_language_and_one_ending(locale: str) -> None:
+    # Prompt v2 (ADR-0023): offered both endings, nemotron ended Spanish briefings in English.
+    payload = briefing.build_input(BRIEFING_CASES[0], locale)  # type: ignore[arg-type]
+    prompt = briefing.messages(payload)[0]["content"]
+    other = next(loc for loc in LOCALES if loc != locale)
+    assert briefing.LANGUAGES[locale] in prompt
+    assert briefing.ENDINGS[locale] in prompt and briefing.ENDINGS[other] not in prompt
+    assert "{language}" not in prompt and "{ending}" not in prompt
+    assert "{input_json}" not in prompt and briefing.canonical(payload) in prompt
