@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: chore/final-handoff-dec7
+- Branch: sg-23/nemotron-primary
 - Latest migration: 0020_retention_purges.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Team: narrate over the demo video from the cue sheet; email the 10-minute presentation video by Dec 9 11:59 PM ET; fill in team contributions and sign the pledge in the report; add the demo video link to the README; Canvas package by Dec 16 11:59 PM ET. Before the live demo: wake Render /ready, sg demo reset-demo --env staging, compute the forecast once so the briefing is cached.
+- Next up (from handoff): Jay: review ADR-0023 in docs/adr/REVIEW.md and the PR; merge before the Dec 9 00:00 freeze. After the Render deploy: compute the forecast once in English and Spanish so both briefings are cached (the cache key includes model and prompt version, so old entries miss once); a fresh briefing should take about 2 s and be labeled AI. Demo script/deck lines saying the briefing takes about 12 s are now out of date. Later: fallbacks for mapping and translation (still minimax only); sg agents ping does not ping fallback models.
 
 ## Tickets
 
@@ -70,6 +70,7 @@
 
 ## Last 10 commits
 
+- 3e02620 Jay Patel: chore(memory): final package handoff, briefing fallback and demo video [SG-34] (#146)
 - 21fd30f Jay Patel: docs: README usage, dependencies and AI tools for the course submission [SG-34] (#145)
 - 701a52a Jay Patel: fix(agents): a hung briefing model hands over to a fallback model [SG-23] (#144)
 - e81d6c3 Jay Patel: fix(web): the bulk approve dialog keeps its count while closing [SG-26] (#143)
@@ -79,4 +80,3 @@
 - b8b13af Jay Patel: [SG-27] Model features and the overtime field read in words (#138)
 - 0d2396e Jay Patel: ci(i18n): translate only enabled languages; Spanish hashes current [SG-27] (#139)
 - 7575357 Jay Patel: fix(web): Model page says logged days, not real-world [SG-29] (#137)
-- 58def03 Jay Patel: fix(web): an edit during the first draft save does not log the shift twice [SG-26] (#136)
