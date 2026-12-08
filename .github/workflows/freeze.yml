@@ -1,7 +1,7 @@
 name: freeze
 
 # SG-34, ADR-0020: demo-safety freeze around the Dec 10, 2026 final presentation
-# (moved from Dec 16 on Dec 6). From Dec 9 00:00 to Dec 11 00:00 New York time, a PR that changes anything outside docs/,
+# (moved from Dec 16 on Dec 6). From Dec 7 23:15 (started early by Jay on Dec 7) to Dec 11 00:00 New York time, a PR that changes anything outside docs/,
 # ops/memory/, ops/reports/ or *.md fails this check unless it has the `release-fix` label (P0
 # fixes only). Docs-only PRs pass until Dec 10 00:00; on Dec 10 nothing passes
 # without the label. Outside the window the check always passes.
@@ -24,7 +24,7 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          FREEZE_START: "2026-12-09T00:00:00-05:00"
+          FREEZE_START: "2026-12-07T23:15:00-05:00"
           DOCS_UNTIL: "2026-12-10T00:00:00-05:00"
           FREEZE_END: "2026-12-11T00:00:00-05:00"
         run: |
