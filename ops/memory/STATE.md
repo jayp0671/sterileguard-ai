@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: docs/sg-23-briefing-model-current
+- Branch: chore/freeze-handoff
 - Latest migration: 0020_retention_purges.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Jay: sign in on staging, Compute forecast, open the briefing in English and Spanish (about 2 s each, labeled AI-generated summary) so both are cached before the demo. Check that the re-exported deck and report in ops/reports/final carry the corrected lines. Freeze Dec 9 00:00 ET.
+- Next up (from handoff): Team: record the 10-minute presentation from the script, narrate the demo video from the cue sheet, email the presentation video by Dec 9 11:59 PM ET; fill in report contributions and sign the pledge; add the demo video link to the README (docs-only PRs pass until Dec 10 00:00); Canvas package by Dec 16 11:59 PM ET. Demo morning: wake Render /ready, sg demo reset-demo --env staging, compute the forecast once so the briefing is cached.
 
 ## Tickets
 
@@ -49,7 +49,12 @@
 
 ## Tests
 
-- affected-python: 332 passed, 0 failed, 0 skipped (1abb422)
+- agents: 90 passed, 0 failed, 0 skipped (6d6e1cc)
+- api: 237 passed, 0 failed, 0 skipped (b86a934)
+- db-staging: 1067 passed, 0 failed, 0 skipped (9969f16)
+- python: 743 passed, 1 failed, 0 skipped (b86a934)
+- web-contracts: 4 passed, 0 failed, 0 skipped (b86a934)
+- web-web: 238 passed, 3 failed, 0 skipped (b86a934)
 
 ## Deployed URLs
 
@@ -70,13 +75,13 @@
 
 ## Last 10 commits
 
+- f7350ae Jay Patel: ci(freeze): start the demo freeze tonight at 23:15 [SG-34] (#152)
+- d4de12c Jay Patel: fix(web): the notification badge shows the full unread count [SG-28] (#151)
+- e84373b Jay Patel: docs: README AI tools section matches the final deck wording [SG-34] (#150)
+- 67d8fdb Jay Patel: docs: ADR-0023 accepted, NIM runbook and environments match the briefing switch [SG-23] (#149)
 - 12f3ec1 Jay Patel: feat(agents): nemotron writes the briefing, minimax is the fallback [SG-23] (#148)
 - 3e02620 Jay Patel: chore(memory): final package handoff, briefing fallback and demo video [SG-34] (#146)
 - 21fd30f Jay Patel: docs: README usage, dependencies and AI tools for the course submission [SG-34] (#145)
 - 701a52a Jay Patel: fix(agents): a hung briefing model hands over to a fallback model [SG-23] (#144)
 - e81d6c3 Jay Patel: fix(web): the bulk approve dialog keeps its count while closing [SG-26] (#143)
 - 5dddade Jay Patel: test(api): the model card endpoint shows current limitation wording [SG-29] (#142)
-- 206db07 Jay Patel: chore(memory): final polish handoff, release notes, AI usage [SG-26] (#141)
-- 908ccf2 Jay Patel: fix(web): the footer language picker saves to the profile when signed in [SG-27] (#140)
-- b8b13af Jay Patel: [SG-27] Model features and the overtime field read in words (#138)
-- 0d2396e Jay Patel: ci(i18n): translate only enabled languages; Spanish hashes current [SG-27] (#139)
