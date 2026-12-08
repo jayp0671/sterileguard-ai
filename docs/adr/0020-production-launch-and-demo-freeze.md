@@ -101,3 +101,10 @@ The freeze keeps its shape and shifts with the date:
   without the `release-fix` label. Docs-only changes may merge on Dec 9; nothing merges on Dec 10.
 - The other rules above (no Dependabot majors, CSP changes, migrations or UI changes during the
   freeze; demo on staging, recorded video as the last resort) are unchanged.
+
+## Update 2026-12-07: freeze started early
+
+Jay asked on the evening of Dec 7 to start the freeze once the last fix (the notification badge,
+#151) merged. `freeze.yml` now starts at **Dec 7 23:15 New York time** instead of Dec 9 00:00; the
+end (Dec 11 00:00) and the docs-only window (until Dec 10 00:00) are unchanged. After 23:15 a code
+PR needs the `release-fix` label (P0 only).
