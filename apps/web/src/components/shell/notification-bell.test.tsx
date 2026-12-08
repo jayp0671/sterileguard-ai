@@ -56,4 +56,13 @@ describe("NotificationBell", () => {
     const button = await screen.findByRole("button", { name: /12 unread notifications/ });
     expect(button.textContent).toBe("12");
   });
+
+  it("shows the full count above 99, so the badge text stays in the button's name", async () => {
+    server.use(
+      http.get(`${API}/v1/notifications`, () => HttpResponse.json({ ...list, unread: 100 })),
+    );
+    render(<NotificationBell />, { wrapper: Providers });
+    const button = await screen.findByRole("button", { name: /100 unread notifications/ });
+    expect(button.textContent).toBe("100");
+  });
 });
