@@ -128,9 +128,10 @@ from `uv.lock`, and a test keeps it current.
 
 Building it:
 
-- **Claude Code (Anthropic)** wrote most of the code, tests and documentation from the team's
-  plan and tickets: features end to end, Playwright journeys, security and accessibility passes,
-  staging bug bashes and release tooling. Every change went through a pull request with CI.
+- **Claude Code (Anthropic)** helped implement tickets from the team's plan and specs and write
+  tests and documentation: features, Playwright journeys, security and accessibility passes,
+  staging bug bashes and release tooling. Every change went through a pull request with CI and
+  was reviewed before merge.
 - The repo is also set up for Codex and other agents through [AGENTS.md](AGENTS.md).
 - The team decided the scope, the domain rules and the data policy and reviewed the work. Every
   meaningful use is in [docs/ai-usage-log.md](docs/ai-usage-log.md).
