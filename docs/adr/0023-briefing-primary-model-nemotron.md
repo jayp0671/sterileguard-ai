@@ -1,6 +1,6 @@
 # 0023. Briefing primary model: nemotron-3.5-lightning, prompt v2
 
-- Status: proposed (Jay chose the switch on 2026-12-07; accept the text in docs/adr/REVIEW.md)
+- Status: accepted (Jay, 2026-12-07, docs/adr/REVIEW.md); merged in #148 and live on staging
 - Date: 2026-12-07
 - Deciders: Jay; coding agent measured and drafted
 - Ticket: SG-23

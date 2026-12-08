@@ -1,7 +1,8 @@
 # NVIDIA NIM key (SG-23)
 
-The briefing and import-mapping agents call NVIDIA's hosted NIM API (free developer tier,
-about 40 requests a minute). Without a key everything still works: the Forecast page shows the
+The briefing, import-mapping and translation agents call NVIDIA's hosted NIM API (free
+developer tier, about 40 requests a minute). Which model each agent uses, and the briefing's
+fallback model, are in `ops/prompts/models.yaml` (ADR-0023). Without a key everything still works: the Forecast page shows the
 template "Summary" and the Imports page has no AI suggestions. Only Jay enters keys.
 
 ## 1. Get the key (build.nvidia.com)
@@ -38,10 +39,11 @@ update `ops/prompts/models.yaml`, and ping again.
    title changes from "Summary" to "AI-generated summary" when the LLM answer passes the
    guardrail.
 
-## 4. Optional: record real cassettes
+## 4. Re-record cassettes (after changing a model or a prompt)
 
-The test cassettes in `packages/agents/tests/cassettes` are hand-written stand-ins
-(`"stand_in": true`). To replace them with real answers (about 50 calls, under 2 minutes):
+The test cassettes in `packages/agents/tests/cassettes` are recorded live answers, keyed by
+agent, prompt version and model, so changing either one needs a new recording (about 50 calls,
+under 2 minutes):
 
 ```powershell
 uv run sg agents record
@@ -53,3 +55,11 @@ uv run sg test agents
 
 Review the diff before committing; the adversarial cassettes stay stand-ins on purpose. CI
 always replays and never calls NVIDIA.
+
+- `record` also re-records the mapping cassettes. If only the briefing changed, restore them:
+  `git checkout -- packages/agents/tests/cassettes/mapping`.
+- The recorder retries an answer the guardrail rejects, so a full set of cassettes does not
+  mean every first try passes. Measure first-try pass rates live before switching models
+  (ADR-0023 has the Dec 7 figures).
+- After a model or prompt change reaches staging, cached briefings miss once: compute the
+  forecast and open the briefing in English and Spanish before a demo.

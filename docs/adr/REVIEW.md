@@ -3,7 +3,8 @@
 An ADR (architecture decision record, this folder) records one design decision: the problem,
 the options, what we chose and why. Hard rule 7 says a person accepts them. Tick a box to accept
 as written, or write a note; the coding agent then sets each status line to match your call.
-Jay accepted all 19 on 2026-12-06 (he took over Leo's and Carlos's reviews).
+Jay accepted all 19 on 2026-12-06 (he took over Leo's and Carlos's reviews), and 0023 on
+2026-12-07.
 Recommendation was: accept (each matches what is merged, tested and green on staging).
 
 | | ADR | Decision in one line | Who should look |
@@ -27,4 +28,4 @@ Recommendation was: accept (each matches what is merged, tested and green on sta
 | [x] | 0020 demo freeze | Freeze Dec 12-17; demo runs on staging (decided Dec 5) | Jay |
 | [x] | 0021 demo data source | The demo department's own entries are labelled simulated, never real | Jay |
 | [x] | 0022 local auth config | Local Supabase gets the hosted auth behaviour with the CLI 3 keys (diff in the ADR) | Jay (then apply) |
-| [ ] | 0023 briefing model | Nemotron writes the briefing with prompt v2 (one language, one ending); minimax becomes the fallback | Jay |
+| [x] | 0023 briefing model | Nemotron writes the briefing with prompt v2 (one language, one ending); minimax becomes the fallback | Jay |

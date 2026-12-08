@@ -3,11 +3,11 @@
 # STATE
 
 - Current sprint: Sprint 8 (release, SG-34) closed Dec 5; hardening Dec 5-6: bug bash fixes, CSP enforced, e2e green and flake under 2% on 4 browsers, v1.0.0-rc.1 tagged Dec 6. SG-35 and SG-36 (video, report) skipped by Jay's call: app completion first
-- Branch: sg-23/nemotron-primary
+- Branch: docs/sg-23-briefing-model-current
 - Latest migration: 0020_retention_purges.sql
 - Active model: 20261026-0105-de605a9 (full, staging; gates passed; run 20261026-002617-full-s42)
 - Last autofix: none yet (loop merged, waits on AUTOFIX_ENABLED and NIM_API_KEY)
-- Next up (from handoff): Jay: review ADR-0023 in docs/adr/REVIEW.md and the PR; merge before the Dec 9 00:00 freeze. After the Render deploy: compute the forecast once in English and Spanish so both briefings are cached (the cache key includes model and prompt version, so old entries miss once); a fresh briefing should take about 2 s and be labeled AI. Demo script/deck lines saying the briefing takes about 12 s are now out of date. Later: fallbacks for mapping and translation (still minimax only); sg agents ping does not ping fallback models.
+- Next up (from handoff): Jay: sign in on staging, Compute forecast, open the briefing in English and Spanish (about 2 s each, labeled AI-generated summary) so both are cached before the demo. Check that the re-exported deck and report in ops/reports/final carry the corrected lines. Freeze Dec 9 00:00 ET.
 
 ## Tickets
 
@@ -49,7 +49,7 @@
 
 ## Tests
 
-- no test report yet (ops/reports/test/latest.json)
+- affected-python: 332 passed, 0 failed, 0 skipped (1abb422)
 
 ## Deployed URLs
 
@@ -60,7 +60,7 @@
 - Nightly (SG-30): .github/workflows/nightly.yml at 6 PM New York (forecasts and alerts, cleanup, age-encrypted backups, memory sync) and retrain.yml Sundays 14:00 UTC; every step skips until its setting exists (ADR-0015)
 - Security headers (SG-28): web serves them plus CSP-Report-Only (ADR-0013); the API's headers go live with the first Render deploy after Nov 23 (Render deploys only when every check on the main commit passes; the failing Dependabot uv job that blocked it was removed in #42)
 - Demo login: Jay's own account is supervisor of Dental Central Sterile (dental-cs). Six shared demo users (technician, supervisor, dept_admin, data_steward, platform_admin, outsider) exist on staging with E2E_* GitHub secrets; local credentials stay in the gitignored secrets file (ops/runbooks/demo.md)
-- NVIDIA NIM: configured (NIM_API_KEY in .env and Render; ping ok on all 4 models, Dec 5). Cassettes recorded live on Dec 5 except the adversarial set and the scripted afternoon_cover mapping. The free tier answers 429 in bursts: a briefing then falls back to the template, and a live one is cached per forecast and locale. Steps: ops/runbooks/nim.md
+- NVIDIA NIM: configured (NIM_API_KEY in .env and Render; ping ok on all 4 models, Dec 5). Briefing: nemotron-3.5-lightning with prompt v2, minimax-m3.1-flash as the live-only fallback after 10 s (ADR-0023, live on staging Dec 7); mapping and translation: minimax, no fallback. Briefing cassettes recorded live with nemotron on Dec 7, mapping cassettes on Dec 5; the adversarial set and the scripted afternoon_cover mapping stay stand-ins. The free tier answers 429 in bursts: a briefing then falls back to the template, and a live one is cached per forecast and locale. Steps: ops/runbooks/nim.md
 - Trust Center: https://sterileguard-ai.vercel.app/trust (11 draft pages) and /.well-known/security.txt (Expires 2027-06-30)
 - Offline PWA (SG-32): Serwist worker at /sw.js (built by `serwist build` after `next build`), /offline fallback, never caches API data (ops/runbooks/pwa.md)
 - Microsoft/Google sign-in (SG-32): code live, buttons hidden until NEXT_PUBLIC_OAUTH_PROVIDERS is set and the providers are on in Supabase (ops/runbooks/oauth.md)
@@ -70,6 +70,7 @@
 
 ## Last 10 commits
 
+- 12f3ec1 Jay Patel: feat(agents): nemotron writes the briefing, minimax is the fallback [SG-23] (#148)
 - 3e02620 Jay Patel: chore(memory): final package handoff, briefing fallback and demo video [SG-34] (#146)
 - 21fd30f Jay Patel: docs: README usage, dependencies and AI tools for the course submission [SG-34] (#145)
 - 701a52a Jay Patel: fix(agents): a hung briefing model hands over to a fallback model [SG-23] (#144)
@@ -79,4 +80,3 @@
 - 908ccf2 Jay Patel: fix(web): the footer language picker saves to the profile when signed in [SG-27] (#140)
 - b8b13af Jay Patel: [SG-27] Model features and the overtime field read in words (#138)
 - 0d2396e Jay Patel: ci(i18n): translate only enabled languages; Spanish hashes current [SG-27] (#139)
-- 7575357 Jay Patel: fix(web): Model page says logged days, not real-world [SG-29] (#137)
