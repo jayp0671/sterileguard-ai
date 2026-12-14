@@ -28,6 +28,7 @@ import { OfflineSync } from "@/components/shell/offline-sync";
 import { ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import {
+  Command,
   CommandDialog,
   CommandEmpty,
   CommandGroup,
@@ -279,7 +280,12 @@ function TopBar({
   );
 }
 
-function CommandPalette({
+/**
+ * Ctrl/Cmd+K palette. CommandDialog (shadcn v4) does not create the cmdk root itself, so the
+ * items must sit inside <Command>: without it cmdk's store context is undefined and opening the
+ * palette throws "Cannot read properties of undefined (reading 'subscribe')".
+ */
+export function CommandPalette({
   open,
   onOpenChange,
   sections,
@@ -298,40 +304,42 @@ function CommandPalette({
   };
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} title={t("palette")}>
-      <CommandInput placeholder={t("palettePlaceholder")} />
-      <CommandList>
-        <CommandEmpty>{t("noMatches")}</CommandEmpty>
-        <CommandGroup heading={t("pages")}>
-          {sections.flatMap((s) =>
-            s.items.map((item) => (
-              <CommandItem key={item.href} onSelect={() => run(() => router.push(item.href))}>
-                <item.icon aria-hidden /> {tn(navKey(item.label))}
-              </CommandItem>
-            )),
-          )}
-          <CommandItem onSelect={() => run(() => router.push("/app/history"))}>
-            {t("openRecentShifts")}
-          </CommandItem>
-        </CommandGroup>
-        <CommandSeparator />
-        <CommandGroup heading={t("theme")}>
-          <CommandItem onSelect={() => run(() => setTheme("light"))}>
-            <Sun aria-hidden /> {t("lightTheme")}
-          </CommandItem>
-          <CommandItem onSelect={() => run(() => setTheme("dark"))}>
-            <Moon aria-hidden /> {t("darkTheme")}
-          </CommandItem>
-          <CommandItem onSelect={() => run(() => setTheme("system"))}>
-            <Monitor aria-hidden /> {t("systemTheme")}
-          </CommandItem>
-        </CommandGroup>
-        <CommandSeparator />
-        <CommandGroup heading={t("account")}>
-          <CommandItem onSelect={() => run(() => void signOut("user"))}>
-            <LogOut aria-hidden /> {t("signOut")}
-          </CommandItem>
-        </CommandGroup>
-      </CommandList>
+      <Command>
+        <CommandInput placeholder={t("palettePlaceholder")} />
+        <CommandList>
+          <CommandEmpty>{t("noMatches")}</CommandEmpty>
+          <CommandGroup heading={t("pages")}>
+            {sections.flatMap((s) =>
+              s.items.map((item) => (
+                <CommandItem key={item.href} onSelect={() => run(() => router.push(item.href))}>
+                  <item.icon aria-hidden /> {tn(navKey(item.label))}
+                </CommandItem>
+              )),
+            )}
+            <CommandItem onSelect={() => run(() => router.push("/app/history"))}>
+              {t("openRecentShifts")}
+            </CommandItem>
+          </CommandGroup>
+          <CommandSeparator />
+          <CommandGroup heading={t("theme")}>
+            <CommandItem onSelect={() => run(() => setTheme("light"))}>
+              <Sun aria-hidden /> {t("lightTheme")}
+            </CommandItem>
+            <CommandItem onSelect={() => run(() => setTheme("dark"))}>
+              <Moon aria-hidden /> {t("darkTheme")}
+            </CommandItem>
+            <CommandItem onSelect={() => run(() => setTheme("system"))}>
+              <Monitor aria-hidden /> {t("systemTheme")}
+            </CommandItem>
+          </CommandGroup>
+          <CommandSeparator />
+          <CommandGroup heading={t("account")}>
+            <CommandItem onSelect={() => run(() => void signOut("user"))}>
+              <LogOut aria-hidden /> {t("signOut")}
+            </CommandItem>
+          </CommandGroup>
+        </CommandList>
+      </Command>
     </CommandDialog>
   );
 }
