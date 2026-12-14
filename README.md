@@ -146,4 +146,11 @@ Inside the app (NVIDIA NIM, hosted, free tier):
 
 ## Demo video and presentation
 
-Links are added here after the final recording (Dec 9).
+- **Full walkthrough of the live app (5:37):** https://youtu.be/aIlimIGqGFg. Recorded on the
+  hosted app above. It shows every role: supervisor (plan, forecast, SHAP drivers, AI briefing,
+  staffing scenarios, history, model performance), technician (offline drafts, log a shift), data
+  steward (guarded import with AI column mapping), department admin (settings, audit log),
+  platform admin (model registry) and the public Trust Center. All data shown is simulated, and
+  the narration is an AI-generated voice.
+- **Live app:** https://sterileguard-ai.vercel.app. Sign-in is invite-only, so the video is the
+  way to see the signed-in screens.
